@@ -1,0 +1,2230 @@
+asyncapi: 3.0.0
+info:
+  title: Gate.io WebSocket API v4 (authored)
+  version: 4.0.0
+  x-audited: '2026-12-22'
+  description: 'Authored AsyncAPI 3.0 (no official AsyncAPI found 2026-12-22) from official Gate spot/futures/options WS docs.
+    Envelope: request {time,id?,channel,auth?,event,payload}; response {time,time_ms,time_us?,id?,channel,event,error,result}.
+    Events: subscribe/unsubscribe/update/all/api. Private auth in request body: auth={method:api_key,KEY,SIGN}, SIGN=HexEncode(HMAC_SHA512(secret,''channel=<channel>&event=<event>&time=<time>'')),
+    time within 60s. Microsecond timestamps opt-in at handshake via header timeUnit: microsecond or ?timeUnit=microsecond
+    (lowercase). Delivery reuses futures.* channels on delivery hosts. SBE/PB binary push exists on futures (not modelled).'
+servers:
+  spot:
+    host: api.gateio.ws
+    pathname: /ws/v4/
+    protocol: wss
+    description: Spot/margin/unified
+  futuresUsdt:
+    host: fx-ws.gateio.ws
+    pathname: /v4/ws/usdt
+    protocol: wss
+    description: USDT perpetual (SBE variant /v4/ws/usdt/sbe)
+  futuresBtc:
+    host: fx-ws.gateio.ws
+    pathname: /v4/ws/btc
+    protocol: wss
+    description: BTC perpetual
+  futuresUsd1:
+    host: fx-ws.gateio.ws
+    pathname: /v4/ws/usd1
+    protocol: wss
+    description: USD1 perpetual (official futures WS docs)
+  deliveryUsdt:
+    host: fx-ws.gateio.ws
+    pathname: /v4/ws/delivery/usdt
+    protocol: wss
+    description: USDT delivery, futures.* channels
+  deliveryBtc:
+    host: fx-ws.gateio.ws
+    pathname: /v4/ws/delivery/btc
+    protocol: wss
+    description: BTC delivery, futures.* channels
+  options:
+    host: op-ws.gateio.ws
+    pathname: /v4/ws/usdt
+    protocol: wss
+    description: Options (host form varies in third-party SDKs op-ws.gateio.live/v4/ws; verify before codegen)
+  futuresTestnetUsdt:
+    host: ws-testnet.gate.com
+    pathname: /v4/ws/futures/usdt
+    protocol: wss
+    description: Futures testnet USDT (official docs); BTC testnet fx-ws-testnet.gateio.ws/v4/ws/btc
+channels:
+  spot_ping:
+    address: spot.ping
+    description: 'Public Gate spot.ping channel. Subscribe payload: none. Result schema is the documented core fields; Gate
+      may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/pongUpdate'
+  spot_tickers:
+    address: spot.tickers
+    description: 'Public Gate spot.tickers channel. Subscribe payload: [currency_pair]. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tickerUpdate'
+  spot_trades:
+    address: spot.trades
+    description: 'Public Gate spot.trades channel. Subscribe payload: [currency_pair]. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tradeUpdate'
+  spot_trades_v2:
+    address: spot.trades_v2
+    description: 'Public Gate spot.trades_v2 channel. Subscribe payload: [currency_pair]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tradeUpdate'
+  spot_candlesticks:
+    address: spot.candlesticks
+    description: 'Public Gate spot.candlesticks channel. Subscribe payload: [interval,currency_pair]. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/candleUpdate'
+  spot_book_ticker:
+    address: spot.book_ticker
+    description: 'Public Gate spot.book_ticker channel. Subscribe payload: [currency_pair]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/booktickerUpdate'
+  spot_order_book:
+    address: spot.order_book
+    description: 'Public Gate spot.order_book channel. Subscribe payload: [currency_pair,level,interval]. Result schema is
+      the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  spot_order_book_update:
+    address: spot.order_book_update
+    description: 'Public Gate spot.order_book_update channel. Subscribe payload: [currency_pair,interval]. Result schema is
+      the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  spot_obu:
+    address: spot.obu
+    description: 'Public Gate spot.obu channel. Subscribe payload: [currency_pair,...]. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  spot_rpi_order_book:
+    address: spot.rpi_order_book
+    description: 'Public Gate spot.rpi_order_book channel. Subscribe payload: [currency_pair,...]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  spot_rpi_obu:
+    address: spot.rpi_obu
+    description: 'Public Gate spot.rpi_obu channel. Subscribe payload: [currency_pair,...]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  spot_orders:
+    address: spot.orders
+    description: 'Private (auth required) Gate spot.orders channel. Subscribe payload: [currency_pair|!all]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  spot_orders_v2:
+    address: spot.orders_v2
+    description: 'Private (auth required) Gate spot.orders_v2 channel. Subscribe payload: [currency_pair|!all]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  spot_usertrades:
+    address: spot.usertrades
+    description: 'Private (auth required) Gate spot.usertrades channel. Subscribe payload: [currency_pair|!all]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/usertradeUpdate'
+  spot_usertrades_v2:
+    address: spot.usertrades_v2
+    description: 'Private (auth required) Gate spot.usertrades_v2 channel. Subscribe payload: [currency_pair|!all]. Result
+      schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/usertradeUpdate'
+  spot_balances:
+    address: spot.balances
+    description: 'Private (auth required) Gate spot.balances channel. Subscribe payload: none. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/balanceUpdate'
+  spot_margin_balances:
+    address: spot.margin_balances
+    description: 'Private (auth required) Gate spot.margin_balances channel. Subscribe payload: none. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/balanceUpdate'
+  spot_funding_balances:
+    address: spot.funding_balances
+    description: 'Private (auth required) Gate spot.funding_balances channel. Subscribe payload: none. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/balanceUpdate'
+  spot_cross_balances:
+    address: spot.cross_balances
+    description: 'Private (auth required) Gate spot.cross_balances channel. Subscribe payload: none. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/balanceUpdate'
+  spot_cross_loan:
+    address: spot.cross_loan
+    description: 'Private (auth required) Gate spot.cross_loan channel. Subscribe payload: none. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  spot_priceorders:
+    address: spot.priceorders
+    description: 'Private (auth required) Gate spot.priceorders channel. Subscribe payload: [currency_pair|!all]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  spot_login:
+    address: spot.login
+    description: 'Private (auth required) Gate spot.login channel. Subscribe payload: api login. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  spot_order_place:
+    address: spot.order_place
+    description: 'Private (auth required) Gate spot.order_place channel. Subscribe payload: api order place (payload.req_param).
+      Result schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/spot'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  futures_ping:
+    address: futures.ping
+    description: 'Public Gate futures.ping channel. Subscribe payload: none. Result schema is the documented core fields;
+      Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/pongUpdate'
+  futures_tickers:
+    address: futures.tickers
+    description: 'Public Gate futures.tickers channel. Subscribe payload: [contract]. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tickerUpdate'
+  futures_trades:
+    address: futures.trades
+    description: 'Public Gate futures.trades channel. Subscribe payload: [contract]. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tradeUpdate'
+  futures_candlesticks:
+    address: futures.candlesticks
+    description: 'Public Gate futures.candlesticks channel. Subscribe payload: [interval,contract]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/candleUpdate'
+  futures_book_ticker:
+    address: futures.book_ticker
+    description: 'Public Gate futures.book_ticker channel. Subscribe payload: [contract]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/booktickerUpdate'
+  futures_order_book:
+    address: futures.order_book
+    description: 'Public Gate futures.order_book channel. Subscribe payload: [contract,level,interval]. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  futures_order_book_update:
+    address: futures.order_book_update
+    description: 'Public Gate futures.order_book_update channel. Subscribe payload: [contract,interval]. Result schema is
+      the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  futures_obu:
+    address: futures.obu
+    description: 'Public Gate futures.obu channel. Subscribe payload: [contract,...]. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  futures_rpi_order_book:
+    address: futures.rpi_order_book
+    description: 'Public Gate futures.rpi_order_book channel. Subscribe payload: [contract,...]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  futures_rpi_obu:
+    address: futures.rpi_obu
+    description: 'Public Gate futures.rpi_obu channel. Subscribe payload: [contract,...]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderbookUpdate'
+  futures_public_liquidates:
+    address: futures.public_liquidates
+    description: 'Public Gate futures.public_liquidates channel. Subscribe payload: [contract]. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  futures_contract_stats:
+    address: futures.contract_stats
+    description: 'Public Gate futures.contract_stats channel. Subscribe payload: [contract,interval]. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  futures_orders:
+    address: futures.orders
+    description: 'Private (auth required) Gate futures.orders channel. Subscribe payload: [user_id,contract?]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  futures_orders_v2:
+    address: futures.orders_v2
+    description: 'Private (auth required) Gate futures.orders_v2 channel. Subscribe payload: [user_id] UTA3.0 USDT only. Result
+      schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  futures_usertrades:
+    address: futures.usertrades
+    description: 'Private (auth required) Gate futures.usertrades channel. Subscribe payload: [user_id,contract?]. Result
+      schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/usertradeUpdate'
+  futures_balances:
+    address: futures.balances
+    description: 'Private (auth required) Gate futures.balances channel. Subscribe payload: [user_id]. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/balanceUpdate'
+  futures_positions:
+    address: futures.positions
+    description: 'Private (auth required) Gate futures.positions channel. Subscribe payload: [user_id,contract?]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/positionUpdate'
+  futures_position_closes:
+    address: futures.position_closes
+    description: 'Private (auth required) Gate futures.position_closes channel. Subscribe payload: [user_id]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/positionUpdate'
+  futures_liquidates:
+    address: futures.liquidates
+    description: 'Private (auth required) Gate futures.liquidates channel. Subscribe payload: [user_id]. Result schema is
+      the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  futures_auto_deleverages:
+    address: futures.auto_deleverages
+    description: 'Private (auth required) Gate futures.auto_deleverages channel. Subscribe payload: [user_id]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  futures_reduce_risk_limits:
+    address: futures.reduce_risk_limits
+    description: 'Private (auth required) Gate futures.reduce_risk_limits channel. Subscribe payload: [user_id]. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  futures_autoorders:
+    address: futures.autoorders
+    description: 'Private (auth required) Gate futures.autoorders channel. Subscribe payload: [user_id]. Result schema is
+      the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  futures_login:
+    address: futures.login
+    description: 'Private (auth required) Gate futures.login channel. Subscribe payload: api login. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  futures_order_place:
+    address: futures.order_place
+    description: 'Private (auth required) Gate futures.order_place channel. Subscribe payload: api order place (payload.req_param).
+      Result schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  futures_order_batch_place:
+    address: futures.order_batch_place
+    description: 'Private (auth required) Gate futures.order_batch_place channel. Subscribe payload: api batch order place.
+      Result schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/futuresUsdt'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  options_contract_tickers:
+    address: options.contract_tickers
+    description: 'Public Gate options.contract_tickers channel. Subscribe payload: [contract]|{underlyings,contracts}. Result
+      schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tickerUpdate'
+  options_contract_candlesticks:
+    address: options.contract_candlesticks
+    description: 'Public Gate options.contract_candlesticks channel. Subscribe payload: [interval,contract]|object. Result
+      schema is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/candleUpdate'
+  options_book_ticker:
+    address: options.book_ticker
+    description: 'Public Gate options.book_ticker channel. Subscribe payload: [contract]|object. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/booktickerUpdate'
+  options_trades:
+    address: options.trades
+    description: 'Public Gate options.trades channel. Subscribe payload: [contract]|object. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/tradeUpdate'
+  options_mark_prices:
+    address: options.mark_prices
+    description: 'Public Gate options.mark_prices channel. Subscribe payload: [contract]|object. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  options_contracts:
+    address: options.contracts
+    description: 'Public Gate options.contracts channel. Subscribe payload: object. Result schema is the documented core fields;
+      Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  options_settlements:
+    address: options.settlements
+    description: 'Public Gate options.settlements channel. Subscribe payload: object. Result schema is the documented core
+      fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  options_orders:
+    address: options.orders
+    description: 'Private (auth required) Gate options.orders channel. Subscribe payload: object. Result schema is the documented
+      core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/orderUpdate'
+  options_usertrades:
+    address: options.usertrades
+    description: 'Private (auth required) Gate options.usertrades channel. Subscribe payload: object. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/usertradeUpdate'
+  options_positions:
+    address: options.positions
+    description: 'Private (auth required) Gate options.positions channel. Subscribe payload: object. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/positionUpdate'
+  options_liquidates:
+    address: options.liquidates
+    description: 'Private (auth required) Gate options.liquidates channel. Subscribe payload: object. Result schema is the
+      documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+  options_position_closes:
+    address: options.position_closes
+    description: 'Private (auth required) Gate options.position_closes channel. Subscribe payload: object. Result schema is
+      the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/positionUpdate'
+  options_user_settlements:
+    address: options.user_settlements
+    description: 'Private (auth required) Gate options.user_settlements channel. Subscribe payload: object. Result schema
+      is the documented core fields; Gate may add fields (additionalProperties allowed).'
+    servers:
+    - $ref: '#/servers/options'
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeRequest'
+      update:
+        $ref: '#/components/messages/genericUpdate'
+operations:
+  subscribe_spot_ping:
+    action: send
+    channel:
+      $ref: '#/channels/spot_ping'
+    messages:
+    - $ref: '#/channels/spot_ping/messages/subscribe'
+  receive_spot_ping:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_ping'
+    messages:
+    - $ref: '#/channels/spot_ping/messages/update'
+  subscribe_spot_tickers:
+    action: send
+    channel:
+      $ref: '#/channels/spot_tickers'
+    messages:
+    - $ref: '#/channels/spot_tickers/messages/subscribe'
+  receive_spot_tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_tickers'
+    messages:
+    - $ref: '#/channels/spot_tickers/messages/update'
+  subscribe_spot_trades:
+    action: send
+    channel:
+      $ref: '#/channels/spot_trades'
+    messages:
+    - $ref: '#/channels/spot_trades/messages/subscribe'
+  receive_spot_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_trades'
+    messages:
+    - $ref: '#/channels/spot_trades/messages/update'
+  subscribe_spot_trades_v2:
+    action: send
+    channel:
+      $ref: '#/channels/spot_trades_v2'
+    messages:
+    - $ref: '#/channels/spot_trades_v2/messages/subscribe'
+  receive_spot_trades_v2:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_trades_v2'
+    messages:
+    - $ref: '#/channels/spot_trades_v2/messages/update'
+  subscribe_spot_candlesticks:
+    action: send
+    channel:
+      $ref: '#/channels/spot_candlesticks'
+    messages:
+    - $ref: '#/channels/spot_candlesticks/messages/subscribe'
+  receive_spot_candlesticks:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_candlesticks'
+    messages:
+    - $ref: '#/channels/spot_candlesticks/messages/update'
+  subscribe_spot_book_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/spot_book_ticker'
+    messages:
+    - $ref: '#/channels/spot_book_ticker/messages/subscribe'
+  receive_spot_book_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_book_ticker'
+    messages:
+    - $ref: '#/channels/spot_book_ticker/messages/update'
+  subscribe_spot_order_book:
+    action: send
+    channel:
+      $ref: '#/channels/spot_order_book'
+    messages:
+    - $ref: '#/channels/spot_order_book/messages/subscribe'
+  receive_spot_order_book:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_order_book'
+    messages:
+    - $ref: '#/channels/spot_order_book/messages/update'
+  subscribe_spot_order_book_update:
+    action: send
+    channel:
+      $ref: '#/channels/spot_order_book_update'
+    messages:
+    - $ref: '#/channels/spot_order_book_update/messages/subscribe'
+  receive_spot_order_book_update:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_order_book_update'
+    messages:
+    - $ref: '#/channels/spot_order_book_update/messages/update'
+  subscribe_spot_obu:
+    action: send
+    channel:
+      $ref: '#/channels/spot_obu'
+    messages:
+    - $ref: '#/channels/spot_obu/messages/subscribe'
+  receive_spot_obu:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_obu'
+    messages:
+    - $ref: '#/channels/spot_obu/messages/update'
+  subscribe_spot_rpi_order_book:
+    action: send
+    channel:
+      $ref: '#/channels/spot_rpi_order_book'
+    messages:
+    - $ref: '#/channels/spot_rpi_order_book/messages/subscribe'
+  receive_spot_rpi_order_book:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_rpi_order_book'
+    messages:
+    - $ref: '#/channels/spot_rpi_order_book/messages/update'
+  subscribe_spot_rpi_obu:
+    action: send
+    channel:
+      $ref: '#/channels/spot_rpi_obu'
+    messages:
+    - $ref: '#/channels/spot_rpi_obu/messages/subscribe'
+  receive_spot_rpi_obu:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_rpi_obu'
+    messages:
+    - $ref: '#/channels/spot_rpi_obu/messages/update'
+  subscribe_spot_orders:
+    action: send
+    channel:
+      $ref: '#/channels/spot_orders'
+    messages:
+    - $ref: '#/channels/spot_orders/messages/subscribe'
+  receive_spot_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_orders'
+    messages:
+    - $ref: '#/channels/spot_orders/messages/update'
+  subscribe_spot_orders_v2:
+    action: send
+    channel:
+      $ref: '#/channels/spot_orders_v2'
+    messages:
+    - $ref: '#/channels/spot_orders_v2/messages/subscribe'
+  receive_spot_orders_v2:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_orders_v2'
+    messages:
+    - $ref: '#/channels/spot_orders_v2/messages/update'
+  subscribe_spot_usertrades:
+    action: send
+    channel:
+      $ref: '#/channels/spot_usertrades'
+    messages:
+    - $ref: '#/channels/spot_usertrades/messages/subscribe'
+  receive_spot_usertrades:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_usertrades'
+    messages:
+    - $ref: '#/channels/spot_usertrades/messages/update'
+  subscribe_spot_usertrades_v2:
+    action: send
+    channel:
+      $ref: '#/channels/spot_usertrades_v2'
+    messages:
+    - $ref: '#/channels/spot_usertrades_v2/messages/subscribe'
+  receive_spot_usertrades_v2:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_usertrades_v2'
+    messages:
+    - $ref: '#/channels/spot_usertrades_v2/messages/update'
+  subscribe_spot_balances:
+    action: send
+    channel:
+      $ref: '#/channels/spot_balances'
+    messages:
+    - $ref: '#/channels/spot_balances/messages/subscribe'
+  receive_spot_balances:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_balances'
+    messages:
+    - $ref: '#/channels/spot_balances/messages/update'
+  subscribe_spot_margin_balances:
+    action: send
+    channel:
+      $ref: '#/channels/spot_margin_balances'
+    messages:
+    - $ref: '#/channels/spot_margin_balances/messages/subscribe'
+  receive_spot_margin_balances:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_margin_balances'
+    messages:
+    - $ref: '#/channels/spot_margin_balances/messages/update'
+  subscribe_spot_funding_balances:
+    action: send
+    channel:
+      $ref: '#/channels/spot_funding_balances'
+    messages:
+    - $ref: '#/channels/spot_funding_balances/messages/subscribe'
+  receive_spot_funding_balances:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_funding_balances'
+    messages:
+    - $ref: '#/channels/spot_funding_balances/messages/update'
+  subscribe_spot_cross_balances:
+    action: send
+    channel:
+      $ref: '#/channels/spot_cross_balances'
+    messages:
+    - $ref: '#/channels/spot_cross_balances/messages/subscribe'
+  receive_spot_cross_balances:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_cross_balances'
+    messages:
+    - $ref: '#/channels/spot_cross_balances/messages/update'
+  subscribe_spot_cross_loan:
+    action: send
+    channel:
+      $ref: '#/channels/spot_cross_loan'
+    messages:
+    - $ref: '#/channels/spot_cross_loan/messages/subscribe'
+  receive_spot_cross_loan:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_cross_loan'
+    messages:
+    - $ref: '#/channels/spot_cross_loan/messages/update'
+  subscribe_spot_priceorders:
+    action: send
+    channel:
+      $ref: '#/channels/spot_priceorders'
+    messages:
+    - $ref: '#/channels/spot_priceorders/messages/subscribe'
+  receive_spot_priceorders:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_priceorders'
+    messages:
+    - $ref: '#/channels/spot_priceorders/messages/update'
+  subscribe_spot_login:
+    action: send
+    channel:
+      $ref: '#/channels/spot_login'
+    messages:
+    - $ref: '#/channels/spot_login/messages/subscribe'
+  receive_spot_login:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_login'
+    messages:
+    - $ref: '#/channels/spot_login/messages/update'
+  subscribe_spot_order_place:
+    action: send
+    channel:
+      $ref: '#/channels/spot_order_place'
+    messages:
+    - $ref: '#/channels/spot_order_place/messages/subscribe'
+  receive_spot_order_place:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_order_place'
+    messages:
+    - $ref: '#/channels/spot_order_place/messages/update'
+  subscribe_futures_ping:
+    action: send
+    channel:
+      $ref: '#/channels/futures_ping'
+    messages:
+    - $ref: '#/channels/futures_ping/messages/subscribe'
+  receive_futures_ping:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_ping'
+    messages:
+    - $ref: '#/channels/futures_ping/messages/update'
+  subscribe_futures_tickers:
+    action: send
+    channel:
+      $ref: '#/channels/futures_tickers'
+    messages:
+    - $ref: '#/channels/futures_tickers/messages/subscribe'
+  receive_futures_tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_tickers'
+    messages:
+    - $ref: '#/channels/futures_tickers/messages/update'
+  subscribe_futures_trades:
+    action: send
+    channel:
+      $ref: '#/channels/futures_trades'
+    messages:
+    - $ref: '#/channels/futures_trades/messages/subscribe'
+  receive_futures_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_trades'
+    messages:
+    - $ref: '#/channels/futures_trades/messages/update'
+  subscribe_futures_candlesticks:
+    action: send
+    channel:
+      $ref: '#/channels/futures_candlesticks'
+    messages:
+    - $ref: '#/channels/futures_candlesticks/messages/subscribe'
+  receive_futures_candlesticks:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_candlesticks'
+    messages:
+    - $ref: '#/channels/futures_candlesticks/messages/update'
+  subscribe_futures_book_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/futures_book_ticker'
+    messages:
+    - $ref: '#/channels/futures_book_ticker/messages/subscribe'
+  receive_futures_book_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_book_ticker'
+    messages:
+    - $ref: '#/channels/futures_book_ticker/messages/update'
+  subscribe_futures_order_book:
+    action: send
+    channel:
+      $ref: '#/channels/futures_order_book'
+    messages:
+    - $ref: '#/channels/futures_order_book/messages/subscribe'
+  receive_futures_order_book:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_order_book'
+    messages:
+    - $ref: '#/channels/futures_order_book/messages/update'
+  subscribe_futures_order_book_update:
+    action: send
+    channel:
+      $ref: '#/channels/futures_order_book_update'
+    messages:
+    - $ref: '#/channels/futures_order_book_update/messages/subscribe'
+  receive_futures_order_book_update:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_order_book_update'
+    messages:
+    - $ref: '#/channels/futures_order_book_update/messages/update'
+  subscribe_futures_obu:
+    action: send
+    channel:
+      $ref: '#/channels/futures_obu'
+    messages:
+    - $ref: '#/channels/futures_obu/messages/subscribe'
+  receive_futures_obu:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_obu'
+    messages:
+    - $ref: '#/channels/futures_obu/messages/update'
+  subscribe_futures_rpi_order_book:
+    action: send
+    channel:
+      $ref: '#/channels/futures_rpi_order_book'
+    messages:
+    - $ref: '#/channels/futures_rpi_order_book/messages/subscribe'
+  receive_futures_rpi_order_book:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_rpi_order_book'
+    messages:
+    - $ref: '#/channels/futures_rpi_order_book/messages/update'
+  subscribe_futures_rpi_obu:
+    action: send
+    channel:
+      $ref: '#/channels/futures_rpi_obu'
+    messages:
+    - $ref: '#/channels/futures_rpi_obu/messages/subscribe'
+  receive_futures_rpi_obu:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_rpi_obu'
+    messages:
+    - $ref: '#/channels/futures_rpi_obu/messages/update'
+  subscribe_futures_public_liquidates:
+    action: send
+    channel:
+      $ref: '#/channels/futures_public_liquidates'
+    messages:
+    - $ref: '#/channels/futures_public_liquidates/messages/subscribe'
+  receive_futures_public_liquidates:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_public_liquidates'
+    messages:
+    - $ref: '#/channels/futures_public_liquidates/messages/update'
+  subscribe_futures_contract_stats:
+    action: send
+    channel:
+      $ref: '#/channels/futures_contract_stats'
+    messages:
+    - $ref: '#/channels/futures_contract_stats/messages/subscribe'
+  receive_futures_contract_stats:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_contract_stats'
+    messages:
+    - $ref: '#/channels/futures_contract_stats/messages/update'
+  subscribe_futures_orders:
+    action: send
+    channel:
+      $ref: '#/channels/futures_orders'
+    messages:
+    - $ref: '#/channels/futures_orders/messages/subscribe'
+  receive_futures_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_orders'
+    messages:
+    - $ref: '#/channels/futures_orders/messages/update'
+  subscribe_futures_orders_v2:
+    action: send
+    channel:
+      $ref: '#/channels/futures_orders_v2'
+    messages:
+    - $ref: '#/channels/futures_orders_v2/messages/subscribe'
+  receive_futures_orders_v2:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_orders_v2'
+    messages:
+    - $ref: '#/channels/futures_orders_v2/messages/update'
+  subscribe_futures_usertrades:
+    action: send
+    channel:
+      $ref: '#/channels/futures_usertrades'
+    messages:
+    - $ref: '#/channels/futures_usertrades/messages/subscribe'
+  receive_futures_usertrades:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_usertrades'
+    messages:
+    - $ref: '#/channels/futures_usertrades/messages/update'
+  subscribe_futures_balances:
+    action: send
+    channel:
+      $ref: '#/channels/futures_balances'
+    messages:
+    - $ref: '#/channels/futures_balances/messages/subscribe'
+  receive_futures_balances:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_balances'
+    messages:
+    - $ref: '#/channels/futures_balances/messages/update'
+  subscribe_futures_positions:
+    action: send
+    channel:
+      $ref: '#/channels/futures_positions'
+    messages:
+    - $ref: '#/channels/futures_positions/messages/subscribe'
+  receive_futures_positions:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_positions'
+    messages:
+    - $ref: '#/channels/futures_positions/messages/update'
+  subscribe_futures_position_closes:
+    action: send
+    channel:
+      $ref: '#/channels/futures_position_closes'
+    messages:
+    - $ref: '#/channels/futures_position_closes/messages/subscribe'
+  receive_futures_position_closes:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_position_closes'
+    messages:
+    - $ref: '#/channels/futures_position_closes/messages/update'
+  subscribe_futures_liquidates:
+    action: send
+    channel:
+      $ref: '#/channels/futures_liquidates'
+    messages:
+    - $ref: '#/channels/futures_liquidates/messages/subscribe'
+  receive_futures_liquidates:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_liquidates'
+    messages:
+    - $ref: '#/channels/futures_liquidates/messages/update'
+  subscribe_futures_auto_deleverages:
+    action: send
+    channel:
+      $ref: '#/channels/futures_auto_deleverages'
+    messages:
+    - $ref: '#/channels/futures_auto_deleverages/messages/subscribe'
+  receive_futures_auto_deleverages:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_auto_deleverages'
+    messages:
+    - $ref: '#/channels/futures_auto_deleverages/messages/update'
+  subscribe_futures_reduce_risk_limits:
+    action: send
+    channel:
+      $ref: '#/channels/futures_reduce_risk_limits'
+    messages:
+    - $ref: '#/channels/futures_reduce_risk_limits/messages/subscribe'
+  receive_futures_reduce_risk_limits:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_reduce_risk_limits'
+    messages:
+    - $ref: '#/channels/futures_reduce_risk_limits/messages/update'
+  subscribe_futures_autoorders:
+    action: send
+    channel:
+      $ref: '#/channels/futures_autoorders'
+    messages:
+    - $ref: '#/channels/futures_autoorders/messages/subscribe'
+  receive_futures_autoorders:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_autoorders'
+    messages:
+    - $ref: '#/channels/futures_autoorders/messages/update'
+  subscribe_futures_login:
+    action: send
+    channel:
+      $ref: '#/channels/futures_login'
+    messages:
+    - $ref: '#/channels/futures_login/messages/subscribe'
+  receive_futures_login:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_login'
+    messages:
+    - $ref: '#/channels/futures_login/messages/update'
+  subscribe_futures_order_place:
+    action: send
+    channel:
+      $ref: '#/channels/futures_order_place'
+    messages:
+    - $ref: '#/channels/futures_order_place/messages/subscribe'
+  receive_futures_order_place:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_order_place'
+    messages:
+    - $ref: '#/channels/futures_order_place/messages/update'
+  subscribe_futures_order_batch_place:
+    action: send
+    channel:
+      $ref: '#/channels/futures_order_batch_place'
+    messages:
+    - $ref: '#/channels/futures_order_batch_place/messages/subscribe'
+  receive_futures_order_batch_place:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_order_batch_place'
+    messages:
+    - $ref: '#/channels/futures_order_batch_place/messages/update'
+  subscribe_options_contract_tickers:
+    action: send
+    channel:
+      $ref: '#/channels/options_contract_tickers'
+    messages:
+    - $ref: '#/channels/options_contract_tickers/messages/subscribe'
+  receive_options_contract_tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/options_contract_tickers'
+    messages:
+    - $ref: '#/channels/options_contract_tickers/messages/update'
+  subscribe_options_contract_candlesticks:
+    action: send
+    channel:
+      $ref: '#/channels/options_contract_candlesticks'
+    messages:
+    - $ref: '#/channels/options_contract_candlesticks/messages/subscribe'
+  receive_options_contract_candlesticks:
+    action: receive
+    channel:
+      $ref: '#/channels/options_contract_candlesticks'
+    messages:
+    - $ref: '#/channels/options_contract_candlesticks/messages/update'
+  subscribe_options_book_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/options_book_ticker'
+    messages:
+    - $ref: '#/channels/options_book_ticker/messages/subscribe'
+  receive_options_book_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/options_book_ticker'
+    messages:
+    - $ref: '#/channels/options_book_ticker/messages/update'
+  subscribe_options_trades:
+    action: send
+    channel:
+      $ref: '#/channels/options_trades'
+    messages:
+    - $ref: '#/channels/options_trades/messages/subscribe'
+  receive_options_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/options_trades'
+    messages:
+    - $ref: '#/channels/options_trades/messages/update'
+  subscribe_options_mark_prices:
+    action: send
+    channel:
+      $ref: '#/channels/options_mark_prices'
+    messages:
+    - $ref: '#/channels/options_mark_prices/messages/subscribe'
+  receive_options_mark_prices:
+    action: receive
+    channel:
+      $ref: '#/channels/options_mark_prices'
+    messages:
+    - $ref: '#/channels/options_mark_prices/messages/update'
+  subscribe_options_contracts:
+    action: send
+    channel:
+      $ref: '#/channels/options_contracts'
+    messages:
+    - $ref: '#/channels/options_contracts/messages/subscribe'
+  receive_options_contracts:
+    action: receive
+    channel:
+      $ref: '#/channels/options_contracts'
+    messages:
+    - $ref: '#/channels/options_contracts/messages/update'
+  subscribe_options_settlements:
+    action: send
+    channel:
+      $ref: '#/channels/options_settlements'
+    messages:
+    - $ref: '#/channels/options_settlements/messages/subscribe'
+  receive_options_settlements:
+    action: receive
+    channel:
+      $ref: '#/channels/options_settlements'
+    messages:
+    - $ref: '#/channels/options_settlements/messages/update'
+  subscribe_options_orders:
+    action: send
+    channel:
+      $ref: '#/channels/options_orders'
+    messages:
+    - $ref: '#/channels/options_orders/messages/subscribe'
+  receive_options_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/options_orders'
+    messages:
+    - $ref: '#/channels/options_orders/messages/update'
+  subscribe_options_usertrades:
+    action: send
+    channel:
+      $ref: '#/channels/options_usertrades'
+    messages:
+    - $ref: '#/channels/options_usertrades/messages/subscribe'
+  receive_options_usertrades:
+    action: receive
+    channel:
+      $ref: '#/channels/options_usertrades'
+    messages:
+    - $ref: '#/channels/options_usertrades/messages/update'
+  subscribe_options_positions:
+    action: send
+    channel:
+      $ref: '#/channels/options_positions'
+    messages:
+    - $ref: '#/channels/options_positions/messages/subscribe'
+  receive_options_positions:
+    action: receive
+    channel:
+      $ref: '#/channels/options_positions'
+    messages:
+    - $ref: '#/channels/options_positions/messages/update'
+  subscribe_options_liquidates:
+    action: send
+    channel:
+      $ref: '#/channels/options_liquidates'
+    messages:
+    - $ref: '#/channels/options_liquidates/messages/subscribe'
+  receive_options_liquidates:
+    action: receive
+    channel:
+      $ref: '#/channels/options_liquidates'
+    messages:
+    - $ref: '#/channels/options_liquidates/messages/update'
+  subscribe_options_position_closes:
+    action: send
+    channel:
+      $ref: '#/channels/options_position_closes'
+    messages:
+    - $ref: '#/channels/options_position_closes/messages/subscribe'
+  receive_options_position_closes:
+    action: receive
+    channel:
+      $ref: '#/channels/options_position_closes'
+    messages:
+    - $ref: '#/channels/options_position_closes/messages/update'
+  subscribe_options_user_settlements:
+    action: send
+    channel:
+      $ref: '#/channels/options_user_settlements'
+    messages:
+    - $ref: '#/channels/options_user_settlements/messages/subscribe'
+  receive_options_user_settlements:
+    action: receive
+    channel:
+      $ref: '#/channels/options_user_settlements'
+    messages:
+    - $ref: '#/channels/options_user_settlements/messages/update'
+components:
+  securitySchemes:
+    gateApiKey:
+      type: apiKey
+      in: user
+      name: auth
+      description: Per-request auth object {method:api_key,KEY,SIGN}; SIGN=HexEncode(HMAC_SHA512(secret,'channel=<channel>&event=<event>&time=<time>'))
+  messages:
+    SubscribeRequest:
+      name: SubscribeRequest
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/RequestEnvelope'
+    pongUpdate:
+      name: pongUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id001
+              type: object
+              properties:
+                status:
+                  type: string
+            - type: array
+              items: *id001
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    tickerUpdate:
+      name: tickerUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id002
+              type: object
+              properties:
+                currency_pair:
+                  type: string
+                contract:
+                  type: string
+                last:
+                  type: string
+                lowest_ask:
+                  type: string
+                highest_bid:
+                  type: string
+                change_percentage:
+                  type: string
+                base_volume:
+                  type: string
+                quote_volume:
+                  type: string
+                high_24h:
+                  type: string
+                low_24h:
+                  type: string
+                mark_price:
+                  type: string
+                index_price:
+                  type: string
+                funding_rate:
+                  type: string
+                t:
+                  type: integer
+                t_us:
+                  type: integer
+            - type: array
+              items: *id002
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    tradeUpdate:
+      name: tradeUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id003
+              type: object
+              properties:
+                id:
+                  type: integer
+                create_time:
+                  type: integer
+                create_time_ms:
+                  type: number
+                create_time_us:
+                  type: integer
+                currency_pair:
+                  type: string
+                contract:
+                  type: string
+                side:
+                  type: string
+                amount:
+                  type: string
+                price:
+                  type: string
+                size:
+                  type: integer
+            - type: array
+              items: *id003
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    candleUpdate:
+      name: candleUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id004
+              type: object
+              properties:
+                t:
+                  type: string
+                t_us:
+                  type: integer
+                n:
+                  type: string
+                o:
+                  type: string
+                c:
+                  type: string
+                h:
+                  type: string
+                l:
+                  type: string
+                v:
+                  type: string
+                a:
+                  type: string
+                w:
+                  type: boolean
+            - type: array
+              items: *id004
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    booktickerUpdate:
+      name: booktickerUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id005
+              type: object
+              properties:
+                t:
+                  type: integer
+                t_us:
+                  type: integer
+                u:
+                  type: integer
+                s:
+                  type: string
+                b:
+                  type: string
+                B:
+                  type: string
+                a:
+                  type: string
+                A:
+                  type: string
+            - type: array
+              items: *id005
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    orderbookUpdate:
+      name: orderbookUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id006
+              type: object
+              properties:
+                t:
+                  type: integer
+                t_us:
+                  type: integer
+                lastUpdateId:
+                  type: integer
+                s:
+                  type: string
+                bids:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: string
+                asks:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: string
+            - type: array
+              items: *id006
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    orderUpdate:
+      name: orderUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id007
+              type: object
+              properties:
+                id:
+                  type: string
+                text:
+                  type: string
+                create_time:
+                  type: string
+                create_time_ms:
+                  type: integer
+                create_time_us:
+                  type: integer
+                update_time:
+                  type: string
+                update_time_ms:
+                  type: integer
+                update_time_us:
+                  type: integer
+                finish_time:
+                  type: integer
+                currency_pair:
+                  type: string
+                contract:
+                  type: string
+                type:
+                  type: string
+                account:
+                  type: string
+                side:
+                  type: string
+                amount:
+                  type: string
+                price:
+                  type: string
+                left:
+                  type: string
+                fill_price:
+                  type: string
+                status:
+                  type: string
+                event:
+                  type: string
+            - type: array
+              items: *id007
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    usertradeUpdate:
+      name: usertradeUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id008
+              type: object
+              properties:
+                id:
+                  type: string
+                create_time:
+                  type: string
+                create_time_ms:
+                  type: integer
+                create_time_us:
+                  type: integer
+                currency_pair:
+                  type: string
+                contract:
+                  type: string
+                order_id:
+                  type: string
+                side:
+                  type: string
+                amount:
+                  type: string
+                price:
+                  type: string
+                role:
+                  type: string
+                fee:
+                  type: string
+                fee_currency:
+                  type: string
+                text:
+                  type: string
+            - type: array
+              items: *id008
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    balanceUpdate:
+      name: balanceUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id009
+              type: object
+              properties:
+                timestamp:
+                  type: string
+                timestamp_ms:
+                  type: string
+                timestamp_us:
+                  type: integer
+                currency:
+                  type: string
+                available:
+                  type: string
+                locked:
+                  type: string
+                change:
+                  type: string
+                total:
+                  type: string
+            - type: array
+              items: *id009
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    positionUpdate:
+      name: positionUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id010
+              type: object
+              properties:
+                time:
+                  type: integer
+                time_ms:
+                  type: integer
+                time_us:
+                  type: integer
+                user:
+                  type: integer
+                contract:
+                  type: string
+                size:
+                  type: integer
+                leverage:
+                  type: string
+                risk_limit:
+                  type: string
+                entry_price:
+                  type: string
+                liq_price:
+                  type: string
+                mark_price:
+                  type: string
+                unrealised_pnl:
+                  type: string
+                mode:
+                  type: string
+            - type: array
+              items: *id010
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+    genericUpdate:
+      name: genericUpdate
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          time:
+            type: integer
+          time_ms:
+            type: integer
+          time_us:
+            type: integer
+          id:
+            type: integer
+          channel:
+            type: string
+          event:
+            type: string
+            enum:
+            - update
+            - all
+            - subscribe
+            - unsubscribe
+            - api
+          error:
+            type:
+            - object
+            - 'null'
+            properties:
+              code:
+                type: integer
+              message:
+                type: string
+          result:
+            anyOf:
+            - &id011
+              type: object
+              properties:
+                time:
+                  type: integer
+                time_ms:
+                  type: integer
+                time_us:
+                  type: integer
+                contract:
+                  type: string
+                currency_pair:
+                  type: string
+            - type: array
+              items: *id011
+            - type: object
+        required:
+        - time
+        - channel
+        - event
+  schemas:
+    RequestEnvelope:
+      type: object
+      properties:
+        time:
+          type: integer
+        id:
+          type: integer
+        channel:
+          type: string
+        event:
+          type: string
+        auth:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - api_key
+            KEY:
+              type: string
+            SIGN:
+              type: string
+          required:
+          - method
+          - KEY
+          - SIGN
+        payload:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: object
+          - type: 'null'
+      required:
+      - time
+      - channel
+      - event

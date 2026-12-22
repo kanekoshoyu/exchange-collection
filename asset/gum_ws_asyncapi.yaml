@@ -1,0 +1,71 @@
+# Authored AsyncAPI 2026-12-23. Authored from https://docs.gum.ag/trading-api/status . GUM publishes NO WebSocket: live status is Server-Sent Events over HTTPS (modelled here as AsyncAPI channels so the surface is not lost; protocol is https/SSE, do not connect as wss). Swap/withdrawal /events: full status object per message, first message is current status, closes on final. Deposits /events: live-only seen/credited messages. Bridge quote streaming (@gumag/bridge stream()) is a separate WebSocket on bridge-api.gum.ag, not the Trading API.
+asyncapi: 3.0.0
+info:
+  title: GUM Trading API status streams (SSE, not WebSocket)
+  version: authored-2026-12-23
+  description: 'Authored from https://docs.gum.ag/trading-api/status . GUM publishes NO WebSocket: live status is Server-Sent
+    Events over HTTPS (modelled here as AsyncAPI channels so the surface is not lost; protocol is https/SSE, do not connect
+    as wss). Swap/withdrawal /events: full status object per message, first message is current status, closes on final. Deposits
+    /events: live-only seen/credited messages. Bridge quote streaming (@gumag/bridge stream()) is a separate WebSocket on
+    bridge-api.gum.ag, not the Trading API.'
+servers:
+  production:
+    host: api.gum.ag
+    pathname: /app/v1
+    protocol: https
+channels:
+  swapEvents:
+    address: /swap/{id}/events
+    messages:
+      swapEventsMessage:
+        $ref: '#/components/messages/swapEventsMessage'
+  withdrawEvents:
+    address: /withdraw/{id}/events
+    messages:
+      withdrawEventsMessage:
+        $ref: '#/components/messages/withdrawEventsMessage'
+  depositEvents:
+    address: /deposits/{address}/events
+    messages:
+      depositEventsMessage:
+        $ref: '#/components/messages/depositEventsMessage'
+operations:
+  receive_swapEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/swapEvents'
+    summary: SSE swap status
+  receive_withdrawEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/withdrawEvents'
+    summary: SSE withdrawal status
+  receive_depositEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/depositEvents'
+    summary: SSE deposit seen/credited
+components:
+  messages:
+    swapEventsMessage:
+      name: swapEvents
+      title: SSE swap status
+      payload:
+        type: object
+        additionalProperties: true
+        description: SSE swap status Frame fields per provenance docs; generic payload where vendor publishes no AsyncAPI.
+    withdrawEventsMessage:
+      name: withdrawEvents
+      title: SSE withdrawal status
+      payload:
+        type: object
+        additionalProperties: true
+        description: SSE withdrawal status Frame fields per provenance docs; generic payload where vendor publishes no AsyncAPI.
+    depositEventsMessage:
+      name: depositEvents
+      title: SSE deposit seen/credited
+      payload:
+        type: object
+        additionalProperties: true
+        description: SSE deposit seen/credited Frame fields per provenance docs; generic payload where vendor publishes no
+          AsyncAPI.

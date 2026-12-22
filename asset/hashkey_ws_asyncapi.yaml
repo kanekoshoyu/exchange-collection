@@ -4,9 +4,24 @@ info:
   version: 2.0.0
   description: >-
     WebSocket endpoints are available for real-time data streaming on Hashkey
-    exchange.
+    exchange. Official docs: https://docs.hashkey.com/hk
+    Public market-data subscriptions accept optional site=HK|MENA|BMA
+    (default HK); pushes carry site as hk|mena|bma. Patched 2026-12-22:
+    production public/private server labels were swapped and are fixed,
+    site added to subscription requests. No official machine-readable
+    spec exists; hand-maintained. Enriched 2026-12-22: V2 public
+    (/quote/ws/v2) and MarketPlace (/mp/ws/v1) servers registered
+    (prod+sandbox; V2 subscription shape differs - params.symbol /
+    params.klineType - and MarketPlace rfqs topics are NOT yet
+    modelled, see README gaps); depth topics mergedDepth /
+    diffMergedDepth + params.dumpScale added; kline site enum
+    corrected to HK|MENA per HK docs. Heartbeat: client ping every
+    10s recommended (public); private server pings every 30s, client
+    pongs same timestamp, 60min inactivity closes session. Private
+    stream auth = listenKey in URL path (POST /api/v1/userDataStream,
+    60min validity, PUT to reset).
 servers:
-  Sandbox Public Streams:
+  Sandbox Public Streams V1:
     host: stream-pro.sim.hashkeydev.com
     pathname: /quote/ws/v1
     protocol: wss
@@ -14,14 +29,34 @@ servers:
     host: stream-pro.sim.hashkeydev.com
     pathname: "/api/v1/ws/{listenKey}"
     protocol: wss
-  Production Private Streams:
+  Production Public Streams V1:
     host: stream-pro.hashkey.com
     pathname: /quote/ws/v1
     protocol: wss
-  Production Public Streams:
+  Production Private Streams:
     host: stream-pro.hashkey.com
     pathname: "/api/v1/ws/{listenKey}"
     protocol: wss
+  Sandbox Public Streams V2:
+    host: stream-pro.sim.hashkeydev.com
+    pathname: /quote/ws/v2
+    protocol: wss
+    description: V2 subscription shape (params.symbol) not yet modelled
+  Production Public Streams V2:
+    host: stream-pro.hashkey.com
+    pathname: /quote/ws/v2
+    protocol: wss
+    description: V2 subscription shape (params.symbol) not yet modelled
+  Sandbox MarketPlace Streams:
+    host: stream-pro.sim.hashkeydev.com
+    pathname: /mp/ws/v1
+    protocol: wss
+    description: MarketPlace RFQ stream (rfqs topic) not yet modelled
+  Production MarketPlace Streams:
+    host: stream-pro.hashkey.com
+    pathname: /mp/ws/v1
+    protocol: wss
+    description: MarketPlace RFQ stream (rfqs topic) not yet modelled
 channels:
   /:
     address: /
@@ -131,6 +166,11 @@ components:
             type: integer
             description: Unique ID for the subscription request.
             example: 1
+          site:
+            type: string
+            description: Market site. Default HK if not specified.
+            enum: [HK, MENA]
+            default: HK
     KlineUpdateResponse:
       name: KlineUpdateResponse
       title: Kline Update Response
@@ -166,6 +206,11 @@ components:
             type: integer
             description: Unique ID for the subscription request.
             example: 1
+          site:
+            type: string
+            description: Market site. Default HK if not specified.
+            enum: [HK, MENA, BMA]
+            default: HK
     RealtimesUpdateResponse:
       name: RealtimesUpdateResponse
       title: Realtimes Update Response
@@ -201,6 +246,11 @@ components:
             type: integer
             description: Unique ID for the subscription request.
             example: 1
+          site:
+            type: string
+            description: Market site. Default HK if not specified.
+            enum: [HK, MENA, BMA]
+            default: HK
     TradeUpdateResponse:
       name: TradeUpdateResponse
       title: Trade Update Response
@@ -224,7 +274,11 @@ components:
             example: BTCUSDT
           topic:
             type: string
-            description: The topic for Depth data.
+            description: >-
+              depth = order book; mergedDepth = full aggregated depth
+              snapshot each push; diffMergedDepth = incremental
+              aggregated depth (first push is a full snapshot).
+            enum: [depth, mergedDepth, diffMergedDepth]
             example: depth
           event:
             type: string
@@ -236,6 +290,11 @@ components:
             type: integer
             description: Unique ID for the subscription request.
             example: 1
+          site:
+            type: string
+            description: Market site. Default HK if not specified.
+            enum: [HK, MENA, BMA]
+            default: HK
     DepthUpdateResponse:
       name: DepthUpdateResponse
       title: Depth Update Response
@@ -427,6 +486,13 @@ components:
     DepthParams:
       type: object
       properties:
+        dumpScale:
+          type: integer
+          description: >-
+            Aggregation precision for mergedDepth/diffMergedDepth.
+            Positive = decimal places, negative = integers/tens.
+            Default is max decimal places supported by the symbol.
+          example: 2
         realtimeInterval:
           type: string
           description: The interval for real-time data.
@@ -740,6 +806,11 @@ components:
           type: string
           description: The message ID.
           example: 1
+        site:
+          type: string
+          description: Market site of the push.
+          enum: [hk, mena]
+          example: hk
     DepthPayload:
       type: object
       properties:
@@ -777,6 +848,11 @@ components:
           type: string
           description: The message ID.
           example: 1
+        site:
+          type: string
+          description: Market site of the push.
+          enum: [hk, mena, bma]
+          example: hk
     TradePayload:
       type: object
       properties:
@@ -814,6 +890,11 @@ components:
           type: string
           description: The message ID.
           example: 1
+        site:
+          type: string
+          description: Market site of the push.
+          enum: [hk, mena, bma]
+          example: hk
     RealtimePayload:
       type: object
       properties:
@@ -847,3 +928,9 @@ components:
           type: string
           description: The message ID.
           example: 1
+
+        site:
+          type: string
+          description: Market site of the push.
+          enum: [hk, mena, bma]
+          example: hk

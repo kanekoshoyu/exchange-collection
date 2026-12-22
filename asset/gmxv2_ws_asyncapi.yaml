@@ -1,0 +1,106 @@
+# Authored AsyncAPI 2026-12-23. Authored from https://docs.gmx.io/docs/api/websocket-stream/ . The stream is served only at wss://arbitrum.gmxapi.io/v1/stream (Arbitrum, gmxapi.io host only, public, permessage-deflate recommended, up to 16 markets/connection); there is no separate /v2 stream - GMX API v2 REST routes (orders/txns, subaccounts, gmx-account) share this market stream. Subscribe JSON {type:subscribe,channels:[...]}; ack + snapshot then updates; server ping 30s. Same channels as gmx_ws_asyncapi.yaml.
+asyncapi: 3.0.0
+info:
+  title: GMX API WebSocket stream (serves v1+v2 surfaces)
+  version: authored-2026-12-23
+  description: Authored from https://docs.gmx.io/docs/api/websocket-stream/ . The stream is served only at wss://arbitrum.gmxapi.io/v1/stream
+    (Arbitrum, gmxapi.io host only, public, permessage-deflate recommended, up to 16 markets/connection); there is no separate
+    /v2 stream - GMX API v2 REST routes (orders/txns, subaccounts, gmx-account) share this market stream. Subscribe JSON {type:subscribe,channels:[...]};
+    ack + snapshot then updates; server ping 30s. Same channels as gmx_ws_asyncapi.yaml.
+servers:
+  arbitrum:
+    host: arbitrum.gmxapi.io
+    pathname: /v1/stream
+    protocol: wss
+channels:
+  prices:
+    address: prices
+    messages:
+      pricesMessage:
+        $ref: '#/components/messages/pricesMessage'
+  trades:
+    address: trades:{market}
+    messages:
+      tradesMessage:
+        $ref: '#/components/messages/tradesMessage'
+  book:
+    address: book:{market}
+    messages:
+      bookMessage:
+        $ref: '#/components/messages/bookMessage'
+  candlesMarket:
+    address: candles:{market}:{period}
+    messages:
+      candlesMarketMessage:
+        $ref: '#/components/messages/candlesMarketMessage'
+  candlesToken:
+    address: candles:{symbol}:{period}
+    messages:
+      candlesTokenMessage:
+        $ref: '#/components/messages/candlesTokenMessage'
+operations:
+  receive_prices:
+    action: receive
+    channel:
+      $ref: '#/channels/prices'
+    summary: Oracle min/max price every token
+  receive_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+    summary: Market fills
+  receive_book:
+    action: receive
+    channel:
+      $ref: '#/channels/book'
+    summary: Price-impact book levels
+  receive_candlesMarket:
+    action: receive
+    channel:
+      $ref: '#/channels/candlesMarket'
+    summary: Market 1h/1d candles with volume
+  receive_candlesToken:
+    action: receive
+    channel:
+      $ref: '#/channels/candlesToken'
+    summary: Token price candles
+components:
+  messages:
+    pricesMessage:
+      name: prices
+      title: Oracle min/max price every token
+      payload:
+        type: object
+        additionalProperties: true
+        description: Oracle min/max price every token Frame fields per provenance docs; generic payload where vendor publishes
+          no AsyncAPI.
+    tradesMessage:
+      name: trades
+      title: Market fills
+      payload:
+        type: object
+        additionalProperties: true
+        description: Market fills Frame fields per provenance docs; generic payload where vendor publishes no AsyncAPI.
+    bookMessage:
+      name: book
+      title: Price-impact book levels
+      payload:
+        type: object
+        additionalProperties: true
+        description: Price-impact book levels Frame fields per provenance docs; generic payload where vendor publishes no
+          AsyncAPI.
+    candlesMarketMessage:
+      name: candlesMarket
+      title: Market 1h/1d candles with volume
+      payload:
+        type: object
+        additionalProperties: true
+        description: Market 1h/1d candles with volume Frame fields per provenance docs; generic payload where vendor publishes
+          no AsyncAPI.
+    candlesTokenMessage:
+      name: candlesToken
+      title: Token price candles
+      payload:
+        type: object
+        additionalProperties: true
+        description: Token price candles Frame fields per provenance docs; generic payload where vendor publishes no AsyncAPI.

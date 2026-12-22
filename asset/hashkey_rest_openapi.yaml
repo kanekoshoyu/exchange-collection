@@ -3,14 +3,38 @@ info:
   title: Hashkey Exchange
   version: 1.0.0
   description: |
-    
+    HashKey spot REST (HK). Official docs: https://docs.hashkey.com/hk
+    Market-data endpoints accept optional query parameter
+    site=HK|MENA (exchangeInfo also BMA), default HK (2026 multi-site
+    consolidation). Patched 2026-12-22: production server added,
+    /qoute/ path typo fixed to /quote/, site parameter added.
+    No official machine-readable spec exists; endpoint schemas are
+    hand-maintained and futures endpoints are not yet included.
+    Auth (verified 2026-12-22, docs.hashkey.com/hk/en/restapi/get-started
+    and .../authentication/hmac-sha256): header X-APIKEY (access key);
+    signed endpoints take millisecond timestamp + signature (query or
+    body), recvWindow default 5000ms. Signature = HMAC-SHA256 hex over
+    totalParams (query string concatenated with body) with the secret
+    key, OR Ed25519 over UTF-8 totalParams, Base64 (recommended,
+    percent-encode +/= in query) or Hex, for self-generated keys.
+    Public market-data endpoints need no signature. Rate limits:
+    5 req/s query, 20 req/s order per API key unless stated; 429 then
+    418 IP block. FIX (separate registry, not in this file): FIX 4.4
+    and 5.0 SP2, Omnibus institutional only, prod fix-gateway.hashkey.com,
+    sandbox fix-gateway.sim.hashkeydev.com.
+    Enriched 2026-12-22: securitySchemes + public-op security: [],
+    listenKey PUT/DELETE, /api/v1.1/spot/batchOrders, full klines
+    interval enum, site=BMA where HK docs list it, bogus REST
+    /quote/ws/v1 path removed (that is the WS endpoint, see AsyncAPI).
 servers:
+  - url: https://api-pro.hashkey.com
+    description: Production REST API (docs.hashkey.com/hk)
   - url: https://api-pro.sim.hashkeydev.com
-    description: REST API Url
-  - url: wss://stream-pro.sim.hashkeydev.com
-    description: Public Websocket API
+    description: Sandbox REST API
     
 
+security:
+  - ApiKeyAuth: []
 paths:
   /api/v1/spot/orderTest:
     post:
@@ -1535,10 +1559,19 @@ paths:
                 $ref: "#/components/schemas/Error"
   /api/v1/exchangeInfo:
      get:
+      security: []
       description: 'Retrieve current exchange trading rules and symbol information' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA, BMA]
+          default: HK
       - name: symbol
         in: query
         schema:
@@ -1551,19 +1584,33 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExchangeInformation'
+                oneOf:
+                - $ref: '#/components/schemas/ExchangeInformation'
+                - $ref: '#/components/schemas/SingleSymbol'
+                description: >-
+                  Without symbol: full ExchangeInformation. With symbol:
+                  bare SingleSymbol object (verified live 2026-12-22).
         '400':
           description: Bad Request
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/depth:
+  /quote/v1/depth:
      get:
+      security: []
       description: 'Retrieve the current order book depth' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA, BMA]
+          default: HK
       - name: symbol
         in: query
         schema:
@@ -1589,12 +1636,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/trades:
+  /quote/v1/trades:
      get:
+      security: []
       description: 'Retrieve the recent trade information' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA, BMA]
+          default: HK
       - name: symbol
         in: query
         schema:
@@ -1620,12 +1676,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/klines:
+  /quote/v1/klines:
      get:
+      security: []
       description: 'K-line/candlestick chart interval' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA]
+          default: HK
       - name: symbol
         in: query
         required: true
@@ -1638,7 +1703,7 @@ paths:
         schema:
           type: string
           description: Time interval
-          enum: ['1m']
+          enum: ['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','1w','1M']
       - name: limit
         in: query
         required: false
@@ -1673,12 +1738,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/ticker/24hr:
+  /quote/v1/ticker/24hr:
     get:
+      security: []
       description: 'Retrieve the 24 hours rolling price change' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA]
+          default: HK
       - name: symbol
         in: query
         required: true
@@ -1698,12 +1772,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/ticker/price:
+  /quote/v1/ticker/price:
     get:
+      security: []
       description: 'Retrieve the latest price by ticker' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA, BMA]
+          default: HK
       - name: symbol
         in: query
         required: true
@@ -1723,12 +1806,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/ticker/bookTicker:
+  /quote/v1/ticker/bookTicker:
     get:
+      security: []
       description: 'Retrieve current top order book by symbol' 
       tags:
       - Public Market Data
       parameters:
+      - name: site
+        in: query
+        required: false
+        description: Market site. Default HK if not specified.
+        schema:
+          type: string
+          enum: [HK, MENA]
+          default: HK
       - name: symbol
         in: query
         required: true
@@ -1748,12 +1840,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /qoute/v1/depth/merged:
+  /quote/v1/depth/merged:
     get:
+      security: []
       description: 'Query aggregation market depth' 
       tags:
       - Public Market Data
       parameters:
+        - name: site
+          in: query
+          required: false
+          description: Market site. Default HK if not specified.
+          schema:
+            type: string
+            enum: [HK, MENA]
+            default: HK
         - name: symbol
           in: query
           required: true
@@ -1772,9 +1873,10 @@ paths:
           required: false
           schema:
             type: integer
-            minimum: 0
-            maximum: 5
-            description: Level of layers (0-5)
+            description: >-
+              Price aggregation precision. Positive = decimal places,
+              negative = tens/hundreds place, 0 has no meaning. Default
+              is max decimal places supported by the symbol.
       responses:
         '200':
           description: Request Successful
@@ -1790,9 +1892,10 @@ paths:
                 $ref: "#/components/schemas/Error"
   /api/v1/ping:
     get:
+      security: []
       description: 'Test connectivity to ensure valid Status 200 OK' 
       tags:
-      - Miscellenous
+      - Miscellaneous
       responses:
         '200':
           description: Request Successful
@@ -1805,9 +1908,10 @@ paths:
                 $ref: "#/components/schemas/Error"
   /api/v1/time:
     get:
+      security: []
       description: 'Test the connection and returns the current server time (in UNIX timestamp in milliseconds)' 
       tags:
-      - Miscellenous
+      - Miscellaneous
       responses:
         '200':
           description: Request Successful
@@ -1831,7 +1935,7 @@ paths:
     post:
       description: "Start a new user data stream. The stream will close after 60 minutes unless a keepalive is sent. It's recommended to send a ping about every 30 minutes." 
       tags:
-      - Miscellenous
+      - Miscellaneous
       requestBody:
         content:
           application/json:
@@ -1839,7 +1943,8 @@ paths:
               type: object
               properties:
                 timestamp:
-                  type: string
+                  type: integer
+                  format: int64
                   example: 1707495988206
                 signature:
                   type: string
@@ -1855,7 +1960,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  listenkey:
+                  listenKey:
                     type: string
                     example: MKxPTRoLXBBhlRseAUaDyWyZVjiNxCVqcaUasZidmByckGjUcLBKKcopKbvUfORD
                     description: 'Key to subscribe websocket feeds'
@@ -1866,39 +1971,500 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /quote/ws/v1:
-    post:
+    put:
+      description: 'Reset validity time of a listenKey to 60 minutes. Recommended every 30 minutes.'
       tags:
-        - Websockt API
-      summary: WebSocket connection
-      description: Establishes a WebSocket connection for real-time communication
-      requestBody:
-            content:
-              application/json:
-                schema:
-                  oneOf:
-                  - $ref: '#/components/schemas/PingMessage'
-                  - $ref: '#/components/schemas/kline_interval'
-                  - $ref: '#/components/schemas/realtimeRequest'
-                  - $ref: '#/components/schemas/tradeRequest'
+      - Miscellaneous
+      parameters:
+      - name: listenKey
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Key to reset
+      - name: recvWindow
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 5000
+      - name: timestamp
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+        description: Millisecond timestamp
       responses:
-        200:
-          description: Successful ping
+        '200':
+          description: Request Successful
+        '400':
+          description: Bad Request
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/PongMessage'
-                - $ref: '#/components/schemas/kline_interval_response'
-                - $ref: '#/components/schemas/realtimeResponse'
-                - $ref: '#/components/schemas/tradeResponse'
-                - $ref: '#/components/schemas/accountUpdateResponse'
-                - $ref: '#/components/schemas/orderUpdateResponse'
-                - $ref: '#/components/schemas/ticketPushResponse'
-
-
-
+                $ref: "#/components/schemas/Error"
+    delete:
+      description: 'Close a user data stream / delete a listenKey.'
+      tags:
+      - Miscellaneous
+      parameters:
+      - name: listenKey
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Key to delete
+      - name: recvWindow
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 5000
+      - name: timestamp
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+        description: Millisecond timestamp
+      responses:
+        '200':
+          description: Request Successful
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1.1/spot/batchOrders:
+    post:
+      description: 'Create orders in batches up to 20 orders at a time (v1.1, unified spot endpoint recommended since 2026-06-16 MENA migration). Currently only support for same symbol.'
+      tags:
+      - Order Management
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchOrderRequest'
+      responses:
+        '200':
+          description: Orders created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOrderResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  # --- Added 2026-12-23: HashKey Global futures/sub-account endpoints from official changelog (hashkeyglobal-apidoc.readme.io/reference/change-log), generic schemas ---
+  /api/v1/futures/leverage:
+    post:
+      summary: /api/v1/futures/leverage (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: post_api_v1_futures_leverage
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    get:
+      summary: /api/v1/futures/leverage (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_leverage
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/order:
+    post:
+      summary: /api/v1/futures/order (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: post_api_v1_futures_order
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    get:
+      summary: /api/v1/futures/order (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_order
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    delete:
+      summary: /api/v1/futures/order (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: delete_api_v1_futures_order
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/position/trading-stop:
+    post:
+      summary: /api/v1/futures/position/trading-stop (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: post_api_v1_futures_position_trading_stop
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/batchOrders:
+    post:
+      summary: /api/v1/futures/batchOrders (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: post_api_v1_futures_batchorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    delete:
+      summary: /api/v1/futures/batchOrders (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: delete_api_v1_futures_batchorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/cancelOrderByIds:
+    delete:
+      summary: /api/v1/futures/cancelOrderByIds (added 2026-12-23 from official HashKey Global changelog; futures surface was
+        missing)
+      operationId: delete_api_v1_futures_cancelorderbyids
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/openOrders:
+    get:
+      summary: /api/v1/futures/openOrders (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_openorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/userTrades:
+    get:
+      summary: /api/v1/futures/userTrades (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_usertrades
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/positions:
+    get:
+      summary: /api/v1/futures/positions (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_positions
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/historyOrders:
+    get:
+      summary: /api/v1/futures/historyOrders (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_historyorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/balance:
+    get:
+      summary: /api/v1/futures/balance (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_balance
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/fundingRate:
+    get:
+      summary: /api/v1/futures/fundingRate (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_fundingrate
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/historyFundingRate:
+    get:
+      summary: /api/v1/futures/historyFundingRate (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_futures_historyfundingrate
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/riskLimit:
+    get:
+      summary: /api/v1/futures/riskLimit (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_risklimit
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/commissionRate:
+    get:
+      summary: /api/v1/futures/commissionRate (added 2026-12-23 from official HashKey Global changelog; futures surface was
+        missing)
+      operationId: get_api_v1_futures_commissionrate
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/getBestOrder:
+    get:
+      summary: /api/v1/futures/getBestOrder (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_futures_getbestorder
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/liquidationAssignStatus:
+    get:
+      summary: /api/v1/futures/liquidationAssignStatus (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_futures_liquidationassignstatus
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/subAccount/openOrders:
+    get:
+      summary: /api/v1/futures/subAccount/openOrders (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_futures_subaccount_openorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/subAccount/historyOrders:
+    get:
+      summary: /api/v1/futures/subAccount/historyOrders (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_futures_subaccount_historyorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/futures/subAccount/userTrades:
+    get:
+      summary: /api/v1/futures/subAccount/userTrades (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_futures_subaccount_usertrades
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /quote/v1/markPrice:
+    get:
+      summary: /quote/v1/markPrice (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_quote_v1_markprice
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /quote/v1/index:
+    get:
+      summary: /quote/v1/index (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_quote_v1_index
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/account/chainType:
+    get:
+      summary: /api/v1/account/chainType (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_account_chaintype
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/coinInfo:
+    get:
+      summary: /api/v1/coinInfo (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_coininfo
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/spot/subAccount/openOrders:
+    get:
+      summary: /api/v1/spot/subAccount/openOrders (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_spot_subaccount_openorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/spot/subAccount/tradeOrders:
+    get:
+      summary: /api/v1/spot/subAccount/tradeOrders (added 2026-12-23 from official HashKey Global changelog; futures surface
+        was missing)
+      operationId: get_api_v1_spot_subaccount_tradeorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/subAccount/trades:
+    get:
+      summary: /api/v1/subAccount/trades (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: get_api_v1_subaccount_trades
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/account/authAddress:
+    post:
+      summary: /api/v1/account/authAddress (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: post_api_v1_account_authaddress
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/v1/spot/openOrders:
+    delete:
+      summary: /api/v1/spot/openOrders (added 2026-12-23 from official HashKey Global changelog; futures surface was missing)
+      operationId: delete_api_v1_spot_openorders
+      responses:
+        '200':
+          description: Success; field schema per docs.hashkey.com
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
 components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-APIKEY
+      description: >-
+        Access key. Signed endpoints additionally require millisecond
+        timestamp + signature parameters (HMAC-SHA256 hex over
+        totalParams, or Ed25519 Base64/Hex for self-generated keys);
+        recvWindow defaults to 5000ms. See info.description.
   schemas:
     Error:
       type: object
@@ -3724,7 +4290,7 @@ components:
           example: "UTC"
 
         serverTime:
-          type: integer
+          type: string
           description: "Server Millisecond Timestamp"
           example: 1690084771517
 
@@ -3749,9 +4315,25 @@ components:
 
         contracts:
           type: array
+          description: Futures (perpetual) contract info
           items:
             type: object
-            description: "Not currently in use"
+            properties:
+              exchangeId:
+                type: string
+                description: Exchange ID
+              symbol:
+                type: string
+                description: Contract symbol
+              symbolName:
+                type: string
+                description: Contract symbol name
+              status:
+                type: string
+                enum: [IN_PREVIEW, TRADING, HALT, RESUMING]
+              contractMultiplier:
+                type: string
+                description: Contract multiplier
 
         options:
           type: array
