@@ -1,0 +1,538 @@
+# Authored from official docs https://bf-lightning-api.readme.io (fetched 2026-12-23 HKT).
+asyncapi: 3.0.0
+info:
+  title: bitFlyer Lightning Realtime API (JSON-RPC 2.0 over WebSocket)
+  version: v1
+  description: 'Authored from official docs https://bf-lightning-api.readme.io (endpoint-json-rpc, realtime-api-auth, realtime-board-snapshot/board/ticker/executions,
+    realtime-child-order-events, realtime-parent-order-events; fetched 2026-12-23 HKT). Public channels need no auth; private
+    channels need auth method first (API key permission: receive order events) and result=true checked before subscribing.
+    Socket.IO transport also offered by vendor, not modelled.'
+servers:
+  production:
+    host: ws.lightstream.bitflyer.com
+    protocol: wss
+    pathname: /json-rpc
+channels:
+  boardSnapshot:
+    address: lightning_board_snapshot_{product_code}
+    summary: Board snapshot (rate-limited; use board diff for every update)
+    messages:
+      event:
+        name: ChannelMessage
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - channelMessage
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+                message: &id001
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    mid_price:
+                      type: number
+                    bids:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          price:
+                            type: number
+                          size:
+                            type: number
+                    asks:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          price:
+                            type: number
+                          size:
+                            type: number
+              required:
+              - channel
+              - message
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+    parameters:
+      product_code:
+        description: From Market List; aliases not usable.
+  board:
+    address: lightning_board_{product_code}
+    summary: Board diff (size 0 = level gone; price 0 = Itayose market order)
+    messages:
+      event:
+        name: ChannelMessage
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - channelMessage
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+                message: *id001
+              required:
+              - channel
+              - message
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+    parameters:
+      product_code:
+        description: From Market List; aliases not usable.
+  ticker:
+    address: lightning_ticker_{product_code}
+    summary: Ticker (rate-limited)
+    messages:
+      event:
+        name: ChannelMessage
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - channelMessage
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+                message:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    tick_id:
+                      type: number
+                    best_bid:
+                      type: number
+                    best_ask:
+                      type: number
+                    best_bid_size:
+                      type: number
+                    best_ask_size:
+                      type: number
+                    total_bid_depth:
+                      type: number
+                    total_ask_depth:
+                      type: number
+                    market_bid_size:
+                      type: number
+                    market_ask_size:
+                      type: number
+                    ltp:
+                      type: number
+                    volume:
+                      type: number
+                    volume_by_product:
+                      type: number
+                    product_code:
+                      type: string
+                    timestamp:
+                      type: string
+              required:
+              - channel
+              - message
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+    parameters:
+      product_code:
+        description: From Market List; aliases not usable.
+  executions:
+    address: lightning_executions_{product_code}
+    summary: Executions
+    messages:
+      event:
+        name: ChannelMessage
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - channelMessage
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+                message:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      id:
+                        type: integer
+                      side:
+                        type: string
+                      price:
+                        type: number
+                      size:
+                        type: number
+                      exec_date:
+                        type: string
+                      buy_child_order_acceptance_id:
+                        type: string
+                      sell_child_order_acceptance_id:
+                        type: string
+              required:
+              - channel
+              - message
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+    parameters:
+      product_code:
+        description: From Market List; aliases not usable.
+  childOrderEvents:
+    address: child_order_events
+    summary: Private child order events (auth required)
+    messages:
+      event:
+        name: ChannelMessage
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - channelMessage
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+                message:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    product_code:
+                      type: string
+                    child_order_id:
+                      type: string
+                    child_order_acceptance_id:
+                      type: string
+                    event_date:
+                      type: string
+                    event_type:
+                      type: string
+                      enum:
+                      - ORDER
+                      - ORDER_FAILED
+                      - CANCEL
+                      - CANCEL_FAILED
+                      - EXECUTION
+                      - EXPIRE
+                    child_order_type:
+                      type: string
+                    expire_date:
+                      type: string
+                    reason:
+                      type: string
+                    exec_id:
+                      type: number
+                    side:
+                      type: string
+                    price:
+                      type: number
+                    size:
+                      type: number
+                    commission:
+                      type: number
+                    sfd:
+                      type: number
+                    outstanding_size:
+                      type: number
+              required:
+              - channel
+              - message
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+  parentOrderEvents:
+    address: parent_order_events
+    summary: Private parent order events (auth required)
+    messages:
+      event:
+        name: ChannelMessage
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - channelMessage
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+                message:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    product_code:
+                      type: string
+                    parent_order_id:
+                      type: string
+                    parent_order_acceptance_id:
+                      type: string
+                    event_date:
+                      type: string
+                    event_type:
+                      type: string
+                      enum:
+                      - ORDER
+                      - ORDER_FAILED
+                      - CANCEL
+                      - TRIGGER
+                      - COMPLETE
+                      - EXPIRE
+                    parent_order_type:
+                      type: string
+                    reason:
+                      type: string
+                    child_order_type:
+                      type: string
+                    parameter_index:
+                      type: number
+                    child_order_acceptance_id:
+                      type: string
+                    side:
+                      type: string
+                    price:
+                      type: number
+                    size:
+                      type: number
+                    expire_date:
+                      type: string
+              required:
+              - channel
+              - message
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+  rpc:
+    address: (connection)
+    summary: JSON-RPC 2.0 server methods; batch requests supported, processed in array order; TLS 1.2 required
+    messages:
+      auth:
+        name: Auth
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - auth
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                api_key:
+                  type: string
+                timestamp:
+                  type: number
+                  description: Unix timestamp, 10 or 13 digits.
+                nonce:
+                  type: string
+                signature:
+                  type: string
+                  description: HMAC-SHA256(secret, timestamp+nonce) hex.
+              required:
+              - api_key
+              - timestamp
+              - nonce
+              - signature
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+      subscribe:
+        name: Subscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+              required:
+              - channel
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+      unsubscribe:
+        name: Unsubscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            method:
+              type: string
+              enum:
+              - unsubscribe
+            params:
+              type: object
+              additionalProperties: true
+              properties:
+                channel:
+                  type: string
+              required:
+              - channel
+            id:
+              description: Request id; null for notifications.
+          required:
+          - jsonrpc
+          - method
+          - params
+      result:
+        name: RpcResult
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            jsonrpc:
+              type: string
+              enum:
+              - '2.0'
+            result:
+              type: boolean
+              description: true on auth/subscribe/unsubscribe success; always check.
+            id: {}
+          required:
+          - jsonrpc
+operations:
+  sendRpc:
+    action: send
+    channel:
+      $ref: '#/channels/rpc'
+    messages:
+    - $ref: '#/channels/rpc/messages/auth'
+    - $ref: '#/channels/rpc/messages/subscribe'
+    - $ref: '#/channels/rpc/messages/unsubscribe'
+  receiveRpc:
+    action: receive
+    channel:
+      $ref: '#/channels/rpc'
+    messages:
+    - $ref: '#/channels/rpc/messages/result'
+  receive_boardSnapshot:
+    action: receive
+    channel:
+      $ref: '#/channels/boardSnapshot'
+  receive_board:
+    action: receive
+    channel:
+      $ref: '#/channels/board'
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+  receive_executions:
+    action: receive
+    channel:
+      $ref: '#/channels/executions'
+  receive_childOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/childOrderEvents'
+  receive_parentOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/parentOrderEvents'

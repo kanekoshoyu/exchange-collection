@@ -1,0 +1,719 @@
+# Bitkub WS — authored AsyncAPI from official markdown. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Bitkub WebSocket API (public+private)
+  version: 2023-04-19/public; private undated
+  description: 'AUTHORED 2026-12-23 from official websocket-public.md + websocket-private.md in bitkub/bitkub-official-api-docs;
+    no vendor AsyncAPI found. Public: wss://api.bitkub.com/websocket-api/<streamName>, no auth, connect=subscribe, comma-combine
+    streams. Private auth/subscribe/ping modelled from vendor examples; order/match payloads authored from vendor examples+field
+    tables. market.trade deprecated/closed 2026-05-18 per vendor.'
+  x-authored: true
+  x-source: https://github.com/bitkub/bitkub-official-api-docs
+  x-retrieved: '2026-12-23'
+servers:
+  public:
+    host: api.bitkub.com
+    protocol: wss
+    description: wss://api.bitkub.com/websocket-api/<streamName>
+  private:
+    host: stream.bitkub.com
+    pathname: /v3/private
+    protocol: wss
+    description: wss://stream.bitkub.com/v3/private
+channels:
+  publicTrade:
+    address: /websocket-api/market.trade.{symbol}
+    description: 'DEPRECATED: vendor says permanently closed 2026-05-18; kept for record, migrate to private WS'
+    messages:
+      message:
+        $ref: '#/components/messages/Trade'
+    parameters:
+      symbol:
+        description: Symbol e.g. thb_btc (case-insensitive); multiple streams comma-combined in URL
+  publicTicker:
+    address: /websocket-api/market.ticker.{symbol}
+    description: Real-time ticker
+    messages:
+      message:
+        $ref: '#/components/messages/Ticker'
+    parameters:
+      symbol:
+        description: Symbol e.g. thb_btc (case-insensitive); multiple streams comma-combined in URL
+  publicOrderBook:
+    address: /websocket-api/orderbook.{symbol-id}
+    description: Live order book (orderbook.<symbol-id>, numeric ID); events bidschanged/askschanged/tradeschanged/depthchanged/global.ticker
+      (see source for stream naming; symbol IDs numeric from GET /api/v3/market/symbols)
+    messages:
+      message:
+        $ref: '#/components/messages/OrderBook'
+    parameters:
+      symbol-id:
+        description: Numeric symbol ID from GET /api/v3/market/symbols
+  private:
+    address: /v3/private
+    description: Private WS wss://stream.bitkub.com/v3/private
+    messages:
+      auth:
+        $ref: '#/components/messages/PrivateAuth'
+      subscribe:
+        $ref: '#/components/messages/PrivateSubscribe'
+      ping:
+        $ref: '#/components/messages/PrivatePing'
+      response:
+        $ref: '#/components/messages/PrivateResponse'
+      orderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+      matchUpdate:
+        $ref: '#/components/messages/MatchUpdate'
+operations:
+  receiveTrade:
+    action: receive
+    channel:
+      $ref: '#/channels/publicTrade'
+    messages:
+    - $ref: '#/channels/publicTrade/messages/message'
+  receiveTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/publicTicker'
+    messages:
+    - $ref: '#/channels/publicTicker/messages/message'
+  receiveOrderBook:
+    action: receive
+    channel:
+      $ref: '#/channels/publicOrderBook'
+    messages:
+    - $ref: '#/channels/publicOrderBook/messages/message'
+  sendPrivateAuth:
+    action: send
+    channel:
+      $ref: '#/channels/private'
+    messages:
+    - $ref: '#/channels/private/messages/auth'
+  sendPrivateSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/private'
+    messages:
+    - $ref: '#/channels/private/messages/subscribe'
+  sendPrivatePing:
+    action: send
+    channel:
+      $ref: '#/channels/private'
+    messages:
+    - $ref: '#/channels/private/messages/ping'
+  receivePrivateResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/private'
+    messages:
+    - $ref: '#/channels/private/messages/response'
+  receiveOrderUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/private'
+    messages:
+    - $ref: '#/channels/private/messages/orderUpdate'
+  receiveMatchUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/private'
+    messages:
+    - $ref: '#/channels/private/messages/matchUpdate'
+components:
+  messages:
+    Trade:
+      name: Trade
+      title: Trade
+      summary: 'DEPRECATED: vendor says permanently closed 2026-05-18; kept for record, migrate to private WS'
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          stream:
+            type: string
+            description: Stream name
+          sym:
+            type: string
+            description: Symbol
+          txn:
+            type: string
+            description: Transaction ID
+          rat:
+            type: string
+            description: Rate matched (price)
+          amt:
+            type: number
+            description: Amount matched
+          ts:
+            type: integer
+            description: Trade timestamp (Unix seconds)
+      examples:
+      - name: example
+        payload:
+          stream: market.trade.thb_eth
+          sym: THB_ETH
+          txn: ETHSELL0000074282
+          rat: '5977.00'
+          amt: 1.556539
+          ts: 1542268567
+    Ticker:
+      name: Ticker
+      title: Ticker
+      summary: Real-time ticker
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          stream:
+            type: string
+            description: Stream name
+          id:
+            type: integer
+            description: Symbol ID
+          last:
+            type: number
+            description: Latest price
+          lowestAsk:
+            type: number
+            description: Lowest asking price
+          lowestAskSize:
+            type: number
+            description: Amount of the lowest asking order
+          highestBid:
+            type: number
+            description: Highest bidding price
+          highestBidSize:
+            type: number
+            description: Amount of the highest bidding order
+          change:
+            type: number
+            description: Price change compared to open
+          percentChange:
+            type: number
+            description: Price change in percent
+          baseVolume:
+            type: number
+            description: Amount of crypto traded in 24h
+          quoteVolume:
+            type: number
+            description: Amount of fiat traded in 24h
+          isFrozen:
+            type: integer
+            description: Symbol trade status (0 = active)
+          high24hr:
+            type: number
+            description: Highest price in last 24 hours
+          low24hr:
+            type: number
+            description: Lowest price in last 24 hours
+          open:
+            type: number
+            description: Open price
+          close:
+            type: number
+            description: Close price
+      examples:
+      - name: example
+        payload:
+          stream: market.ticker.thb_btc
+          id: 1
+          last: 2883194.85
+          lowestAsk: 2883194.9
+          lowestAskSize: 0.0070947
+          highestBid: 2881000.31
+          highestBidSize: 0.00470253
+          change: 60622.33
+          percentChange: 2.15
+          baseVolume: 89.25334259
+          quoteVolume: 256768588.16
+          isFrozen: 0
+          high24hr: 2916959.99
+          low24hr: 2819009.05
+          open: 2822572.52
+          close: 2883194.85
+    OrderBook:
+      name: OrderBook
+      title: OrderBook
+      summary: Live order book (orderbook.<symbol-id>, numeric ID); events bidschanged/askschanged/tradeschanged/depthchanged/global.ticker
+        (see source for stream naming; symbol IDs numeric from GET /api/v3/market/symbols)
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          data:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
+          event:
+            type: string
+          pairing_id:
+            type: integer
+          price:
+            type: number
+            description: Price
+          base_volume:
+            type: number
+            description: Amount in base currency
+          quote_volume:
+            type: number
+            description: Amount in quote currency
+          id:
+            type: integer
+            description: Symbol ID
+          last:
+            type: string
+            description: Latest price
+          percentChange:
+            type: string
+            description: Price difference in percent
+          baseVolume:
+            type: string
+            description: Amount of crypto
+          quoteVolume:
+            type: string
+            description: Amount of fiat
+          high24hr:
+            type: string
+            description: Highest price in last 24 hours
+          low24hr:
+            type: string
+            description: Lowest price in last 24 hours
+          highestBid:
+            type: string
+            description: Highest bidding price
+          lowestAsk:
+            type: string
+            description: Lowest asking price
+      examples:
+      - name: example
+        payload:
+          data:
+          - - 121.82
+            - 112510.1
+            - 0.00108283
+            - 0
+            - false
+            - false
+          event: bidschanged
+          pairing_id: 1
+    OrderUpdate:
+      name: OrderUpdate
+      title: OrderUpdate
+      summary: Order status changes
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+          code:
+            type: string
+          message:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              user_id:
+                type: string
+              order_id:
+                type: string
+              client_id:
+                type: string
+              symbol:
+                type: string
+              side:
+                type: string
+              type:
+                type: string
+              status:
+                type: string
+              price:
+                type: string
+              stop_price:
+                type: string
+              order_currency:
+                type: string
+              order_amount:
+                type: string
+              executed_currency:
+                type: string
+              executed_amount:
+                type: string
+              received_currency:
+                type: string
+              received_amount:
+                type: string
+              total_fee:
+                type: string
+              credit_used:
+                type: string
+              net_fee_paid:
+                type: string
+              avg_filled_price:
+                type: string
+              post_only:
+                type: boolean
+              order_created_at:
+                type: integer
+              order_updated_at:
+                type: integer
+          connection_id:
+            type: string
+          timestamp:
+            type: string
+          user_id:
+            type: string
+            description: User identifier
+          order_id:
+            type: string
+            description: Unique order identifier
+          client_id:
+            type: string
+            description: 'null'
+          symbol:
+            type: string
+            description: Trading pair (e.g., BTC_THB)
+          side:
+            type: string
+            description: 'Order side: buy or sell'
+          type:
+            type: string
+            description: 'Order type: limit, stoplimit, or market'
+          status:
+            type: string
+            description: Order status (see Status Mapping below)
+          price:
+            type: string
+            description: 'null'
+          stop_price:
+            type: string
+            description: 'null'
+          order_currency:
+            type: string
+            description: Currency used for the order
+          order_amount:
+            type: string
+            description: Original order amount
+          executed_currency:
+            type: string
+            description: Currency of executed amount
+          executed_amount:
+            type: string
+            description: Total executed amount (including fees for buy orders)
+          received_currency:
+            type: string
+            description: Currency received
+          received_amount:
+            type: string
+            description: Amount received after fees
+          total_fee:
+            type: string
+            description: Total fee (wallet + credit)
+          credit_used:
+            type: string
+            description: Fee paid using credit
+          net_fee_paid:
+            type: string
+            description: Net fee paid from wallet
+          avg_filled_price:
+            type: string
+            description: Average filled price
+          post_only:
+            type: boolean
+            description: Whether the order is post-only
+          canceled_by:
+            type: string
+            description: 'null'
+          order_created_at:
+            type: number
+            description: Order creation timestamp (Unix milliseconds)
+          order_triggered_at:
+            type: number
+            description: 'null'
+          order_updated_at:
+            type: number
+            description: 'null'
+      examples:
+      - name: example
+        payload:
+          event: order_update
+          code: '200'
+          message: Success
+          data:
+            user_id: string
+            order_id: string
+            client_id: string | null
+            symbol: BTC_THB
+            side: buy | sell
+            type: limit | stoplimit | market
+            status: new | open | rejected | partial_filled | filled | partial_filled_canceled | canceled | untriggered
+            price: '1000000.00'
+            stop_price: string | null
+            order_currency: THB
+            order_amount: '10000.00'
+            executed_currency: THB
+            executed_amount: '5000.00'
+            received_currency: BTC
+            received_amount: '0.005'
+            total_fee: '12.50'
+            credit_used: '0.00'
+            net_fee_paid: '12.50'
+            avg_filled_price: '1000000.00'
+            post_only: false
+            order_created_at: 1704067200000
+            order_updated_at: 1704067250000
+          connection_id: Y33pLftYyQ0CEpQ=
+          timestamp: '2024-01-01T12:00:00.000000000Z'
+    MatchUpdate:
+      name: MatchUpdate
+      title: MatchUpdate
+      summary: Match/fill updates
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+          code:
+            type: string
+          message:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              order_id:
+                type: string
+              txn_id:
+                type: string
+              client_id:
+                type: string
+              symbol:
+                type: string
+              type:
+                type: string
+              status:
+                type: string
+              side:
+                type: string
+              is_maker:
+                type: boolean
+              price:
+                type: string
+              executed_currency:
+                type: string
+              executed_amount:
+                type: string
+              received_currency:
+                type: string
+              received_amount:
+                type: string
+              fee_rate:
+                type: string
+              total_fee:
+                type: string
+              credit_used:
+                type: string
+              net_fee_paid:
+                type: string
+              txn_ts:
+                type: integer
+          connection_id:
+            type: string
+          timestamp:
+            type: string
+          order_id:
+            type: string
+            description: Unique order identifier
+          txn_id:
+            type: string
+            description: Transaction/trade identifier
+          client_id:
+            type: string
+            description: 'null'
+          symbol:
+            type: string
+            description: Trading pair (e.g., BTC_THB)
+          type:
+            type: string
+            description: 'Order type: limit, stoplimit, or market'
+          status:
+            type: string
+            description: Order status after this match
+          side:
+            type: string
+            description: 'Order side: buy or sell'
+          is_maker:
+            type: boolean
+            description: True if this order was the maker
+          price:
+            type: string
+            description: Execution price
+          executed_currency:
+            type: string
+            description: Currency of executed amount
+          executed_amount:
+            type: string
+            description: Amount executed in this trade
+          received_currency:
+            type: string
+            description: Currency received
+          received_amount:
+            type: string
+            description: Amount received after fees
+          fee_rate:
+            type: string
+            description: Fee rate applied
+          total_fee:
+            type: string
+            description: Total fee for this trade
+          credit_used:
+            type: string
+            description: Fee paid using credit
+          net_fee_paid:
+            type: string
+            description: Net fee paid from wallet
+          txn_ts:
+            type: number
+            description: Transaction timestamp (Unix seconds)
+      examples:
+      - name: example
+        payload:
+          event: match_update
+          code: '200'
+          message: Success
+          data:
+            order_id: string
+            txn_id: string
+            client_id: string | null
+            symbol: BTC_THB
+            type: limit | stoplimit | market
+            status: partial_filled | filled
+            side: buy | sell
+            is_maker: true
+            price: '1000000.00'
+            executed_currency: THB
+            executed_amount: '5000.00'
+            received_currency: BTC
+            received_amount: '0.005'
+            fee_rate: '0.0025'
+            total_fee: '12.50'
+            credit_used: '0.00'
+            net_fee_paid: '12.50'
+            txn_ts: 1704067200
+          connection_id: Y33pLftYyQ0CEpQ=
+          timestamp: '2024-01-01T12:00:00.000000000Z'
+    PrivateAuth:
+      name: PrivateAuth
+      title: PrivateAuth
+      summary: Auth request; X-BTK-SIGN=HMAC-SHA256 hex of timestamp string. User-Agent header required; max 5 conns/key,
+        2h max duration, ping >= every 5min
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - event
+        - data
+        properties:
+          event:
+            type: string
+            enum:
+            - auth
+          data:
+            type: object
+            required:
+            - X-BTK-APIKEY
+            - X-BTK-SIGN
+            - X-BTK-TIMESTAMP
+            properties:
+              X-BTK-APIKEY:
+                type: string
+              X-BTK-SIGN:
+                type: string
+              X-BTK-TIMESTAMP:
+                type: string
+      examples:
+      - name: example
+        payload:
+          event: auth
+          data:
+            X-BTK-APIKEY: your_api_key
+            X-BTK-SIGN: generated_signature
+            X-BTK-TIMESTAMP: '1699123456789'
+    PrivateSubscribe:
+      name: PrivateSubscribe
+      title: PrivateSubscribe
+      summary: Subscribe/unsubscribe request
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - event
+        - channel
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          channel:
+            type: string
+            enum:
+            - order_update
+            - match_update
+      examples:
+      - name: example
+        payload:
+          event: subscribe
+          channel: order_update
+    PrivatePing:
+      name: PrivatePing
+      title: PrivatePing
+      summary: Keep-alive ping (response data.message=pong)
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - event
+        properties:
+          event:
+            type: string
+            enum:
+            - ping
+      examples:
+      - name: example
+        payload:
+          event: ping
+    PrivateResponse:
+      name: PrivateResponse
+      title: PrivateResponse
+      summary: Auth/subscribe/unsubscribe/ping response envelope
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+          channel:
+            type: string
+          code:
+            type: string
+          message:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+          connection_id:
+            type: string
+          timestamp:
+            type: string

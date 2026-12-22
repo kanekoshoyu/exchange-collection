@@ -1,0 +1,2385 @@
+# Bitkub REST — authored OpenAPI from official markdown. See ../README.md
+openapi: 3.0.3
+info:
+  title: Bitkub REST API (v3+v4)
+  version: v3+v4
+  description: 'AUTHORED 2026-12-23 from official markdown rest-v3.md + rest-v4.md in bitkub/bitkub-official-api-docs (master);
+    no vendor OpenAPI found. Deprecated v1/v2 excluded; endpoints the vendor marks deprecated inside v3/v4 are kept with their
+    vendor description. Auth (secure endpoints): headers X-BTK-APIKEY, X-BTK-TIMESTAMP (ms), X-BTK-SIGN = HMAC-SHA256 hex
+    of {timestamp}{METHOD}{path}{?query|body}. Response schemas are authored from vendor examples + field tables (additionalProperties:true;
+    required only where vendor marks required).'
+  x-authored: true
+  x-source: https://github.com/bitkub/bitkub-official-api-docs
+  x-retrieved: '2026-12-23'
+servers:
+- url: https://api.bitkub.com
+  description: Production
+paths:
+  /api/v3/servertime:
+    get:
+      summary: GET /api/v3/servertime
+      description: Get server timestamp in milliseconds. Use this for generating request signatures.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: integer
+              example: 1701251212273
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/symbols:
+    get:
+      summary: GET /api/v3/market/symbols
+      description: List all available trading symbols.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        base_asset:
+                          type: string
+                        base_asset_scale:
+                          type: integer
+                        buy_price_gap_as_percent:
+                          type: integer
+                        created_at:
+                          type: string
+                        description:
+                          type: string
+                        freeze_buy:
+                          type: boolean
+                        freeze_cancel:
+                          type: boolean
+                        freeze_sell:
+                          type: boolean
+                        market_segment:
+                          type: string
+                        min_quote_size:
+                          type: integer
+                        modified_at:
+                          type: string
+                        name:
+                          type: string
+                        pairing_id:
+                          type: integer
+                        price_scale:
+                          type: integer
+                        price_step:
+                          type: string
+                        quantity_scale:
+                          type: integer
+                        quantity_step:
+                          type: string
+                        quote_asset:
+                          type: string
+                        quote_asset_scale:
+                          type: integer
+                        sell_price_gap_as_percent:
+                          type: integer
+                        status:
+                          type: string
+                        symbol:
+                          type: string
+                        source:
+                          type: string
+              example:
+                error: 0
+                result:
+                - base_asset: BTC
+                  base_asset_scale: 8
+                  buy_price_gap_as_percent: 20
+                  created_at: '2017-10-30T22:16:10+07:00'
+                  description: Thai Baht to Bitcoin
+                  freeze_buy: false
+                  freeze_cancel: false
+                  freeze_sell: false
+                  market_segment: SPOT
+                  min_quote_size: 10
+                  modified_at: '2025-05-20T16:48:04.599+07:00'
+                  name: Bitcoin
+                  pairing_id: 1
+                  price_scale: 2
+                  price_step: '0.01'
+                  quantity_scale: 0
+                  quantity_step: '1'
+                  quote_asset: THB
+                  quote_asset_scale: 2
+                  sell_price_gap_as_percent: 20
+                  status: active
+                  symbol: BTC_THB
+                  source: exchange
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/ticker:
+    get:
+      summary: GET /api/v3/market/ticker
+      description: Get ticker information. If sym is omitted, returns all tickers.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: false
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    symbol:
+                      type: string
+                    base_volume:
+                      type: string
+                    high_24_hr:
+                      type: string
+                    highest_bid:
+                      type: string
+                    last:
+                      type: string
+                    low_24_hr:
+                      type: string
+                    lowest_ask:
+                      type: string
+                    percent_change:
+                      type: string
+                    quote_volume:
+                      type: string
+              example:
+              - symbol: BTC_THB
+                base_volume: '1875227.0489781'
+                high_24_hr: '3400000'
+                highest_bid: '3380000'
+                last: '3385000'
+                low_24_hr: '3300000'
+                lowest_ask: '3390000'
+                percent_change: '2.69'
+                quote_volume: '69080877.73'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/bids:
+    get:
+      summary: GET /api/v3/market/bids
+      description: List open buy orders.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      - name: lmt
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit number of results
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        order_id:
+                          type: string
+                        price:
+                          type: string
+                        side:
+                          type: string
+                        size:
+                          type: string
+                        timestamp:
+                          type: integer
+                        volume:
+                          type: string
+              example:
+                error: 0
+                result:
+                - order_id: '365357265'
+                  price: '3330100.43'
+                  side: buy
+                  size: '0.87901418'
+                  timestamp: 1734714699000
+                  volume: '2927205.5'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/asks:
+    get:
+      summary: GET /api/v3/market/asks
+      description: List open sell orders.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      - name: lmt
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit number of results
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        order_id:
+                          type: string
+                        price:
+                          type: string
+                        side:
+                          type: string
+                        size:
+                          type: string
+                        timestamp:
+                          type: integer
+                        volume:
+                          type: string
+              example:
+                error: 0
+                result:
+                - order_id: '303536416'
+                  price: '3334889'
+                  side: sell
+                  size: '0.01289714'
+                  timestamp: 1734689550000
+                  volume: '42903'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/depth:
+    get:
+      summary: GET /api/v3/market/depth
+      description: Get depth information (order book snapshot).
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      - name: lmt
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Depth size
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      asks:
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            type: number
+                      bids:
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            type: number
+              example:
+                error: 0
+                result:
+                  asks:
+                  - - 3338932.98
+                    - 0.00619979
+                  - - 3341006.36
+                    - 0.00134854
+                  bids:
+                  - - 3334907.27
+                    - 0.00471255
+                  - - 3334907.26
+                    - 0.36895805
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/trades:
+    get:
+      summary: GET /api/v3/market/trades
+      description: List recent trades.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      - name: lmt
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Limit number of results
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        type: integer
+              example:
+                error: 0
+                result:
+                - - 1734661894000
+                  - 3367353.98
+                  - 0.00148484
+                  - BUY
+                - - 1734661893000
+                  - 3367353.98
+                  - 0.00029622
+                  - BUY
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/user/trading-credits:
+    post:
+      summary: POST /api/v3/user/trading-credits
+      description: Check trading credit balance.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: integer
+              example:
+                error: 0
+                result: 1000
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/user/coin-convert-history:
+    get:
+      summary: GET /api/v3/user/coin-convert-history
+      description: List all coin convert histories (paginated).
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: p
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1)
+      - name: lmt
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 100)
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Sort: 1 or -1 (default = 1)'
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter: success, fail, all (default = all)'
+      - name: sym
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Filter by symbol (e.g. KUB)
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Start timestamp
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: End timestamp
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        transaction_id:
+                          type: string
+                        status:
+                          type: string
+                        amount:
+                          type: string
+                        from_currency:
+                          type: string
+                        trading_fee_received:
+                          type: string
+                        timestamp:
+                          type: integer
+                  pagination:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      last:
+                        type: integer
+                      next:
+                        type: integer
+              example:
+                error: 0
+                result:
+                - transaction_id: 67ef4ca7ddb88f34ce16a126
+                  status: success
+                  amount: '0.0134066'
+                  from_currency: KUB
+                  trading_fee_received: '1.34'
+                  timestamp: 1743761171000
+                pagination:
+                  page: 1
+                  last: 12
+                  next: 2
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/place-bid:
+    post:
+      summary: POST /api/v3/market/place-bid
+      description: Create a buy order.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                sym:
+                  type: string
+                  description: The symbol (e.g. btc_thb)
+                amt:
+                  type: number
+                  description: Amount to spend — no trailing zeros (1000 not 1000.00)
+                rat:
+                  type: number
+                  description: Rate — no trailing zeros; use 0 for market order
+                typ:
+                  type: string
+                  description: 'Order type: limit or market'
+                client_id:
+                  type: string
+                  description: Your custom reference ID
+                post_only:
+                  type: boolean
+                  description: 'Post-only flag: true or false'
+              required:
+              - sym
+              - amt
+              - rat
+              - typ
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      id:
+                        type: string
+                      typ:
+                        type: string
+                      amt:
+                        type: integer
+                      rat:
+                        type: integer
+                      fee:
+                        type: number
+                      cre:
+                        type: number
+                      rec:
+                        type: number
+                      ts:
+                        type: string
+                      ci:
+                        type: string
+                  id:
+                    type: string
+                    description: Order ID
+                  typ:
+                    type: string
+                    description: Order type
+                  amt:
+                    type: number
+                    description: Spending amount
+                  rat:
+                    type: number
+                    description: Rate
+                  fee:
+                    type: number
+                    description: Fee
+                  cre:
+                    type: number
+                    description: Fee credit used
+                  rec:
+                    type: number
+                    description: Amount to receive
+                  ts:
+                    type: string
+                    description: Timestamp
+                  ci:
+                    type: string
+                    description: Input ID for reference
+              example:
+                error: 0
+                result:
+                  id: '1'
+                  typ: limit
+                  amt: 1000
+                  rat: 15000
+                  fee: 2.5
+                  cre: 2.5
+                  rec: 0.06666666
+                  ts: '1707220636'
+                  ci: input_client_id
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/place-ask:
+    post:
+      summary: POST /api/v3/market/place-ask
+      description: Create a sell order.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                sym:
+                  type: string
+                  description: The symbol (e.g. btc_thb)
+                amt:
+                  type: number
+                  description: Amount to sell — no trailing zeros (0.1 not 0.10000000)
+                rat:
+                  type: number
+                  description: Rate — no trailing zeros; use 0 for market order
+                typ:
+                  type: string
+                  description: 'Order type: limit or market'
+                client_id:
+                  type: string
+                  description: Your custom reference ID
+                post_only:
+                  type: boolean
+                  description: 'Post-only flag: true or false'
+              required:
+              - sym
+              - amt
+              - rat
+              - typ
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      id:
+                        type: string
+                      typ:
+                        type: string
+                      amt:
+                        type: number
+                      rat:
+                        type: integer
+                      fee:
+                        type: number
+                      cre:
+                        type: number
+                      rec:
+                        type: integer
+                      ts:
+                        type: string
+                      ci:
+                        type: string
+                  id:
+                    type: string
+                    description: Order ID
+                  typ:
+                    type: string
+                    description: Order type
+                  amt:
+                    type: number
+                    description: Selling amount
+                  rat:
+                    type: number
+                    description: Rate
+                  fee:
+                    type: number
+                    description: Fee
+                  cre:
+                    type: number
+                    description: Fee credit used
+                  rec:
+                    type: number
+                    description: Amount to receive
+                  ts:
+                    type: string
+                    description: Timestamp
+                  ci:
+                    type: string
+                    description: Input ID for reference
+              example:
+                error: 0
+                result:
+                  id: '1'
+                  typ: limit
+                  amt: 1.0
+                  rat: 15000
+                  fee: 37.5
+                  cre: 37.5
+                  rec: 15000
+                  ts: '1533834844'
+                  ci: input_client_id
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/cancel-order:
+    post:
+      summary: POST /api/v3/market/cancel-order
+      description: Cancel an open order.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                sym:
+                  type: string
+                  description: The symbol (e.g. btc_thb)
+                id:
+                  type: string
+                  description: Order ID to cancel
+                sd:
+                  type: string
+                  description: 'Order side: buy or sell'
+              required:
+              - sym
+              - id
+              - sd
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+              example:
+                error: 0
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/my-open-orders:
+    get:
+      summary: GET /api/v3/market/my-open-orders
+      description: List all open orders for the given symbol.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        id:
+                          type: string
+                        side:
+                          type: string
+                        type:
+                          type: string
+                        rate:
+                          type: string
+                        fee:
+                          type: string
+                        credit:
+                          type: string
+                        amount:
+                          type: string
+                        receive:
+                          type: string
+                        parent_id:
+                          type: string
+                        super_id:
+                          type: string
+                        client_id:
+                          type: string
+                        ts:
+                          type: integer
+                  id:
+                    type: string
+                    description: Order ID
+                  side:
+                    type: string
+                    description: 'Order side: buy or sell'
+                  type:
+                    type: string
+                    description: Order type
+                  rate:
+                    type: string
+                    description: Rate
+                  fee:
+                    type: string
+                    description: Fee
+                  credit:
+                    type: string
+                    description: Credit used
+                  amount:
+                    type: string
+                    description: On a buy order the THB amount; on a sell order the crypto quantity
+                  receive:
+                    type: string
+                    description: On a buy order the crypto quantity; on a sell order the THB amount
+                  parent_id:
+                    type: string
+                    description: Parent order ID
+                  super_id:
+                    type: string
+                    description: Super parent order ID
+                  client_id:
+                    type: string
+                    description: Client ID
+                  ts:
+                    type: number
+                    description: Timestamp (milliseconds)
+              example:
+                error: 0
+                result:
+                - id: '2'
+                  side: sell
+                  type: limit
+                  rate: '15000'
+                  fee: '35.01'
+                  credit: '35.01'
+                  amount: '0.93333334'
+                  receive: '14000'
+                  parent_id: '1'
+                  super_id: '1'
+                  client_id: client_id
+                  ts: 1702543272000
+                - id: '278465822'
+                  side: buy
+                  type: limit
+                  rate: '10'
+                  fee: '0.25'
+                  credit: '0'
+                  amount: '100'
+                  receive: '9.975'
+                  parent_id: '0'
+                  super_id: '0'
+                  client_id: client_id
+                  ts: 1707220636000
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/my-order-history:
+    get:
+      summary: GET /api/v3/market/my-order-history
+      description: List all orders that have already matched. Supports page-based and keyset (cursor) pagination.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The trading symbol (e.g. BTC_THB)
+      - name: p
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Page number (page-based pagination)
+      - name: lmt
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Limit per page (default: 10, min: 1)'
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Base64 cursor (keyset pagination)
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start timestamp
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+        description: End timestamp
+      - name: pagination_type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'page or keyset (default: page)'
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  id:
+                    type: string
+                  ts:
+                    type: string
+                    description: Order close timestamp (milliseconds)
+                  txn_id:
+                    type: string
+                    description: Transaction ID
+                  order_id:
+                    type: string
+                    description: Unique order identifier
+                  parent_order_id:
+                    type: string
+                    description: Parent order ID (for linked orders)
+                  super_order_id:
+                    type: string
+                    description: Super order ID (for grouped orders)
+                  client_id:
+                    type: string
+                    description: Client-provided order ID
+                  taken_by_me:
+                    type: boolean
+                    description: Whether the order was taken by the user
+                  is_maker:
+                    type: boolean
+                    description: Whether the order was a maker order
+                  side:
+                    type: string
+                    description: 'Order side: buy or sell'
+                  type:
+                    type: string
+                    description: 'Order type: limit or market'
+                  rate:
+                    type: string
+                    description: Order price/rate
+                  fee:
+                    type: string
+                    description: Fee paid in THB
+                  credit:
+                    type: string
+                    description: Credit used for fee payment
+                  amount:
+                    type: string
+                    description: Order amount — quote quantity for buy orders, base quantity for sell orders
+                  order_closed_at:
+                    type: number
+                    description: Order closure timestamp (milliseconds, nullable)
+                  page:
+                    type: number
+                    description: Current page number
+                  last:
+                    type: number
+                    description: Total number of pages
+                  next:
+                    type: number
+                    description: Next page number (nullable)
+                  prev:
+                    type: number
+                    description: Previous page number (nullable)
+                  cursor:
+                    type: string
+                    description: Base64 encoded cursor for the next page
+                  has_next:
+                    type: boolean
+                    description: Whether there are more records
+              example:
+                id: ORDER_ID_STRING
+                ts: TIMESTAMP_DECIMAL
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v3/market/order-info:
+    get:
+      summary: GET /api/v3/market/order-info
+      description: Get information regarding the specified order.
+      tags:
+      - REST v3
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v3.md
+      parameters:
+      - name: sym
+        in: query
+        required: true
+        schema:
+          type: string
+        description: The symbol (e.g. btc_thb)
+      - name: id
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Order ID
+      - name: sd
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Order side: buy or sell'
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  error:
+                    type: integer
+                  result:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      id:
+                        type: string
+                      first:
+                        type: string
+                      parent:
+                        type: string
+                      last:
+                        type: string
+                      client_id:
+                        type: string
+                      post_only:
+                        type: boolean
+                      amount:
+                        type: string
+                      rate:
+                        type: integer
+                      fee:
+                        type: integer
+                      credit:
+                        type: integer
+                      filled:
+                        type: number
+                      total:
+                        type: integer
+                      status:
+                        type: string
+                      partial_filled:
+                        type: boolean
+                      remaining:
+                        type: integer
+                      history:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            amount:
+                              type: number
+                            credit:
+                              type: number
+                            fee:
+                              type: number
+                            id:
+                              type: string
+                            rate:
+                              type: integer
+                            timestamp:
+                              type: integer
+                            txn_id:
+                              type: string
+                  id:
+                    type: string
+                    description: Order ID
+                  first:
+                    type: string
+                    description: First order ID
+                  parent:
+                    type: string
+                    description: Parent order ID
+                  last:
+                    type: string
+                    description: Last order ID
+                  client_id:
+                    type: string
+                    description: Your ID for reference
+                  post_only:
+                    type: boolean
+                    description: 'Post-only flag: true or false'
+                  amount:
+                    type: string
+                    description: Order amount — on a buy order the THB amount; on a sell order the crypto amount
+                  rate:
+                    type: number
+                    description: Order rate
+                  fee:
+                    type: number
+                    description: Order fee
+                  credit:
+                    type: number
+                    description: Order fee credit used
+                  filled:
+                    type: number
+                    description: Filled amount
+                  total:
+                    type: number
+                    description: Total amount
+                  status:
+                    type: string
+                    description: 'Order status: filled, unfilled or cancelled'
+                  partial_filled:
+                    type: boolean
+                    description: True when the order has been partially filled; false when not filled or fully filled
+                  remaining:
+                    type: number
+                    description: Remaining amount to be executed
+                  history:
+                    type: array
+                    items: {}
+                    description: Per-fill history entries for this order
+              example:
+                error: 0
+                result:
+                  id: '289'
+                  first: '289'
+                  parent: '0'
+                  last: '316'
+                  client_id: ''
+                  post_only: false
+                  amount: '4000'
+                  rate: 291000
+                  fee: 10
+                  credit: 10
+                  filled: 3999.97
+                  total: 4000
+                  status: filled
+                  partial_filled: false
+                  remaining: 0
+                  history:
+                  - amount: 98.14848
+                    credit: 0.25
+                    fee: 0.25
+                    id: '289'
+                    rate: 291000
+                    timestamp: 1702466375000
+                    txn_id: BTCBUY0003372258
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/crypto/addresses:
+    get:
+      summary: GET /api/v4/crypto/addresses
+      description: List all crypto deposit addresses (paginated).
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 100, max = 200)
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Coin symbol (e.g. ATOM)
+      - name: network
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Network (e.g. ATOM)
+      - name: memo
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Memo filter
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            symbol:
+                              type: string
+                            network:
+                              type: string
+                            address:
+                              type: string
+                            memo:
+                              type: string
+                            created_at:
+                              type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 1
+                  items:
+                  - symbol: ATOM
+                    network: ATOM
+                    address: cosmos1jcslcmz2lpsy7uq5u2ktn459qce2chqapey7gh
+                    memo: '107467228685'
+                    created_at: '2022-03-18T05:41:40.199Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+    post:
+      summary: POST /api/v4/crypto/addresses
+      description: Generate a new crypto deposit address. If an address already exists for the symbol/network, returns the
+        existing address.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                symbol:
+                  type: string
+                  description: Coin symbol (e.g. ATOM)
+                network:
+                  type: string
+                  description: Network (e.g. ATOM)
+              required:
+              - symbol
+              - network
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        symbol:
+                          type: string
+                        network:
+                          type: string
+                        address:
+                          type: string
+                        memo:
+                          type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                - symbol: ETH
+                  network: ETH
+                  address: '0x520165471daa570ab632dd504c6af257bd36edfb'
+                  memo: ''
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/crypto/deposits:
+    get:
+      summary: GET /api/v4/crypto/deposits
+      description: List crypto deposit history. Only records within the last 90 days are returned.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 100, max = 200)
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Coin symbol (e.g. BTC, ETH)
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Deposit status: pending, rejected, complete'
+      - name: created_start
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      - name: created_end
+        in: query
+        required: false
+        schema:
+          type: string
+        description: End of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            hash:
+                              type: string
+                            symbol:
+                              type: string
+                            network:
+                              type: string
+                            amount:
+                              type: string
+                            from_address:
+                              type: string
+                            to_address:
+                              type: string
+                            confirmations:
+                              type: integer
+                            status:
+                              type: string
+                            created_at:
+                              type: string
+                            completed_at:
+                              type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 1
+                  items:
+                  - hash: XRPWD0000100276
+                    symbol: XRP
+                    network: XRP
+                    amount: '5.75111474'
+                    from_address: '0xDaCd17d1E77604aaFB6e47F5Ffa1F7E35F83fDa7'
+                    to_address: '0x2b0849d47a90e3c4784a5b1130a14305a099d828'
+                    confirmations: 1
+                    status: complete
+                    created_at: '2022-03-18T05:41:40.199Z'
+                    completed_at: '2022-03-18T05:45:50.199Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/crypto/withdraws:
+    get:
+      summary: GET /api/v4/crypto/withdraws
+      description: List crypto withdrawal history.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 100, max = 200)
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Coin symbol (e.g. BTC, ETH)
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Withdrawal status: pending, processing, reported, rejected, complete'
+      - name: created_start
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      - name: created_end
+        in: query
+        required: false
+        schema:
+          type: string
+        description: End of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            txn_id:
+                              type: string
+                            external_ref:
+                              type: string
+                            hash: {}
+                            symbol:
+                              type: string
+                            network:
+                              type: string
+                            amount:
+                              type: string
+                            fee:
+                              type: string
+                            address:
+                              type: string
+                            memo:
+                              type: string
+                            status:
+                              type: string
+                            created_at:
+                              type: string
+                            completed_at:
+                              type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 2
+                  items:
+                  - txn_id: RDNTWD0000804050
+                    external_ref: XX_1111111111
+                    hash: null
+                    symbol: RDNT
+                    network: ARB
+                    amount: '2.00000000'
+                    fee: '4.36'
+                    address: '0xDaCd17d1E77604aaFB6e47F5Ffa1F7E35F83fDa7'
+                    memo: ''
+                    status: processing
+                    created_at: '2024-09-01T10:02:43.211Z'
+                    completed_at: '2024-09-01T10:02:45.031Z'
+                  - txn_id: BTCWD1321312683
+                    external_ref: XX_1111111112
+                    hash: '0x8891b79c79f0842c9a654db47745fe0291fba222b290d22cabc93f8ae4490303'
+                    symbol: BTC
+                    network: BTC
+                    amount: '0.10000000'
+                    fee: '0.0025'
+                    address: '0xDaCd17d1E77604aaFB6e47F5Ffa1F7E35F83fDa7'
+                    memo: ''
+                    status: complete
+                    created_at: '2024-09-01T10:02:43.211Z'
+                    completed_at: '2024-09-01T10:02:45.031Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+    post:
+      summary: POST /api/v4/crypto/withdraws
+      description: Make a withdrawal to a trusted address.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                symbol:
+                  type: string
+                  description: Coin symbol (e.g. BTC, ETH)
+                amount:
+                  type: string
+                  description: Amount to withdraw
+                address:
+                  type: string
+                  description: Destination address
+                memo:
+                  type: string
+                  description: Memo or destination tag
+                network:
+                  type: string
+                  description: Network to use
+              required:
+              - symbol
+              - amount
+              - address
+              - network
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      txn_id:
+                        type: string
+                      symbol:
+                        type: string
+                      network:
+                        type: string
+                      amount:
+                        type: string
+                      fee:
+                        type: string
+                      address:
+                        type: string
+                      memo:
+                        type: string
+                      created_at:
+                        type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                  txn_id: RDNTWD0000804050
+                  symbol: RDNT
+                  network: ARB
+                  amount: '2.00000000'
+                  fee: '4.36'
+                  address: '0xDaCd17d1E77604aaFB6e47F5Ffa1F7E35F83fDa7'
+                  memo: ''
+                  created_at: '2024-09-01T10:02:43.211Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/crypto/compensations:
+    get:
+      summary: GET /api/v4/crypto/compensations
+      description: List crypto compensation history (network issue refunds and adjustments).
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 100, max = 200)
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Coin symbol (e.g. BTC, ETH)
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Compensation type: COMPENSATE or DECOMPENSATE'
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Status: complete'
+      - name: created_start
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      - name: created_end
+        in: query
+        required: false
+        schema:
+          type: string
+        description: End of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            txn_id:
+                              type: string
+                            symbol:
+                              type: string
+                            type:
+                              type: string
+                            amount:
+                              type: string
+                            status:
+                              type: string
+                            created_at:
+                              type: string
+                            completed_at:
+                              type: string
+                            user_id:
+                              type: string
+              example:
+                code: '0'
+                message: Success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 1
+                  items:
+                  - txn_id: XRPCP0000001234
+                    symbol: XRP
+                    type: DECOMPENSATE
+                    amount: '-1'
+                    status: complete
+                    created_at: '2024-02-09T12:00:00Z'
+                    completed_at: '2024-02-09T13:00:00Z'
+                    user_id: '1234'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/crypto/coins:
+    get:
+      summary: GET /api/v4/crypto/coins
+      description: Get all supported coins with their networks, deposit/withdrawal settings, and fee information.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Coin symbol (e.g. BTC, ETH)
+      - name: network
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Network filter
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/wallet/balances:
+    get:
+      summary: GET /api/v4/wallet/balances
+      description: Get wallet balances.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: segment
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Segment (default: funding)'
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        currency:
+                          type: string
+                        available:
+                          type: string
+                        reserved:
+                          type: string
+                        total:
+                          type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                - currency: BTC
+                  available: '1000'
+                  reserved: '100'
+                  total: '1100'
+                - currency: THB
+                  available: '10'
+                  reserved: '10'
+                  total: '20'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/wallet/assets:
+    get:
+      summary: GET /api/v4/wallet/assets
+      description: Get wallet assets.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: segment
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Segment (default: funding)'
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      BTC:
+                        type: string
+                      ETH:
+                        type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                  BTC: '1000'
+                  ETH: '100'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/fiat/bank/accounts:
+    get:
+      summary: GET /api/v4/fiat/bank/accounts
+      description: List approved bank accounts for the authenticated user.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1, min = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 25, max = 100)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            id:
+                              type: string
+                            bank:
+                              type: string
+                            name:
+                              type: string
+                            created_at:
+                              type: string
+              example:
+                code: '0'
+                message: Success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 2
+                  items:
+                  - id: '123456'
+                    bank: Kasikorn Bank
+                    name: John Doe
+                    created_at: '2024-02-01T00:00:00Z'
+                  - id: '789012'
+                    bank: Siam Commercial Bank
+                    name: John Doe
+                    created_at: '2024-02-02T00:00:00Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/fiat/deposits:
+    get:
+      summary: GET /api/v4/fiat/deposits
+      description: List fiat deposit transaction history.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1, min = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 25, max = 100)
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter by deposit status: waiting, complete, rejected, and canceled'
+      - name: created_start
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      - name: created_end
+        in: query
+        required: false
+        schema:
+          type: string
+        description: End of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            txn_id:
+                              type: string
+                            currency:
+                              type: string
+                            amount:
+                              type: string
+                            status:
+                              type: string
+                            created_at:
+                              type: string
+              example:
+                code: '0'
+                message: Success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 1
+                  items:
+                  - txn_id: THBDPXXXXXXXXXX
+                    currency: THB
+                    amount: '10000.50'
+                    status: complete
+                    created_at: '2024-02-01T00:00:00Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/fiat/withdraws:
+    get:
+      summary: GET /api/v4/fiat/withdraws
+      description: List fiat withdrawal transaction history.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page (default = 1, min = 1)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit (default = 25, max = 100)
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter by withdrawal status: pending, complete, and rejected'
+      - name: created_start
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      - name: created_end
+        in: query
+        required: false
+        schema:
+          type: string
+        description: End of creation time range (e.g. 2025-01-11T10:00:00.000Z)
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      page:
+                        type: integer
+                      total_page:
+                        type: integer
+                      total_item:
+                        type: integer
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            txn_id:
+                              type: string
+                            currency:
+                              type: string
+                            amount:
+                              type: string
+                            fee:
+                              type: string
+                            status:
+                              type: string
+                            created_at:
+                              type: string
+              example:
+                code: '0'
+                message: Success
+                data:
+                  page: 1
+                  total_page: 1
+                  total_item: 1
+                  items:
+                  - txn_id: THBWDXXXXXXXXXX
+                    currency: THB
+                    amount: '5000.00'
+                    fee: '10.00'
+                    status: complete
+                    created_at: '2024-02-01T00:00:00Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+    post:
+      summary: POST /api/v4/fiat/withdraws
+      description: Submit a fiat withdrawal request to an approved bank account.
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                bank_account_no:
+                  type: string
+                  description: Approved bank account number to withdraw to
+                amount:
+                  type: number
+                  description: Withdrawal amount (must be > 0)
+              required:
+              - bank_account_no
+              - amount
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      txn_id:
+                        type: string
+                      bank_account_no:
+                        type: string
+                      currency:
+                        type: string
+                      amount:
+                        type: string
+                      fee:
+                        type: string
+                      receive:
+                        type: string
+                      created_at:
+                        type: string
+              example:
+                code: '0'
+                message: Success
+                data:
+                  txn_id: THBWDXXXXXXXXXX
+                  bank_account_no: '******7890'
+                  currency: THB
+                  amount: '5000.00'
+                  fee: '10.00'
+                  receive: '4990.00'
+                  created_at: '2024-02-01T00:00:00Z'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+  /api/v4/user/limits:
+    get:
+      summary: GET /api/v4/user/limits
+      description: Check the calling user's daily deposit/withdraw limits and today's usage for crypto (in THB) and fiat (THB).
+      tags:
+      - REST v4
+      x-source: https://github.com/bitkub/bitkub-official-api-docs/blob/master/rest-v4.md
+      responses:
+        '200':
+          description: Success (vendor example shape; see README)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      limits:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          crypto:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              withdraw:
+                                type: string
+                          fiat:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              deposit:
+                                type: string
+                              withdraw:
+                                type: string
+                      usage:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          crypto:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              deposit:
+                                type: string
+                              withdraw:
+                                type: string
+                              withdraw_percentage:
+                                type: string
+                          fiat:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              deposit:
+                                type: string
+                              withdraw:
+                                type: string
+                              deposit_percentage:
+                                type: string
+                              withdraw_percentage:
+                                type: string
+              example:
+                code: '0'
+                message: success
+                data:
+                  limits:
+                    crypto:
+                      withdraw: '200000.00'
+                    fiat:
+                      deposit: '200000.00'
+                      withdraw: '200000.00'
+                  usage:
+                    crypto:
+                      deposit: '150000.00'
+                      withdraw: '0.00'
+                      withdraw_percentage: '0.00'
+                    fiat:
+                      deposit: '200000.00'
+                      withdraw: '0.00'
+                      deposit_percentage: '100.00'
+                      withdraw_percentage: '0.00'
+        default:
+          description: Error — vendor error format/codes in source docs; not modelled per-endpoint
+components:
+  securitySchemes:
+    bitkubApiKey:
+      type: apiKey
+      in: header
+      name: X-BTK-APIKEY
+    bitkubTimestamp:
+      type: apiKey
+      in: header
+      name: X-BTK-TIMESTAMP
+      description: Timestamp in milliseconds
+    bitkubSign:
+      type: apiKey
+      in: header
+      name: X-BTK-SIGN
+      description: HMAC-SHA256 hex signature

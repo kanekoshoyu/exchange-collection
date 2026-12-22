@@ -1,0 +1,350 @@
+asyncapi: 3.0.0
+info:
+  title: Bitget UTA WebSocket v3 (hand-maintained)
+  version: 2026.12.22
+  description: 'Subscribe {op:subscribe,args:[{instType,topic,symbol,interval?}]}; public instType lowercase spot/usdt-futures/usdc-futures/coin-futures,
+    private instType=UTA. Login on private with ACCESS-* signature. Depth checksum removed 2026-05-19. SBE binary market data
+    on /v3/ws/public/sbe (see registry.json): books50 templateId 1001, books1/BBO 1002, publicTrade 1003, FIX SBE schema,
+    JSON control frames + binary data frames. Hand-maintained; no official AsyncAPI.'
+  x-source: hand-maintained from official docs
+  x-audited: '2026-12-22'
+  x-official-docs: https://www.bitget.com/docs/uta/quick-start
+servers:
+  public:
+    host: ws.bitget.com
+    pathname: /v3/ws/public
+    protocol: wss
+    description: UTA public
+  private:
+    host: ws.bitget.com
+    pathname: /v3/ws/private
+    protocol: wss
+    description: UTA private (login)
+  sbe:
+    host: ws.bitget.com
+    pathname: /v3/ws/public/sbe
+    protocol: wss
+    description: SBE binary public
+  demoPublic:
+    host: wspap.bitget.com
+    pathname: /v3/ws/public
+    protocol: wss
+    description: Demo public
+  demoPrivate:
+    host: wspap.bitget.com
+    pathname: /v3/ws/private
+    protocol: wss
+    description: Demo private
+  vipPublic:
+    host: vip-ws.bitget.com
+    pathname: /v3/ws/public
+    protocol: wss
+    description: VIP public
+  vipPrivate:
+    host: vip-ws.bitget.com
+    pathname: /v3/ws/private
+    protocol: wss
+    description: VIP private
+  vipSbe:
+    host: vip-ws.bitget.com
+    pathname: /v3/ws/public/sbe
+    protocol: wss
+    description: VIP SBE
+  lolaPublic:
+    host: vip-ws-uta-pub-a.bitget.com
+    pathname: /v3/ws/public
+    protocol: wss
+    description: Lo-La high-speed public
+  lolaPrivate:
+    host: vip-ws-uta-pri-a.bitget.com
+    pathname: /v3/ws/private
+    protocol: wss
+    description: Lo-La high-speed private
+channels:
+  ticker:
+    address: ticker
+    description: Ticker
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  publicTrade:
+    address: publicTrade
+    description: Public trades; no snapshot since 2026-11-17, update only
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  kline:
+    address: kline
+    description: Candles; topic=kline + interval field; no snapshot since 2026-11-17
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  books:
+    address: books
+    description: Full depth 50ms snapshot+update, seq/pseq, maxDepth
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  books1:
+    address: books1
+    description: BBO 1ms snapshot each push
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  books5:
+    address: books5
+    description: 5 levels 10ms snapshot
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  books50:
+    address: books50
+    description: 50 levels 20ms; snapshot then incremental from 2026-12-01, pseq set
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  rpi-books:
+    address: rpi-books
+    description: RPI full 100ms snapshot+update, levels [price,nonRpiQty,rpiQty]
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  rpi-books1:
+    address: rpi-books1
+    description: RPI 1 level 10ms
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  rpi-books5:
+    address: rpi-books5
+    description: RPI 5 levels 100ms
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  rpi-books50:
+    address: rpi-books50
+    description: RPI 50 levels 100ms
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  liquidation:
+    address: liquidation
+    description: Liquidations (new in UTA, no Classic equivalent)
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  reality-fills:
+    address: reality-fills
+    description: Reality fills, execVenue internal_market|lit_market
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/public'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  account:
+    address: account
+    description: Account; full push on subscribe; assets[].collateralLimitStatus
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  position:
+    address: position
+    description: Positions (singular topic)
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  order:
+    address: order
+    description: Orders (singular); no initial full push; requestId echo
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  fill:
+    address: fill
+    description: Fills; execVenue for rToken
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  fast-fill:
+    address: fast-fill
+    description: Fast fills; execVenue
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  place-order:
+    address: place-order
+    description: 'WS trade: op=trade topic=place-order, category lowercase; ACK != filled, confirm on order channel'
+    x-verified-official: true
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  modify-order:
+    address: modify-order
+    description: WS trade/private channel named in official changelog; exact topic string NOT re-verified on primary page
+      in this pass — verify before codegen.
+    x-verified-official: false
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  cancel-order:
+    address: cancel-order
+    description: WS trade/private channel named in official changelog; exact topic string NOT re-verified on primary page
+      in this pass — verify before codegen.
+    x-verified-official: false
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  batch-place-order:
+    address: batch-place-order
+    description: WS trade/private channel named in official changelog; exact topic string NOT re-verified on primary page
+      in this pass — verify before codegen.
+    x-verified-official: false
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  batch-modify-order:
+    address: batch-modify-order
+    description: WS trade/private channel named in official changelog; exact topic string NOT re-verified on primary page
+      in this pass — verify before codegen.
+    x-verified-official: false
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  batch-cancel-order:
+    address: batch-cancel-order
+    description: WS trade/private channel named in official changelog; exact topic string NOT re-verified on primary page
+      in this pass — verify before codegen.
+    x-verified-official: false
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+  strategy-order:
+    address: strategy-order
+    description: WS trade/private channel named in official changelog; exact topic string NOT re-verified on primary page
+      in this pass — verify before codegen.
+    x-verified-official: false
+    servers:
+    - $ref: '#/servers/private'
+    messages:
+      push:
+        payload:
+          $ref: '#/components/schemas/Push'
+components:
+  schemas:
+    Push:
+      type: object
+      properties:
+        arg:
+          type: object
+          properties:
+            instType:
+              type: string
+            topic:
+              type: string
+            symbol:
+              type: string
+            interval:
+              type: string
+        action:
+          type: string
+          enum:
+          - snapshot
+          - update
+        ts:
+          type: string
+        connId:
+          type: string
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            description: 'Depth rows: a/b [[price,qty]...] (RPI adds rpiQty), seq, pseq (books/books50/rpi-books)'

@@ -1,0 +1,189 @@
+# Bitnomial WS AsyncAPI — authored from official docs at bitnomial.com/exchange/docs, 2026-12-23. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Bitnomial WebSocket API (authored)
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from bitnomial.com/exchange/docs websocket pages (no official AsyncAPI found). Public market
+    data only, no auth documented.
+servers:
+  production:
+    host: bitnomial.com
+    protocol: wss
+    pathname: /exchange/ws
+channels:
+  trade:
+    address: trade
+    description: Trade executions.
+    x-source: https://bitnomial.com/exchange/docs/api/websocket/trade/
+    messages:
+      TradeMessage:
+        $ref: '#/components/messages/TradeMessage'
+  book:
+    address: book
+    description: Book snapshot (asks/bids [price,quantity][]); level updates arrive as LevelMessage type=level on same subscription.
+    x-source: https://bitnomial.com/exchange/docs/api/websocket/book/
+    messages:
+      BookMessage:
+        $ref: '#/components/messages/BookMessage'
+      LevelMessage:
+        $ref: '#/components/messages/LevelMessage'
+  block:
+    address: block
+    description: Block trade executions.
+    x-source: https://bitnomial.com/exchange/docs/api/websocket/block/
+    messages:
+      BlockTradeMessage:
+        $ref: '#/components/messages/BlockTradeMessage'
+  status:
+    address: status
+    description: Market state Open|Halt|Close.
+    x-source: https://bitnomial.com/exchange/docs/api/websocket/status/
+    messages:
+      StatusMessage:
+        $ref: '#/components/messages/StatusMessage'
+  control:
+    address: /
+    description: 'Send subscribe within 10s of connecting: {type:"subscribe"|"unsubscribe",product_codes:[],channels:[{name,product_codes}]}.
+      Product codes: symbol, future base (BUC), options base+O (BUCO). Server disconnect message {type:"disconnect",reason}.'
+    x-source: https://bitnomial.com/exchange/docs/api/websocket/subscribe/
+    messages:
+      ControlMessage:
+        $ref: '#/components/messages/ControlMessage'
+operations:
+  receivetrade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+  receivebook:
+    action: receive
+    channel:
+      $ref: '#/channels/book'
+  receiveblock:
+    action: receive
+    channel:
+      $ref: '#/channels/block'
+  receivestatus:
+    action: receive
+    channel:
+      $ref: '#/channels/status'
+  sendcontrol:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+  receivecontrol:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+components:
+  messages:
+    TradeMessage:
+      name: TradeMessage
+      title: TradeMessage
+      summary: Trade executions.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+          ack_id:
+            type: string
+          price:
+            type: number
+          quantity:
+            type: number
+          symbol:
+            type: string
+          taker_side:
+            type: string
+          timestamp:
+            type: string
+    LevelMessage:
+      name: LevelMessage
+      title: LevelMessage
+      summary: Level update; quantity 0 clears level; apply if ack_id > book ack_id.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+          ack_id:
+            type: string
+          price:
+            type: number
+          quantity:
+            type: number
+          side:
+            type: string
+          symbol:
+            type: string
+          timestamp:
+            type: string
+    BookMessage:
+      name: BookMessage
+      title: BookMessage
+      summary: Book snapshot (asks/bids [price,quantity][]); level updates arrive as LevelMessage type=level on same subscription.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+          ack_id:
+            type: string
+          symbol:
+            type: string
+          timestamp:
+            type: string
+    BlockTradeMessage:
+      name: BlockTradeMessage
+      title: BlockTradeMessage
+      summary: Block trade executions.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+          ack_id:
+            type: string
+          leader_side:
+            type: string
+          price:
+            type: number
+          quantity:
+            type: number
+          symbol:
+            type: string
+          timestamp:
+            type: string
+    StatusMessage:
+      name: StatusMessage
+      title: StatusMessage
+      summary: Market state Open|Halt|Close.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+          ack_id:
+            type: string
+          state:
+            type: string
+          symbol:
+            type: string
+          timestamp:
+            type: string
+    ControlMessage:
+      name: ControlMessage
+      title: ControlMessage
+      summary: Subscribe/unsubscribe/disconnect.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+  schemas: {}
