@@ -331,6 +331,29 @@ spec — handy for client development without an account.
 | zerox | [done](./asset/zerox_rest_openapi.yaml) | / | [mock](https://beeceptor.com/openapi-mock-server/?utm_source=github-exchange-collection&url=https://raw.githubusercontent.com/kanekoshoyu/exchange-collection/refs/heads/main/asset/zerox_rest_openapi.yaml) |
 | zonda | [done](./asset/zonda_rest_openapi.yaml) | [done](./asset/zonda_ws_asyncapi.yaml) | [mock](https://beeceptor.com/openapi-mock-server/?utm_source=github-exchange-collection&url=https://raw.githubusercontent.com/kanekoshoyu/exchange-collection/refs/heads/main/asset/zonda_rest_openapi.yaml) |
 
+## Deprecated / excluded venues
+
+Dead venues are not collected — a spec for an exchange you cannot trade on
+is worse than no spec. Notable exclusions and why:
+
+| Venue | Why excluded |
+| --- | --- |
+| BitMEX | Ceased trading 2026-09-23 |
+| CoinEx | Spot trading stopped 2026-09-29; removed from the collection |
+| Drift, Flash, Zeta, Kwenta | Shut down / wound down |
+| Vertex, ApolloX, Satori, Polynomial, Perpetual Protocol, MCDEX, RabbitX, BSX, LogX, IntentX, KTX, Morpher, Levana, Bluefin perps, Velocity | Dead or discontinued perp DEXs |
+| Ethereal, StandX | Mainnet unproven at collection time — revisit if they launch for real |
+| Azuro, Rain, Baozi | Too thin / endpoints not enumerable yet — held, not collected |
+| Bitpanda Fusion | Zero-operation stub spec only |
+| WOO X | Collapsed (OI ~$14M, hack, sold) |
+| AscendEX, BitMart, Zonda | Dead / distressed at collection time |
+| GOPAX | Watchlist only |
+
+Deprecated APIs on live venues are likewise dropped in favour of the
+current version (e.g. Bitget Classic v2 / UTA v3 and MEXC spot/futures
+replace the old single-file specs; Avantis is collected under its new
+name, Veranta).
+
 ## Contributing
 
 The most valuable contribution is a spec: a new exchange, or a correction
