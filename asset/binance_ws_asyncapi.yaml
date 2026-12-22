@@ -106,16 +106,22 @@ servers:
     pathname: /ws-api/v3
     protocol: wss
     description: 'WebSocket API: order entry, account, userDataStream.subscribe (signed)'
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   wsApiTestnet:
     host: ws-api.testnet.binance.vision
     pathname: /ws-api/v3
     protocol: wss
     description: WebSocket API testnet
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   wsApiDemo:
     host: demo-ws-api.binance.com
     pathname: /ws-api/v3
     protocol: wss
     description: WebSocket API Demo Mode
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   /stream:
     address: /stream
@@ -421,6 +427,18 @@ operations:
     messages:
     - $ref: '#/channels/wsApi/messages/WsApiResponseMessage'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - Ed25519
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   schemas:
     StreamControl:
       type: object

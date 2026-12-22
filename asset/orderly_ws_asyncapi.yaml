@@ -17,10 +17,14 @@ servers:
     host: ws-private-evm.orderly.org
     pathname: /v2/ws/private/stream/{account_id}
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   testnet_private:
     host: testnet-ws-private-evm.orderly.org
     pathname: /v2/ws/private/stream/{account_id}
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   private_account:
     address: account
@@ -444,6 +448,18 @@ operations:
       $ref: '#/channels/broker_stream'
     summary: Builder/broker admin data stream (dedicated connection, admin auth)
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - Ed25519
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     private_accountMessage:
       name: private_accountMessage

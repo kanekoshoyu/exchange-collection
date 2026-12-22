@@ -35,6 +35,8 @@ servers:
     protocol: wss
     description: 'Advanced Trade WebSocket API (private/user channels; JWT required). Added 2026-12-22:
       official AsyncAPI lists only the public host, official docs give this private host for user streams.'
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 defaultContentType: application/json
 channels:
   heartbeats:
@@ -369,6 +371,18 @@ operations:
     messages:
     - $ref: '#/channels/futures_balance_summary/messages/futures_balance_summary'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - JWT
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     SubscribeHeartbeats:
       name: subscribe_request

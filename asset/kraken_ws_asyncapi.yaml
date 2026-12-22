@@ -21,6 +21,8 @@ servers:
     pathname: /v2
     protocol: wss
     description: Private v2 (token auth)
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   publicBeta:
     host: beta-ws.kraken.com
     pathname: /v2
@@ -31,6 +33,8 @@ servers:
     pathname: /v2
     protocol: wss
     description: Private v2 beta
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   add_order:
     address: add_order
@@ -457,6 +461,16 @@ operations:
     messages:
     - $ref: '#/channels/trade/messages/trade_Subscribe'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     add_order_message:
       name: add_order_message

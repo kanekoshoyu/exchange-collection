@@ -22,6 +22,8 @@ servers:
     pathname: /v2/ws/private
     protocol: wss
     description: Private Channel
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   ticker:
     address: ticker
@@ -240,6 +242,16 @@ operations:
     messages:
     - $ref: '#/channels/account/messages/SubscribeToAccountData.message'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     Subscription:
       payload:
@@ -346,7 +358,7 @@ components:
           $ref: '#/components/schemas/GeneralRequest'
         data:
           type: array
-          items:
+          prefixItems:
           - $ref: '#/components/schemas/DataItem'
           - $ref: '#/components/schemas/SubscriptionData'
           - $ref: '#/components/schemas/TradeData'
