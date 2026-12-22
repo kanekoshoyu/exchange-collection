@@ -1,0 +1,4646 @@
+asyncapi: 3.0.0
+info:
+  title: KuCoin Classic WebSocket (spot/margin/futures)
+  version: 1.0.0
+  description: 'Converted 2026-12-22 from official OpenAPI-shaped trace docs in Kucoin/kucoin-universal-sdk spec/ws/ (6 files,
+    38 topics); payload schemas verbatim. Classic auth: connect token from POST /api/v1/bullet-public|bullet-private (spot
+    host for spot/margin, futures host for futures), then subscribe {type:subscribe, topic, privateChannel, response}. NOT
+    UTA WS V2 (x-push-spot/x-push-futures/wsapi-push, signature auth) - see registry.json gap. Converted AsyncAPI 2.6.0->3.0.0
+    2026-12-23 (servers host/protocol, channels address+messages, operations receive/send); topics/payloads unchanged.'
+  x-audited: '2026-12-22'
+  x-account-mode: classic
+servers:
+  spotMargin:
+    host: ws-api-spot.kucoin.com
+    protocol: wss
+    description: Classic spot & margin push (token endpoint returns actual instanceServer)
+  futures:
+    host: ws-api-futures.kucoin.com
+    protocol: wss
+    description: Classic futures push (token endpoint returns actual instanceServer)
+channels:
+  contractMarket_tradeOrders_symbol:
+    address: /contractMarket/tradeOrders:{symbol}
+    servers:
+    - futures
+    description: Push order changes for the specified symbol
+    x-summary: Order change pushes.
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: order
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/tradeOrders:XBTUSDTM\",\"type\":\"message\",\"subject\":\"symbolOrderChange\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"symbol\":\"XBTUSDTM\",\"side\":\"buy\",\"canceledSize\":\"0\",\"orderId\":\"247899236673269761\",\"liquidity\":\"maker\",\"marginMode\":\"ISOLATED\",\"type\":\"open\",\"orderTime\":1731916985768138917,\"size\":\"1\",\"filledSize\":\"0\",\"price\":\"91670\",\"remainSize\":\"1\",\"status\":\"open\",\"ts\":1731916985789000000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_orders'
+  contractMarket_tradeOrders:
+    address: /contractMarket/tradeOrders
+    servers:
+    - futures
+    description: Push order changes for all symbol
+    x-summary: All Order change pushes.
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: allOrder
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/tradeOrders:XBTUSDTM\",\"type\":\"message\",\"subject\":\"symbolOrderChange\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"symbol\":\"XBTUSDTM\",\"side\":\"buy\",\"canceledSize\":\"0\",\"orderId\":\"247899236673269761\",\"liquidity\":\"maker\",\"marginMode\":\"ISOLATED\",\"type\":\"open\",\"orderTime\":1731916985768138917,\"size\":\"1\",\"filledSize\":\"0\",\"price\":\"91670\",\"remainSize\":\"1\",\"status\":\"open\",\"ts\":1731916985789000000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_allOrders'
+  contractAccount_wallet:
+    address: /contractAccount/wallet
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time balance change pushes
+    x-summary: the balance change push
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: balance
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractAccount/wallet\",\"type\":\"message\",\"subject\":\"walletBalance.change\",\"id\":\"673b0bb925b4bc0001fadfef\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"crossPosMargin\":\"0\",\"isolatedOrderMargin\":\"18.1188\",\"holdBalance\":\"0\",\"equity\":\"81.273621258\",\"version\":\"1337\",\"availableBalance\":\"26.144281178\",\"isolatedPosMargin\":\"36.80984008\",\"walletBalance\":\"81.072921258\",\"isolatedFundingFeeMargin\":\"0\",\"crossUnPnl\":\"0\",\"totalCrossMargin\":\"26.144281178\",\"currency\":\"USDT\",\"isolatedUnPnl\":\"0.2007\",\"crossOrderMargin\":\"0\",\"timestamp\":\"1731916996764\"}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_balance'
+  contract_position_symbol:
+    address: /contract/position:{symbol}
+    servers:
+    - futures
+    description: Subscribe this topic to get real-time pushes on symbols’ position change events
+    x-summary: the position change events push
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: position
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contract/position:XBTUSDTM\",\"type\":\"message\",\"data\":{\"symbol\":\"XBTUSDTM\",\"maintMarginReq\":0.005,\"riskLimit\":500000,\"realLeverage\":4.9685590767,\"crossMode\":false,\"delevPercentage\":0.10,\"openingTimestamp\":1731916913097,\"autoDeposit\":true,\"currentTimestamp\":1731924561514,\"currentQty\":1,\"currentCost\":91.5306,\"currentComm\":0.09179284,\"unrealisedCost\":91.6945,\"realisedCost\":-0.07210716,\"isOpen\":true,\"markPrice\":91839.79,\"markValue\":91.83979,\"posCost\":91.6945,\"posCross\":0,\"posInit\":18.3389,\"posComm\":0.06602004,\"posLoss\":0,\"posMargin\":18.40492004,\"posFunding\":0,\"posMaint\":0.5634627025,\"maintMargin\":18.55021004,\"avgEntryPrice\":91694.5,\"liquidationPrice\":73853.0426625,\"bankruptPrice\":73355.6,\"settleCurrency\":\"USDT\",\"changeReason\":\"positionChange\",\"riskLimitLevel\":2,\"realisedGrossCost\":-0.1639,\"realisedGrossPnl\":0.1639,\"realisedPnl\":0.07210716,\"unrealisedPnl\":0.14529,\"unrealisedPnlPcnt\":0.0016,\"unrealisedRoePcnt\":0.0079,\"leverage\":4.9685590767,\"marginMode\":\"ISOLATED\",\"positionSide\":\"BOTH\"},\"subject\":\"position.change\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\"}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_position'
+  contract_positionAll:
+    address: /contract/positionAll
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time pushes on all symbols’ position change events
+    x-summary: All symbol position change events push
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: allPosition
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contract/position:XBTUSDTM\",\"type\":\"message\",\"data\":{\"symbol\":\"XBTUSDTM\",\"maintMarginReq\":0.005,\"riskLimit\":500000,\"realLeverage\":4.9685590767,\"crossMode\":false,\"delevPercentage\":0.10,\"openingTimestamp\":1731916913097,\"autoDeposit\":true,\"currentTimestamp\":1731924561514,\"currentQty\":1,\"currentCost\":91.5306,\"currentComm\":0.09179284,\"unrealisedCost\":91.6945,\"realisedCost\":-0.07210716,\"isOpen\":true,\"markPrice\":91839.79,\"markValue\":91.83979,\"posCost\":91.6945,\"posCross\":0,\"posInit\":18.3389,\"posComm\":0.06602004,\"posLoss\":0,\"posMargin\":18.40492004,\"posFunding\":0,\"posMaint\":0.5634627025,\"maintMargin\":18.55021004,\"avgEntryPrice\":91694.5,\"liquidationPrice\":73853.0426625,\"bankruptPrice\":73355.6,\"settleCurrency\":\"USDT\",\"changeReason\":\"positionChange\",\"riskLimitLevel\":2,\"realisedGrossCost\":-0.1639,\"realisedGrossPnl\":0.1639,\"realisedPnl\":0.07210716,\"unrealisedPnl\":0.14529,\"unrealisedPnlPcnt\":0.0016,\"unrealisedRoePcnt\":0.0079,\"leverage\":4.9685590767,\"marginMode\":\"ISOLATED\",\"positionSide\":\"BOTH\"},\"subject\":\"position.change\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\"}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_allPosition'
+  contract_marginMode:
+    address: /contract/marginMode
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time pushes on symbols’ margin mode change events
+    x-summary: the margin mode change
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: marginMode
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contract/marginMode\",\"type\":\"message\",\"data\":{\"ETHUSDTM\":\"ISOLATED\"},\"subject\":\"user.config\",\"userId\":\"66f12e8befb04d0001882b49\",\"channelType\":\"private\"}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_marginMode'
+  contract_crossLeverage:
+    address: /contract/crossLeverage
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time pushes on leverage changes of contracts that are in cross margin
+      mode
+    x-summary: the leverage change push
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: crossLeverage
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contract/crossLeverage\",\"type\":\"message\",\"data\":{\"ETHUSDTM\":{\"leverage\":\"8\"}},\"subject\":\"user.config\",\"userId\":\"66f12e8befb04d0001882b49\",\"channelType\":\"private\"}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_crossLeverage'
+  contractMarket_advancedOrders:
+    address: /contractMarket/advancedOrders
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time pushes on stop order changes.
+    x-summary: stop order change pushes.
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_private
+    x-sdk-method-name: stopOrders
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/advancedOrders\",\"type\":\"message\",\"data\":{\"createdAt\":1730194206837,\"marginMode\":\"ISOLATED\",\"orderId\":\"240673378116083712\",\"orderPrice\":\"0.1\",\"orderType\":\"stop\",\"side\":\"buy\",\"size\":1,\"stop\":\"down\",\"stopPrice\":\"1000\",\"stopPriceType\":\"TP\",\"symbol\":\"XBTUSDTM\",\"ts\":1730194206843133000,\"type\":\"open\"},\"subject\":\"stopOrder\",\"id\":\"6720ab1ea52a9b0001734392\",\"userId\":\"66f12e8befb04d0001882b49\",\"channelType\":\"private\"}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_private_stopOrders'
+  contractMarket_tickerV2_symbol:
+    address: /contractMarket/tickerV2:{symbol}
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time pushes of BBO changes. After subscription, when there are changes
+      in the order book (not necessarily ask1/bid1 changes), the system will push the real-time ticker symbol information
+      to you.
+    x-summary: Get Ticker V2
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: tickerV2
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/tickerV2:XBTUSDTM\",\"type\":\"message\",\"subject\":\"tickerV2\",\"sn\":1709284589209,\"data\":{\"symbol\":\"XBTUSDTM\",\"sequence\":1709284589209,\"bestBidSize\":713,\"bestBidPrice\":\"88987.4\",\"bestAskPrice\":\"88987.5\",\"bestAskSize\":1037,\"ts\":1731665526461000000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_tickerv2'
+  contractMarket_ticker_symbol:
+    address: /contractMarket/ticker:{symbol}
+    servers:
+    - futures
+    description: Subscribe to this topic to get real-time pushes on BBO changes. It is not recommended to use this topic any
+      more. For real-time ticker information, please subscribe /contractMarket/tickerV2:{symbol}.
+    x-summary: Get Ticker(not recommended)
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: tickerV1
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/ticker:XBTUSDTM\",\"type\":\"message\",\"subject\":\"ticker\",\"sn\":1793133570931,\"data\":{\"symbol\":\"XBTUSDTM\",\"sequence\":1793133570931,\"side\":\"sell\",\"size\":1,\"price\":\"90147.7\",\"bestBidSize\":2186,\"bestBidPrice\":\"90147.7\",\"bestAskPrice\":\"90147.8\",\"tradeId\":\"1793133570931\",\"bestAskSize\":275,\"ts\":1731679215637000000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_tickerV1'
+  contractMarket_level2Depth5_symbol:
+    address: /contractMarket/level2Depth5:{symbol}
+    servers:
+    - futures
+    description: The system will return the 5 best ask/bid orders data. If there is no change in the market, data will not
+      be pushed
+    x-summary: Orderbook - Level5
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: orderbookLevel5
+    x-sdk-private: false
+    x-push-frequency: 100ms
+    x-response-example: '{\"topic\":\"/contractMarket/level2Depth5:XBTUSDTM\",\"type\":\"message\",\"subject\":\"level2\",\"sn\":1731680019100,\"data\":{\"bids\":[[\"89720.9\",513],[\"89720.8\",12],[\"89718.6\",113],[\"89718.4\",19],[\"89718.3\",7]],\"sequence\":1709294294670,\"timestamp\":1731680019100,\"ts\":1731680019100,\"asks\":[[\"89721\",906],[\"89721.1\",203],[\"89721.4\",113],[\"89723.2\",113],[\"89725.4\",113]]}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_orderbookLevel5'
+  contractMarket_level2Depth50_symbol:
+    address: /contractMarket/level2Depth50:{symbol}
+    servers:
+    - futures
+    description: The depth50 market data.
+    x-summary: Orderbook - Level50
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: orderbookLevel50
+    x-sdk-private: false
+    x-push-frequency: 100ms
+    x-response-example: '{\"topic\":\"/contractMarket/level2Depth50:XBTUSDTM\",\"type\":\"message\",\"subject\":\"level2\",\"sn\":1731680249700,\"data\":{\"bids\":[[\"89778.6\",1534],[\"89778.2\",54]],\"sequence\":1709294490099,\"timestamp\":1731680249700,\"ts\":1731680249700,\"asks\":[[\"89778.7\",854],[\"89779.2\",4]]}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_orderbookLevel50'
+  contractMarket_level2_symbol:
+    address: /contractMarket/level2:{symbol}
+    servers:
+    - futures
+    description: The system will return the increment change orderbook data (all depth). If there is no change in the market,
+      data will not be pushed.
+    x-summary: Orderbook - Increment
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: orderbookIncrement
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/level2:XBTUSDTM\",\"type\":\"message\",\"subject\":\"level2\",\"sn\":1709400450243,\"data\":{\"sequence\":1709400450243,\"change\":\"90631.2,sell,2\",\"timestamp\":1731897467182}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_orderbookIncrement'
+  contractMarket_limitCandle_symbol_type:
+    address: /contractMarket/limitCandle:{symbol}_{type}
+    servers:
+    - futures
+    description: Subscribe to this topic to get K-Line data.
+    x-summary: Klines
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: klines
+    x-sdk-private: false
+    x-push-frequency: 1s
+    x-response-example: '{\"topic\":\"/contractMarket/limitCandle:XBTUSDTM_1min\",\"type\":\"message\",\"data\":{\"symbol\":\"XBTUSDTM\",\"candles\":[\"1731898200\",\"90638.6\",\"90638.6\",\"90638.6\",\"90638.6\",\"21.0\",\"21\"],\"time\":1731898208357},\"subject\":\"candle.stick\"}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_klines'
+  contractMarket_execution_symbol:
+    address: /contractMarket/execution:{symbol}
+    servers:
+    - futures
+    description: For each order executed, the system will send you the match messages in the format as following.
+    x-summary: Match execution data.
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: execution
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/contractMarket/execution:XBTUSDTM\",\"type\":\"message\",\"subject\":\"match\",\"sn\":1794100537695,\"data\":{\"symbol\":\"XBTUSDTM\",\"sequence\":1794100537695,\"side\":\"buy\",\"size\":2,\"price\":\"90503.9\",\"takerOrderId\":\"247822202957807616\",\"makerOrderId\":\"247822167163555840\",\"tradeId\":\"1794100537695\",\"ts\":1731898619520000000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_matchExecution'
+  contract_instrument_symbol:
+    address: /contract/instrument:{symbol}
+    servers:
+    - futures
+    description: Subscribe this topic to get the mark Price, index Price or funding fee Rate
+    x-summary: instrument
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: instrument
+    x-sdk-private: false
+    x-push-frequency: mark.index.price 1s, funding.rate 1min
+    x-response-example: '{\"topic\":\"/contract/instrument:XBTUSDTM\",\"type\":\"message\",\"subject\":\"mark.index.price\",\"data\":{\"markPrice\":90445.02,\"indexPrice\":90445.02,\"granularity\":1000,\"timestamp\":1731899129000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_instrument'
+  contract_announcement_symbol:
+    address: /contract/announcement:{symbol}
+    servers:
+    - futures
+    description: Subscribe this topic to get Funding Fee Settlement.
+    x-summary: announcement
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: announcement
+    x-sdk-private: false
+    x-push-frequency: Settlement is made every 8 hours, real-time push
+    x-response-example: '{\"topic\":\"/contract/announcement\",\"subject\":\"funding.begin\",\"data\":{\"symbol\":\"XBTUSDTM\",\"fundingTime\":1551770400000,\"fundingRate\":-0.002966,\"timestamp\":1551770400000}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_fundingFeeSettlement'
+  contractMarket_snapshot_symbol:
+    address: /contractMarket/snapshot:{symbol}
+    servers:
+    - futures
+    description: Get symbol snapshot.
+    x-summary: Symbol Snapshot
+    x-sdk-service: Futures
+    x-sdk-sub-service: futures_public
+    x-sdk-method-name: symbolSnapshot
+    x-sdk-private: false
+    x-push-frequency: 5000ms
+    x-response-example: '{\"topic\":\"/contractMarket/snapshot:XBTUSDTM\",\"type\":\"message\",\"subject\":\"snapshot.24h\",\"id\":\"673ab3fff4088b0001664f41\",\"data\":{\"highPrice\":91512.8,\"lastPrice\":90326.7,\"lowPrice\":88747.8,\"price24HoursBefore\":89880.4,\"priceChg\":446.3,\"priceChgPct\":0.0049,\"symbol\":\"XBTUSDTM\",\"ts\":1731900415023929239,\"turnover\":526928331.0482177734,\"volume\":5834.46}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Futures_futures_public_symbolSnapshot'
+  margin_isolatedPosition_symbol:
+    address: /margin/isolatedPosition:{symbol}
+    servers:
+    - spotMargin
+    description: The system will push the change event when the position status changes, or push the current debt message
+      periodically when there is a liability.
+    x-summary: Get Isolated Margin Position change
+    x-sdk-service: Margin
+    x-sdk-sub-service: margin_private
+    x-sdk-method-name: isolatedMarginPosition
+    x-sdk-private: true
+    x-push-frequency: real time
+    x-response-example: '{\"topic\":\"/margin/isolatedPosition:BTC-USDT\",\"subject\":\"positionChange\",\"type\":\"message\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"tag\":\"BTC-USDT\",\"status\":\"DEBT\",\"statusBizType\":\"DEFAULT_DEBT\",\"accumulatedPrincipal\":\"5.01\",\"changeAssets\":{\"BTC\":{\"total\":\"0.00043478\",\"hold\":\"0\",\"liabilityPrincipal\":\"0\",\"liabilityInterest\":\"0\"},\"USDT\":{\"total\":\"0.98092004\",\"hold\":\"0\",\"liabilityPrincipal\":\"26\",\"liabilityInterest\":\"0.00025644\"}},\"timestamp\":1730121097742}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Margin_margin_private_isolatedMarginPosition'
+  margin_position:
+    address: /margin/position
+    servers:
+    - spotMargin
+    description: The system will push the change event when the position status changes, or push the current debt message
+      periodically when there is a liability.
+    x-summary: Get Cross Margin Position change
+    x-sdk-service: Margin
+    x-sdk-sub-service: margin_private
+    x-sdk-method-name: crossMarginPosition
+    x-sdk-private: true
+    x-push-frequency: once every 4s
+    x-response-example: '{\"topic\":\"/margin/position\",\"subject\":\"debt.ratio\",\"type\":\"message\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"debtRatio\":0,\"totalAsset\":0.00052431772284080000000,\"marginCoefficientTotalAsset\":\"0.0005243177228408\",\"totalDebt\":\"0\",\"assetList\":{\"BTC\":{\"total\":\"0.00002\",\"available\":\"0\",\"hold\":\"0.00002\"},\"USDT\":{\"total\":\"33.68855864\",\"available\":\"15.01916691\",\"hold\":\"18.66939173\"}},\"debtList\":{\"BTC\":\"0\",\"USDT\":\"0\"},\"timestamp\":1729912435657}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Margin_margin_private_crossMarginPosition'
+  indicator_markPrice_symbol,symbol:
+    address: /indicator/markPrice:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: 'Subscribe to this topic to get the mark price for margin trading. The following ticker symbols are supported:
+      List of currently supported symbols'
+    x-summary: Mark Price
+    x-sdk-service: Margin
+    x-sdk-sub-service: margin_public
+    x-sdk-method-name: markPrice
+    x-sdk-private: false
+    x-push-frequency: once every 1s
+    x-response-example: '{\"id\":\"5c24c5da03aa673885cd67aa\",\"type\":\"message\",\"topic\":\"/indicator/markPrice:USDT-BTC\",\"subject\":\"tick\",\"data\":{\"symbol\":\"USDT-BTC\",\"granularity\":5000,\"timestamp\":1551770400000,\"value\":0.0001093}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Margin_margin_public_markPrice'
+  indicator_index_symbol,symbol:
+    address: /indicator/index:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: 'Subscribe to this topic to get the index price for margin trading. The following ticker symbols are supported:
+      List of currently supported symbols.'
+    x-summary: Index Price
+    x-sdk-service: Margin
+    x-sdk-sub-service: margin_public
+    x-sdk-method-name: indexPrice
+    x-sdk-private: false
+    x-push-frequency: once every 1s
+    x-response-example: '{\"id\":\"5c24c5da03aa673885cd67a0\",\"type\":\"message\",\"topic\":\"/indicator/index:USDT-BTC\",\"subject\":\"tick\",\"data\":{\"symbol\":\"USDT-BTC\",\"granularity\":5000,\"timestamp\":1551770400000,\"value\":0.0001092}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Margin_margin_public_indexPrice'
+  spotMarket_tradeOrdersV2:
+    address: /spotMarket/tradeOrdersV2
+    servers:
+    - spotMargin
+    description: 'This topic will push all change events of your orders. Compared with v1, v2 adds an Order Status: "new",
+      there is no difference in push speed'
+    x-summary: Get Order(V2)
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_private
+    x-sdk-method-name: orderV2
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/spotMarket/tradeOrdersV2\",\"type\":\"message\",\"subject\":\"orderChange\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"clientOid\":\"5c52e11203aa677f33e493fc\",\"orderId\":\"6720da3fa30a360007f5f832\",\"orderTime\":1730206271588,\"orderType\":\"market\",\"originSize\":\"0.00001\",\"side\":\"buy\",\"status\":\"new\",\"symbol\":\"BTC-USDT\",\"ts\":1730206271616000000,\"type\":\"received\"}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_private_orderV2'
+  spotMarket_tradeOrders:
+    address: /spotMarket/tradeOrders
+    servers:
+    - spotMargin
+    description: This topic will push all change events of your orders.
+    x-summary: Get Order(V1)
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_private
+    x-sdk-method-name: orderV1
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/spotMarket/tradeOrdersV2\",\"type\":\"message\",\"subject\":\"orderChange\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"canceledSize\":\"0\",\"clientOid\":\"5c52e11203aa677f33e493fb\",\"filledSize\":\"0\",\"orderId\":\"6720ecd9ec71f4000747731a\",\"orderTime\":1730211033305,\"orderType\":\"limit\",\"originSize\":\"0.00001\",\"price\":\"50000\",\"remainSize\":\"0.00001\",\"side\":\"buy\",\"size\":\"0.00001\",\"status\":\"open\",\"symbol\":\"BTC-USDT\",\"ts\":1730211033335000000,\"type\":\"open\"}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_private_orderV1'
+  account_balance:
+    address: /account/balance
+    servers:
+    - spotMargin
+    description: You will receive this message when an account balance changes. The message contains the details of the change.
+    x-summary: Get Account Balance
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_private
+    x-sdk-method-name: account
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/account/balance\",\"type\":\"message\",\"subject\":\"account.balance\",\"id\":\"354689988084000\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"accountId\":\"548674591753\",\"currency\":\"USDT\",\"total\":\"21.133773386762\",\"available\":\"20.132773386762\",\"hold\":\"1.001\",\"availableChange\":\"-0.5005\",\"holdChange\":\"0.5005\",\"relationContext\":{\"symbol\":\"BTC-USDT\",\"orderId\":\"6721d0632db25b0007071fdc\"},\"relationEvent\":\"trade.hold\",\"relationEventId\":\"354689988084000\",\"time\":\"1730269283892\"}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_private_account'
+  spotMarket_advancedOrders:
+    address: /spotMarket/advancedOrders
+    servers:
+    - spotMargin
+    description: This topic will push all change events of your stop orders.
+    x-summary: Get Stop Order
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_private
+    x-sdk-method-name: stopOrder
+    x-sdk-private: true
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/spotMarket/advancedOrders\",\"type\":\"message\",\"subject\":\"stopOrder\",\"userId\":\"633559791e1cbc0001f319bc\",\"channelType\":\"private\",\"data\":{\"orderId\":\"vs93gpupfa48anof003u85mb\",\"orderPrice\":\"70000\",\"orderType\":\"stop\",\"side\":\"buy\",\"size\":\"0.00007142\",\"stop\":\"loss\",\"stopPrice\":\"71000\",\"symbol\":\"BTC-USDT\",\"tradeType\":\"TRADE\",\"type\":\"open\",\"createdAt\":1742305928064,\"ts\":1742305928091268493}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_private_stopOrder'
+  market_ticker_symbol,symbol:
+    address: /market/ticker:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: Subscribe to this topic to get specified symbol pushes on BBO changes.
+    x-summary: Get Ticker
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: ticker
+    x-sdk-private: false
+    x-push-frequency: once every 100ms
+    x-response-example: '{\"type\":\"message\",\"topic\":\"/market/ticker:BTC-USDT\",\"subject\":\"trade.ticker\",\"data\":{\"sequence\":\"1545896668986\",\"price\":\"0.08\",\"size\":\"0.011\",\"bestAsk\":\"0.08\",\"bestAskSize\":\"0.18\",\"bestBid\":\"0.049\",\"bestBidSize\":\"0.036\",\"Time\":1704873323416}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_ticker'
+  market_ticker_all:
+    address: /market/ticker:all
+    servers:
+    - spotMargin
+    description: Subscribe to this topic to get pushes on all market symbol BBO changes.
+    x-summary: Get All Tickers
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: allTickers
+    x-sdk-private: false
+    x-push-frequency: once every 100ms
+    x-response-example: '{\"topic\":\"/market/ticker:all\",\"type\":\"message\",\"subject\":\"BTC-USDT\",\"data\":{\"bestAsk\":\"67218.7\",\"bestAskSize\":\"1.92318539\",\"bestBid\":\"67218.6\",\"bestBidSize\":\"0.01045638\",\"price\":\"67220\",\"sequence\":\"14691455768\",\"size\":\"0.00004316\",\"time\":1729757723612}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_allTickers'
+  spotMarket_level1_symbol,symbol:
+    address: /spotMarket/level1:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: The system will return the 1 best ask/bid orders data; a topic supports up to 100 symbols. If there is no
+      change in the market, data will not be pushed
+    x-summary: Orderbook - Level1
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: orderbookLevel1
+    x-sdk-private: false
+    x-push-frequency: once every 10ms
+    x-response-example: '{\"topic\":\"/spotMarket/level1:BTC-USDT\",\"type\":\"message\",\"subject\":\"level1\",\"data\":{\"asks\":[\"68145.8\",\"0.51987471\"],\"bids\":[\"68145.7\",\"1.29267802\"],\"timestamp\":1729816058766}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_orderbookLevel1'
+  spotMarket_level2Depth5_symbol,symbol:
+    address: /spotMarket/level2Depth5:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: The system will return the 5 best ask/bid orders data; a topic supports up to 100 symbols. If there is no
+      change in the market, data will not be pushed
+    x-summary: Orderbook - Level5
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: orderbookLevel5
+    x-sdk-private: false
+    x-push-frequency: once every 100ms
+    x-response-example: '{\"topic\":\"/spotMarket/level2Depth5:BTC-USDT\",\"type\":\"message\",\"subject\":\"level2\",\"data\":{\"asks\":[[\"67996.7\",\"1.14213262\"],[\"67996.8\",\"0.21748212\"],[\"67996.9\",\"0.1503747\"],[\"67997\",\"0.11446863\"],[\"67997.1\",\"0.14842782\"]],\"bids\":[[\"67996.6\",\"0.37969491\"],[\"67995.3\",\"0.20779746\"],[\"67994.5\",\"0.00047785\"],[\"67993.4\",\"0.405\"],[\"67993.3\",\"0.13528566\"]],\"timestamp\":1729822226746}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_orderbookLevel5'
+  spotMarket_level2Depth50_symbol,symbol:
+    address: /spotMarket/level2Depth50:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: The system will return data for the 50 best ask/bid orders; a topic supports up to 100 symbols. If there
+      is no change in the market, data will not be pushed
+    x-summary: Orderbook - Level50
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: orderbookLevel50
+    x-sdk-private: false
+    x-push-frequency: once every 100ms
+    x-response-example: '{\"topic\":\"/spotMarket/level2Depth50:BTC-USDT\",\"type\":\"message\",\"subject\":\"level2\",\"data\":{\"asks\":[[\"95964.3\",\"0.08168874\"],[\"95967.9\",\"0.00985094\"],[\"95969.9\",\"0.00078081\"],[\"95971.2\",\"0.10016039\"],[\"95971.3\",\"0.12531139\"],[\"95971.7\",\"0.00291\"],[\"95971.9\",\"0.10271829\"],[\"95973.3\",\"0.00021\"],[\"95974.7\",\"0.10271829\"],[\"95976.9\",\"0.03095177\"],[\"95977\",\"0.10271829\"],[\"95978.7\",\"0.00022411\"],[\"95979.1\",\"0.00023017\"],[\"95981\",\"0.00022008\"],[\"95981.2\",\"0.14330324\"],[\"95982.3\",\"0.27922082\"],[\"95982.5\",\"0.02302674\"],[\"95983.8\",\"0.00011035\"],[\"95985\",\"0.00104222\"],[\"95985.1\",\"0.00021808\"],[\"95985.5\",\"0.211127\"],[\"95986.2\",\"0.09690904\"],[\"95986.3\",\"0.31261\"],[\"95986.9\",\"0.09225037\"],[\"95987\",\"0.01042013\"],[\"95990.5\",\"0.12712438\"],[\"95990.6\",\"0.0916115\"],[\"95992.2\",\"0.279\"],[\"95992.7\",\"0.00521084\"],[\"95995.2\",\"0.00033\"],[\"95999.1\",\"0.02973561\"],[\"96001.1\",\"0.083825\"],[\"96002.6\",\"0.01900906\"],[\"96002.7\",\"0.00041665\"],[\"96002.8\",\"0.12531139\"],[\"96002.9\",\"0.279\"],[\"96004.8\",\"0.02081884\"],[\"96006.3\",\"0.00065542\"],[\"96008.5\",\"0.00033166\"],[\"96011\",\"0.08776246\"],[\"96012.5\",\"0.279\"],[\"96013.3\",\"0.00066666\"],[\"96013.9\",\"0.26097183\"],[\"96014\",\"0.01087009\"],[\"96017\",\"0.06248892\"],[\"96017.1\",\"0.20829641\"],[\"96022\",\"0.00107066\"],[\"96022.1\",\"0.279\"],[\"96022.9\",\"0.0006499\"],[\"96024.6\",\"0.00104131\"]],\"bids\":[[\"95964.2\",\"1.35483359\"],[\"95964.1\",\"0.01117492\"],[\"95962.1\",\"0.0062\"],[\"95961.8\",\"0.03081549\"],[\"95961.7\",\"0.10271829\"],[\"95958.5\",\"0.04681571\"],[\"95958.4\",\"0.05177498\"],[\"95958.2\",\"0.00155911\"],[\"95957.8\",\"0.10271829\"],[\"95954.7\",\"0.16312181\"],[\"95954.6\",\"0.44102109\"],[\"95952.6\",\"0.10271829\"],[\"95951.3\",\"0.0062\"],[\"95951\",\"0.17075141\"],[\"95950.9\",\"0.279\"],[\"95949.5\",\"0.13567811\"],[\"95949.2\",\"0.05177498\"],[\"95948.3\",\"0.10271829\"],[\"95947.2\",\"0.04634798\"],[\"95944.7\",\"0.10271829\"],[\"95944.2\",\"0.05177498\"],[\"95942.3\",\"0.26028569\"],[\"95942.2\",\"0.10271829\"],[\"95940.6\",\"0.12531139\"],[\"95940.2\",\"0.43349327\"],[\"95938.3\",\"0.01041604\"],[\"95937.4\",\"0.04957577\"],[\"95937.2\",\"0.00305\"],[\"95936.3\",\"0.10271829\"],[\"95934\",\"0.05177498\"],[\"95931.9\",\"0.03394093\"],[\"95931.8\",\"0.10271829\"],[\"95930\",\"0.01041814\"],[\"95927.9\",\"0.10271829\"],[\"95927\",\"0.13312774\"],[\"95926.9\",\"0.33077498\"],[\"95924.9\",\"0.10271829\"],[\"95924\",\"0.00180915\"],[\"95923.8\",\"0.00022434\"],[\"95919.6\",\"0.00021854\"],[\"95919.1\",\"0.01471872\"],[\"95919\",\"0.05177498\"],[\"95918.1\",\"0.00001889\"],[\"95917.8\",\"0.1521089\"],[\"95917.5\",\"0.00010962\"],[\"95916.2\",\"0.00021958\"],[\"95915.5\",\"0.12531139\"],[\"95915.3\",\"0.279\"],[\"95913.6\",\"0.01739249\"],[\"95913.5\",\"0.05177498\"]],\"timestamp\":1733124805073}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_orderbookLevel50'
+  callauction_level2Depth50_symbol:
+    address: /callauction/level2Depth50:{symbol}
+    servers:
+    - spotMargin
+    description: The system will return the call auction 50 best ask/bid orders data; if there is no change in the market,
+      data will not be pushed
+    x-summary: CallAuctionOrderbook - Level50
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: callAuctionOrderbookLevel50
+    x-sdk-private: false
+    x-push-frequency: once every 100ms
+    x-response-example: '{\"topic\":\"/spotMarket/level2Depth50:BTC-USDT\",\"type\":\"message\",\"subject\":\"level2\",\"data\":{\"asks\":[[\"95964.3\",\"0.08168874\"],[\"95967.9\",\"0.00985094\"],[\"95969.9\",\"0.00078081\"],[\"95971.2\",\"0.10016039\"],[\"95971.3\",\"0.12531139\"],[\"95971.7\",\"0.00291\"],[\"95971.9\",\"0.10271829\"],[\"95973.3\",\"0.00021\"],[\"95974.7\",\"0.10271829\"],[\"95976.9\",\"0.03095177\"],[\"95977\",\"0.10271829\"],[\"95978.7\",\"0.00022411\"],[\"95979.1\",\"0.00023017\"],[\"95981\",\"0.00022008\"],[\"95981.2\",\"0.14330324\"],[\"95982.3\",\"0.27922082\"],[\"95982.5\",\"0.02302674\"],[\"95983.8\",\"0.00011035\"],[\"95985\",\"0.00104222\"],[\"95985.1\",\"0.00021808\"],[\"95985.5\",\"0.211127\"],[\"95986.2\",\"0.09690904\"],[\"95986.3\",\"0.31261\"],[\"95986.9\",\"0.09225037\"],[\"95987\",\"0.01042013\"],[\"95990.5\",\"0.12712438\"],[\"95990.6\",\"0.0916115\"],[\"95992.2\",\"0.279\"],[\"95992.7\",\"0.00521084\"],[\"95995.2\",\"0.00033\"],[\"95999.1\",\"0.02973561\"],[\"96001.1\",\"0.083825\"],[\"96002.6\",\"0.01900906\"],[\"96002.7\",\"0.00041665\"],[\"96002.8\",\"0.12531139\"],[\"96002.9\",\"0.279\"],[\"96004.8\",\"0.02081884\"],[\"96006.3\",\"0.00065542\"],[\"96008.5\",\"0.00033166\"],[\"96011\",\"0.08776246\"],[\"96012.5\",\"0.279\"],[\"96013.3\",\"0.00066666\"],[\"96013.9\",\"0.26097183\"],[\"96014\",\"0.01087009\"],[\"96017\",\"0.06248892\"],[\"96017.1\",\"0.20829641\"],[\"96022\",\"0.00107066\"],[\"96022.1\",\"0.279\"],[\"96022.9\",\"0.0006499\"],[\"96024.6\",\"0.00104131\"]],\"bids\":[[\"95964.2\",\"1.35483359\"],[\"95964.1\",\"0.01117492\"],[\"95962.1\",\"0.0062\"],[\"95961.8\",\"0.03081549\"],[\"95961.7\",\"0.10271829\"],[\"95958.5\",\"0.04681571\"],[\"95958.4\",\"0.05177498\"],[\"95958.2\",\"0.00155911\"],[\"95957.8\",\"0.10271829\"],[\"95954.7\",\"0.16312181\"],[\"95954.6\",\"0.44102109\"],[\"95952.6\",\"0.10271829\"],[\"95951.3\",\"0.0062\"],[\"95951\",\"0.17075141\"],[\"95950.9\",\"0.279\"],[\"95949.5\",\"0.13567811\"],[\"95949.2\",\"0.05177498\"],[\"95948.3\",\"0.10271829\"],[\"95947.2\",\"0.04634798\"],[\"95944.7\",\"0.10271829\"],[\"95944.2\",\"0.05177498\"],[\"95942.3\",\"0.26028569\"],[\"95942.2\",\"0.10271829\"],[\"95940.6\",\"0.12531139\"],[\"95940.2\",\"0.43349327\"],[\"95938.3\",\"0.01041604\"],[\"95937.4\",\"0.04957577\"],[\"95937.2\",\"0.00305\"],[\"95936.3\",\"0.10271829\"],[\"95934\",\"0.05177498\"],[\"95931.9\",\"0.03394093\"],[\"95931.8\",\"0.10271829\"],[\"95930\",\"0.01041814\"],[\"95927.9\",\"0.10271829\"],[\"95927\",\"0.13312774\"],[\"95926.9\",\"0.33077498\"],[\"95924.9\",\"0.10271829\"],[\"95924\",\"0.00180915\"],[\"95923.8\",\"0.00022434\"],[\"95919.6\",\"0.00021854\"],[\"95919.1\",\"0.01471872\"],[\"95919\",\"0.05177498\"],[\"95918.1\",\"0.00001889\"],[\"95917.8\",\"0.1521089\"],[\"95917.5\",\"0.00010962\"],[\"95916.2\",\"0.00021958\"],[\"95915.5\",\"0.12531139\"],[\"95915.3\",\"0.279\"],[\"95913.6\",\"0.01739249\"],[\"95913.5\",\"0.05177498\"]],\"timestamp\":1733124805073}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_callAuctionOrderbookLevel50'
+  callauction_callauctionData_symbol:
+    address: /callauction/callauctionData:{symbol}
+    servers:
+    - spotMargin
+    description: Subscribe to this topic to get the specified symbol call auction info.
+    x-summary: Get Call Auction Info
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: callAuctionInfo
+    x-sdk-private: false
+    x-push-frequency: once every 100ms
+    x-response-example: '{\"type\":\"message\",\"topic\":\"/callauction/callauctionData:BTC-USDT\",\"subject\":\"callauction.callauctionData\",\"data\":{\"symbol\":\"BTC-USDT\",\"estimatedPrice\":\"0.17\",\"estimatedSize\":\"0.03715004\",\"sellOrderRangeLowPrice\":\"1.788\",\"sellOrderRangeHighPrice\":\"2.788\",\"buyOrderRangeLowPrice\":\"1.788\",\"buyOrderRangeHighPrice\":\"2.788\",\"time\":1550653727731}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_callAuctionInfo'
+  market_level2_symbol,symbol:
+    address: /market/level2:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: The system will return the increment change orderbook data (all depths); a topic supports up to 100 symbols.
+      If there is no change in the market, data will not be pushed
+    x-summary: Orderbook - Increment
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: orderbookIncrement
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/market/level2:BTC-USDT\",\"type\":\"message\",\"subject\":\"trade.l2update\",\"data\":{\"changes\":{\"asks\":[[\"67993.3\",\"1.21427407\",\"14701689783\"]],\"bids\":[]},\"sequenceEnd\":14701689783,\"sequenceStart\":14701689783,\"symbol\":\"BTC-USDT\",\"time\":1729816425625}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_orderbookIncrement'
+  market_candles_symbol_type:
+    address: /market/candles:{symbol}_{type}
+    servers:
+    - spotMargin
+    description: Subscribe to this topic to get K-Line data.
+    x-summary: Klines
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: klines
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/market/candles:BTC-USDT_1hour\",\"type\":\"message\",\"subject\":\"trade.candles.update\",\"data\":{\"symbol\":\"BTC-USDT\",\"candles\":[\"1729839600\",\"67644.9\",\"67437.6\",\"67724.8\",\"67243.8\",\"44.88321441\",\"3027558.991928447\"],\"time\":1729842192785164840}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_klines'
+  market_match_symbol,symbol:
+    address: /market/match:{symbol},{symbol}
+    servers:
+    - spotMargin
+    description: Subscribe to this topic to get Level 3 matching event data flows. A topic supports up to 100 symbols.
+    x-summary: Trade
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: trade
+    x-sdk-private: false
+    x-push-frequency: real-time
+    x-response-example: '{\"topic\":\"/market/match:BTC-USDT\",\"type\":\"message\",\"subject\":\"trade.l3match\",\"data\":{\"makerOrderId\":\"671b5007389355000701b1d3\",\"price\":\"67523\",\"sequence\":\"11067996711960577\",\"side\":\"buy\",\"size\":\"0.003\",\"symbol\":\"BTC-USDT\",\"takerOrderId\":\"671b50161777ff00074c168d\",\"time\":\"1729843222921000000\",\"tradeId\":\"11067996711960577\",\"type\":\"match\"}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_trade'
+  market_snapshot_symbol:
+    address: /market/snapshot:{symbol}
+    servers:
+    - spotMargin
+    description: Subscribe to get snapshot data for a single symbol.
+    x-summary: Symbol Snapshot
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: symbolSnapshot
+    x-sdk-private: false
+    x-push-frequency: once every 2s
+    x-response-example: '{\"topic\":\"/market/snapshot:BTC-USDT\",\"type\":\"message\",\"subject\":\"trade.snapshot\",\"data\":{\"sequence\":\"14691517895\",\"data\":{\"askSize\":1.15955795,\"averagePrice\":66867.89967612,\"baseCurrency\":\"BTC\",\"bidSize\":0.81772627,\"board\":1,\"buy\":67158.1,\"changePrice\":315.20000000000000000000,\"changeRate\":0.0047,\"close\":67158.1,\"datetime\":1729758286011,\"high\":67611.80000000000000000000,\"lastTradedPrice\":67158.1,\"low\":65257.10000000000000000000,\"makerCoefficient\":1.000000,\"makerFeeRate\":0.001,\"marginTrade\":true,\"mark\":0,\"market\":\"USDS\",\"marketChange1h\":{\"changePrice\":-102.10000000000000000000,\"changeRate\":-0.0015,\"high\":67310.60000000000000000000,\"low\":67051.80000000000000000000,\"open\":67260.20000000000000000000,\"vol\":53.73698081000000000000,\"volValue\":3609965.13819127700000000000},\"marketChange24h\":{\"changePrice\":315.20000000000000000000,\"changeRate\":0.0047,\"high\":67611.80000000000000000000,\"low\":65257.10000000000000000000,\"open\":66842.90000000000000000000,\"vol\":2227.69895852000000000000,\"volValue\":147972941.07857507300000000000},\"marketChange4h\":{\"changePrice\":-166.30000000000000000000,\"changeRate\":-0.0024,\"high\":67476.60000000000000000000,\"low\":67051.80000000000000000000,\"open\":67324.40000000000000000000,\"vol\":173.76971188000000000000,\"volValue\":11695949.43841656500000000000},\"markets\":[\"USDS\",\"PoW\"],\"open\":66842.90000000000000000000,\"quoteCurrency\":\"USDT\",\"sell\":67158.2,\"siteTypes\":[\"turkey\",\"thailand\",\"global\"],\"sort\":100,\"symbol\":\"BTC-USDT\",\"symbolCode\":\"BTC-USDT\",\"takerCoefficient\":1.000000,\"takerFeeRate\":0.001,\"trading\":true,\"vol\":2227.69895852000000000000,\"volValue\":147972941.07857507300000000000}}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_symbolSnapshot'
+  market_snapshot_market:
+    address: /market/snapshot:{market}
+    servers:
+    - spotMargin
+    description: Subscribe to this topic to get snapshot data for the entire market.
+    x-summary: Market Snapshot
+    x-sdk-service: Spot
+    x-sdk-sub-service: spot_public
+    x-sdk-method-name: marketSnapshot
+    x-sdk-private: false
+    x-push-frequency: once every 2s
+    x-response-example: '{\"topic\":\"/market/snapshot:BTC\",\"type\":\"message\",\"subject\":\"trade.snapshot\",\"data\":{\"sequence\":\"1729785948015\",\"data\":{\"askSize\":1375.1096,\"averagePrice\":0.00000262,\"baseCurrency\":\"CHR\",\"bidSize\":152.0912,\"board\":0,\"buy\":0.00000263,\"changePrice\":0.00000005300000000000,\"changeRate\":0.0200,\"close\":0.000002698,\"datetime\":1729785948008,\"high\":0.00000274600000000000,\"lastTradedPrice\":0.000002698,\"low\":0.00000255800000000000,\"makerCoefficient\":1.000000,\"makerFeeRate\":0.001,\"marginTrade\":false,\"mark\":0,\"market\":\"BTC\",\"marketChange1h\":{\"changePrice\":-0.00000000900000000000,\"changeRate\":-0.0033,\"high\":0.00000270700000000000,\"low\":0.00000264200000000000,\"open\":0.00000270700000000000,\"vol\":27.10350000000000000000,\"volValue\":0.00007185015660000000},\"marketChange24h\":{\"changePrice\":0.00000005300000000000,\"changeRate\":0.0200,\"high\":0.00000274600000000000,\"low\":0.00000255800000000000,\"open\":0.00000264500000000000,\"vol\":6824.94800000000000000000,\"volValue\":0.01789509649520000000},\"marketChange4h\":{\"changePrice\":0.00000000600000000000,\"changeRate\":0.0022,\"high\":0.00000270700000000000,\"low\":0.00000264200000000000,\"open\":0.00000269200000000000,\"vol\":92.69020000000000000000,\"volValue\":0.00024903875740000000},\"markets\":[\"BTC\",\"DePIN\",\"Layer
+      1\"],\"open\":0.00000264500000000000,\"quoteCurrency\":\"BTC\",\"sell\":0.000002695,\"siteTypes\":[\"global\"],\"sort\":100,\"symbol\":\"CHR-BTC\",\"symbolCode\":\"CHR-BTC\",\"takerCoefficient\":1.000000,\"takerFeeRate\":0.001,\"trading\":true,\"vol\":6824.94800000000000000000,\"volValue\":0.01789509649520000000}}}'
+    messages:
+      message:
+        $ref: '#/components/messages/Spot_spot_public_marketSnapshot'
+operations:
+  Futures_futures_private_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_tradeOrders_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_tradeOrders_symbol/messages/message'
+  Futures_futures_private_allOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_tradeOrders'
+    messages:
+    - $ref: '#/channels/contractMarket_tradeOrders/messages/message'
+  Futures_futures_private_balance:
+    action: receive
+    channel:
+      $ref: '#/channels/contractAccount_wallet'
+    messages:
+    - $ref: '#/channels/contractAccount_wallet/messages/message'
+  Futures_futures_private_position:
+    action: receive
+    channel:
+      $ref: '#/channels/contract_position_symbol'
+    messages:
+    - $ref: '#/channels/contract_position_symbol/messages/message'
+  Futures_futures_private_allPosition:
+    action: receive
+    channel:
+      $ref: '#/channels/contract_positionAll'
+    messages:
+    - $ref: '#/channels/contract_positionAll/messages/message'
+  Futures_futures_private_marginMode:
+    action: receive
+    channel:
+      $ref: '#/channels/contract_marginMode'
+    messages:
+    - $ref: '#/channels/contract_marginMode/messages/message'
+  Futures_futures_private_crossLeverage:
+    action: receive
+    channel:
+      $ref: '#/channels/contract_crossLeverage'
+    messages:
+    - $ref: '#/channels/contract_crossLeverage/messages/message'
+  Futures_futures_private_stopOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_advancedOrders'
+    messages:
+    - $ref: '#/channels/contractMarket_advancedOrders/messages/message'
+  Futures_futures_public_tickerv2:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_tickerV2_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_tickerV2_symbol/messages/message'
+  Futures_futures_public_tickerV1:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_ticker_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_ticker_symbol/messages/message'
+  Futures_futures_public_orderbookLevel5:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_level2Depth5_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_level2Depth5_symbol/messages/message'
+  Futures_futures_public_orderbookLevel50:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_level2Depth50_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_level2Depth50_symbol/messages/message'
+  Futures_futures_public_orderbookIncrement:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_level2_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_level2_symbol/messages/message'
+  Futures_futures_public_klines:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_limitCandle_symbol_type'
+    messages:
+    - $ref: '#/channels/contractMarket_limitCandle_symbol_type/messages/message'
+  Futures_futures_public_matchExecution:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_execution_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_execution_symbol/messages/message'
+  Futures_futures_public_instrument:
+    action: receive
+    channel:
+      $ref: '#/channels/contract_instrument_symbol'
+    messages:
+    - $ref: '#/channels/contract_instrument_symbol/messages/message'
+  Futures_futures_public_fundingFeeSettlement:
+    action: receive
+    channel:
+      $ref: '#/channels/contract_announcement_symbol'
+    messages:
+    - $ref: '#/channels/contract_announcement_symbol/messages/message'
+  Futures_futures_public_symbolSnapshot:
+    action: receive
+    channel:
+      $ref: '#/channels/contractMarket_snapshot_symbol'
+    messages:
+    - $ref: '#/channels/contractMarket_snapshot_symbol/messages/message'
+  Margin_margin_private_isolatedMarginPosition:
+    action: receive
+    channel:
+      $ref: '#/channels/margin_isolatedPosition_symbol'
+    messages:
+    - $ref: '#/channels/margin_isolatedPosition_symbol/messages/message'
+  Margin_margin_private_crossMarginPosition:
+    action: receive
+    channel:
+      $ref: '#/channels/margin_position'
+    messages:
+    - $ref: '#/channels/margin_position/messages/message'
+  Margin_margin_public_markPrice:
+    action: receive
+    channel:
+      $ref: '#/channels/indicator_markPrice_symbol,symbol'
+    messages:
+    - $ref: '#/channels/indicator_markPrice_symbol,symbol/messages/message'
+  Margin_margin_public_indexPrice:
+    action: receive
+    channel:
+      $ref: '#/channels/indicator_index_symbol,symbol'
+    messages:
+    - $ref: '#/channels/indicator_index_symbol,symbol/messages/message'
+  Spot_spot_private_orderV2:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarket_tradeOrdersV2'
+    messages:
+    - $ref: '#/channels/spotMarket_tradeOrdersV2/messages/message'
+  Spot_spot_private_orderV1:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarket_tradeOrders'
+    messages:
+    - $ref: '#/channels/spotMarket_tradeOrders/messages/message'
+  Spot_spot_private_account:
+    action: receive
+    channel:
+      $ref: '#/channels/account_balance'
+    messages:
+    - $ref: '#/channels/account_balance/messages/message'
+  Spot_spot_private_stopOrder:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarket_advancedOrders'
+    messages:
+    - $ref: '#/channels/spotMarket_advancedOrders/messages/message'
+  Spot_spot_public_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/market_ticker_symbol,symbol'
+    messages:
+    - $ref: '#/channels/market_ticker_symbol,symbol/messages/message'
+  Spot_spot_public_allTickers:
+    action: receive
+    channel:
+      $ref: '#/channels/market_ticker_all'
+    messages:
+    - $ref: '#/channels/market_ticker_all/messages/message'
+  Spot_spot_public_orderbookLevel1:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarket_level1_symbol,symbol'
+    messages:
+    - $ref: '#/channels/spotMarket_level1_symbol,symbol/messages/message'
+  Spot_spot_public_orderbookLevel5:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarket_level2Depth5_symbol,symbol'
+    messages:
+    - $ref: '#/channels/spotMarket_level2Depth5_symbol,symbol/messages/message'
+  Spot_spot_public_orderbookLevel50:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarket_level2Depth50_symbol,symbol'
+    messages:
+    - $ref: '#/channels/spotMarket_level2Depth50_symbol,symbol/messages/message'
+  Spot_spot_public_callAuctionOrderbookLevel50:
+    action: receive
+    channel:
+      $ref: '#/channels/callauction_level2Depth50_symbol'
+    messages:
+    - $ref: '#/channels/callauction_level2Depth50_symbol/messages/message'
+  Spot_spot_public_callAuctionInfo:
+    action: receive
+    channel:
+      $ref: '#/channels/callauction_callauctionData_symbol'
+    messages:
+    - $ref: '#/channels/callauction_callauctionData_symbol/messages/message'
+  Spot_spot_public_orderbookIncrement:
+    action: receive
+    channel:
+      $ref: '#/channels/market_level2_symbol,symbol'
+    messages:
+    - $ref: '#/channels/market_level2_symbol,symbol/messages/message'
+  Spot_spot_public_klines:
+    action: receive
+    channel:
+      $ref: '#/channels/market_candles_symbol_type'
+    messages:
+    - $ref: '#/channels/market_candles_symbol_type/messages/message'
+  Spot_spot_public_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/market_match_symbol,symbol'
+    messages:
+    - $ref: '#/channels/market_match_symbol,symbol/messages/message'
+  Spot_spot_public_symbolSnapshot:
+    action: receive
+    channel:
+      $ref: '#/channels/market_snapshot_symbol'
+    messages:
+    - $ref: '#/channels/market_snapshot_symbol/messages/message'
+  Spot_spot_public_marketSnapshot:
+    action: receive
+    channel:
+      $ref: '#/channels/market_snapshot_market'
+    messages:
+    - $ref: '#/channels/market_snapshot_market/messages/message'
+components:
+  messages:
+    Futures_futures_private_orders:
+      name: Futures_futures_private_orders
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_orders'
+    Futures_futures_private_allOrders:
+      name: Futures_futures_private_allOrders
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_allOrders'
+    Futures_futures_private_balance:
+      name: Futures_futures_private_balance
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_balance'
+    Futures_futures_private_position:
+      name: Futures_futures_private_position
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_position'
+    Futures_futures_private_allPosition:
+      name: Futures_futures_private_allPosition
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_allPosition'
+    Futures_futures_private_marginMode:
+      name: Futures_futures_private_marginMode
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_marginMode'
+    Futures_futures_private_crossLeverage:
+      name: Futures_futures_private_crossLeverage
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_crossLeverage'
+    Futures_futures_private_stopOrders:
+      name: Futures_futures_private_stopOrders
+      payload:
+        $ref: '#/components/schemas/Futures_futures_private_stopOrders'
+    Futures_futures_public_tickerv2:
+      name: Futures_futures_public_tickerv2
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_tickerv2'
+    Futures_futures_public_tickerV1:
+      name: Futures_futures_public_tickerV1
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_tickerV1'
+    Futures_futures_public_orderbookLevel5:
+      name: Futures_futures_public_orderbookLevel5
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_orderbookLevel5'
+    Futures_futures_public_orderbookLevel50:
+      name: Futures_futures_public_orderbookLevel50
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_orderbookLevel50'
+    Futures_futures_public_orderbookIncrement:
+      name: Futures_futures_public_orderbookIncrement
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_orderbookIncrement'
+    Futures_futures_public_klines:
+      name: Futures_futures_public_klines
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_klines'
+    Futures_futures_public_matchExecution:
+      name: Futures_futures_public_matchExecution
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_matchExecution'
+    Futures_futures_public_instrument:
+      name: Futures_futures_public_instrument
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_instrument'
+    Futures_futures_public_fundingFeeSettlement:
+      name: Futures_futures_public_fundingFeeSettlement
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_fundingFeeSettlement'
+    Futures_futures_public_symbolSnapshot:
+      name: Futures_futures_public_symbolSnapshot
+      payload:
+        $ref: '#/components/schemas/Futures_futures_public_symbolSnapshot'
+    Margin_margin_private_isolatedMarginPosition:
+      name: Margin_margin_private_isolatedMarginPosition
+      payload:
+        $ref: '#/components/schemas/Margin_margin_private_isolatedMarginPosition'
+    Margin_margin_private_crossMarginPosition:
+      name: Margin_margin_private_crossMarginPosition
+      payload:
+        $ref: '#/components/schemas/Margin_margin_private_crossMarginPosition'
+    Margin_margin_public_markPrice:
+      name: Margin_margin_public_markPrice
+      payload:
+        $ref: '#/components/schemas/Margin_margin_public_markPrice'
+    Margin_margin_public_indexPrice:
+      name: Margin_margin_public_indexPrice
+      payload:
+        $ref: '#/components/schemas/Margin_margin_public_indexPrice'
+    Spot_spot_private_orderV2:
+      name: Spot_spot_private_orderV2
+      payload:
+        $ref: '#/components/schemas/Spot_spot_private_orderV2'
+    Spot_spot_private_orderV1:
+      name: Spot_spot_private_orderV1
+      payload:
+        $ref: '#/components/schemas/Spot_spot_private_orderV1'
+    Spot_spot_private_account:
+      name: Spot_spot_private_account
+      payload:
+        $ref: '#/components/schemas/Spot_spot_private_account'
+    Spot_spot_private_stopOrder:
+      name: Spot_spot_private_stopOrder
+      payload:
+        $ref: '#/components/schemas/Spot_spot_private_stopOrder'
+    Spot_spot_public_ticker:
+      name: Spot_spot_public_ticker
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_ticker'
+    Spot_spot_public_allTickers:
+      name: Spot_spot_public_allTickers
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_allTickers'
+    Spot_spot_public_orderbookLevel1:
+      name: Spot_spot_public_orderbookLevel1
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_orderbookLevel1'
+    Spot_spot_public_orderbookLevel5:
+      name: Spot_spot_public_orderbookLevel5
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_orderbookLevel5'
+    Spot_spot_public_orderbookLevel50:
+      name: Spot_spot_public_orderbookLevel50
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_orderbookLevel50'
+    Spot_spot_public_callAuctionOrderbookLevel50:
+      name: Spot_spot_public_callAuctionOrderbookLevel50
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_callAuctionOrderbookLevel50'
+    Spot_spot_public_callAuctionInfo:
+      name: Spot_spot_public_callAuctionInfo
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_callAuctionInfo'
+    Spot_spot_public_orderbookIncrement:
+      name: Spot_spot_public_orderbookIncrement
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_orderbookIncrement'
+    Spot_spot_public_klines:
+      name: Spot_spot_public_klines
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_klines'
+    Spot_spot_public_trade:
+      name: Spot_spot_public_trade
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_trade'
+    Spot_spot_public_symbolSnapshot:
+      name: Spot_spot_public_symbolSnapshot
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_symbolSnapshot'
+    Spot_spot_public_marketSnapshot:
+      name: Spot_spot_public_marketSnapshot
+      payload:
+        $ref: '#/components/schemas/Spot_spot_public_marketSnapshot'
+  schemas:
+    Futures_futures_private_orders:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+          enum:
+          - orderChange
+          - symbolOrderChange
+          x-api-enum:
+          - value: orderChange
+            name: orderChange
+            description: orderChange
+          - value: symbolOrderChange
+            name: symbolOrderChange
+            description: symbolOrderChange
+        userId:
+          type: string
+        channelType:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: 'Symbol of the contract. Please refer to [Get Symbol endpoint: symbol](https://www.kucoin.com/docs-new/api-221752070) '
+            orderType:
+              type: string
+              enum:
+              - limit
+              - market
+              description: User-specified order type
+              x-api-enum:
+              - value: limit
+                name: limit
+                description: limit
+              - value: market
+                name: market
+                description: market
+            side:
+              type: string
+              enum:
+              - buy
+              - sell
+              description: buy or sell
+              x-api-enum:
+              - value: buy
+                name: buy
+                description: buy
+              - value: sell
+                name: sell
+                description: sell
+            canceledSize:
+              type: string
+              description: Cumulative number of cancellations
+            orderId:
+              type: string
+              description: The unique order id generated by the trading system
+            marginMode:
+              type: string
+              enum:
+              - ISOLATED
+              - CROSS
+              description: Margin Mode
+              x-api-enum:
+              - value: ISOLATED
+                name: ISOLATED
+                description: Isolated Margin
+              - value: CROSS
+                name: CROSS
+                description: Cross Margin
+            type:
+              type: string
+              description: Order Type
+              enum:
+              - open
+              - match
+              - update
+              - filled
+              - canceled
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: The message sent when the order is match, 1. When the status is open and the type is match, it
+                  is a maker match.  2. When the status is match and the type is match, it is a taker match.
+              - value: update
+                name: update
+                description: 'The message sent due to the order being modified: STP triggering, partial cancellation of the
+                  order. Includes these three scenarios:  1. When the status is open and the type is update: partial amounts
+                  of the order have been canceled, or STP triggers  2. When the status is match and the type is update: STP
+                  triggers  3. When the status is done and the type is update: partial amounts of the order have been filled
+                  and the unfilled part got canceled, or STP is triggered.'
+              - value: filled
+                name: filled
+                description: The message sent when the status of the order changes to DONE after the transaction
+              - value: canceled
+                name: canceled
+                description: The message sent when the status of the order changes to DONE due to being canceled
+            orderTime:
+              type: integer
+              format: int64
+              description: Gateway received the message time (milliseconds)
+            size:
+              type: string
+              description: User-specified order size
+            filledSize:
+              type: string
+              description: Cumulative number filled
+            price:
+              type: string
+              description: Price
+            remainSize:
+              type: string
+              description: Remain size
+            status:
+              type: string
+              description: Order Status
+              enum:
+              - open
+              - match
+              - done
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: when taker order executes with orders in the order book, the taker order status is “match”
+              - value: done
+                name: done
+                description: the order is fully executed successfully
+            ts:
+              type: integer
+              format: int64
+              description: "Match engine received the message time\n (nanoseconds)"
+            liquidity:
+              type: string
+              enum:
+              - taker
+              - maker
+              description: 'Actual transaction order type, If the counterparty order is an [Hidden/Iceberg Order](https://www.kucoin.com/docs-new/doc-338146),
+                even if it is a maker order, this param will be displayed as taker. For actual trading fee, please refer to
+                the **feeType** '
+              x-api-enum:
+              - value: taker
+                name: taker
+                description: taker
+              - value: maker
+                name: maker
+                description: maker
+            feeType:
+              type: string
+              enum:
+              - takerFee
+              - makerFee
+              description: Actual Fee Type
+              x-api-enum:
+              - value: takerFee
+                name: takerFee
+                description: takerFee
+              - value: makerFee
+                name: makerFee
+                description: makerFee
+            matchPrice:
+              type: string
+              description: Match Price (when the type is "match")
+            matchSize:
+              type: string
+              description: Match Size (when the type is "match")
+            tradeId:
+              type: string
+              description: 'Trade ID: Generated by Matching engine.'
+            oldSize:
+              type: string
+              description: The size before order update
+            clientOid:
+              type: string
+              description: 'Client Order ID: The ClientOid field is a unique ID created by the user'
+            tradeType:
+              type: string
+              description: normal order or liquid order
+              enum:
+              - trade
+              - liquid
+              x-api-enum:
+              - value: trade
+                name: trade
+                description: Normal trade order
+              - value: liquid
+                name: liquid
+                description: Liquid order; all other types with the exception of type=update will be pushed
+          required:
+          - symbol
+          - side
+          - canceledSize
+          - orderId
+          - marginMode
+          - type
+          - orderTime
+          - size
+          - filledSize
+          - price
+          - remainSize
+          - status
+          - ts
+          - tradeType
+      required:
+      - topic
+      - type
+      - subject
+      - userId
+      - channelType
+      - data
+    Futures_futures_private_allOrders:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+          enum:
+          - orderChange
+          - symbolOrderChange
+          x-api-enum:
+          - value: orderChange
+            name: orderChange
+            description: orderChange
+          - value: symbolOrderChange
+            name: symbolOrderChange
+            description: symbolOrderChange
+        userId:
+          type: string
+        channelType:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: 'Symbol of the contract. Please refer to [Get Symbol endpoint: symbol](https://www.kucoin.com/docs-new/api-221752070) '
+            orderType:
+              type: string
+              enum:
+              - limit
+              - market
+              description: User-specified order type
+              x-api-enum:
+              - value: limit
+                name: limit
+                description: limit
+              - value: market
+                name: market
+                description: market
+            side:
+              type: string
+              enum:
+              - buy
+              - sell
+              description: buy or sell
+              x-api-enum:
+              - value: buy
+                name: buy
+                description: buy
+              - value: sell
+                name: sell
+                description: sell
+            canceledSize:
+              type: string
+              description: Cumulative number of cancellations
+            orderId:
+              type: string
+              description: The unique order id generated by the trading system
+            marginMode:
+              type: string
+              enum:
+              - ISOLATED
+              - CROSS
+              description: Margin Mode
+              x-api-enum:
+              - value: ISOLATED
+                name: ISOLATED
+                description: Isolated Margin
+              - value: CROSS
+                name: CROSS
+                description: Cross Margin
+            type:
+              type: string
+              description: Order Type
+              enum:
+              - open
+              - match
+              - update
+              - filled
+              - canceled
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: The message sent when the order is match, 1. When the status is open and the type is match, it
+                  is a maker match.  2. When the status is match and the type is match, it is a taker match.
+              - value: update
+                name: update
+                description: 'The message sent due to the order being modified: STP triggering, partial cancellation of the
+                  order. Includes these three scenarios:  1. When the status is open and the type is update: partial amounts
+                  of the order have been canceled, or STP triggers  2. When the status is match and the type is update: STP
+                  triggers  3. When the status is done and the type is update: partial amounts of the order have been filled
+                  and the unfilled part got canceled, or STP is triggered.'
+              - value: filled
+                name: filled
+                description: The message sent when the status of the order changes to DONE after the transaction
+              - value: canceled
+                name: canceled
+                description: The message sent when the status of the order changes to DONE due to being canceled
+            orderTime:
+              type: integer
+              format: int64
+              description: Gateway received the message time (milliseconds)
+            size:
+              type: string
+              description: User-specified order size
+            filledSize:
+              type: string
+              description: Cumulative number filled
+            price:
+              type: string
+              description: Price
+            remainSize:
+              type: string
+              description: Remain size
+            status:
+              type: string
+              description: Order Status
+              enum:
+              - open
+              - match
+              - done
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: when taker order executes with orders in the order book, the taker order status is “match”
+              - value: done
+                name: done
+                description: the order is fully executed successfully
+            ts:
+              type: integer
+              format: int64
+              description: "Match engine received the message time\n (nanoseconds)"
+            liquidity:
+              type: string
+              enum:
+              - taker
+              - maker
+              description: 'Actual transaction order type, If the counterparty order is an [Hidden/Iceberg Order](https://www.kucoin.com/docs-new/doc-338146),
+                even if it is a maker order, this param will be displayed as taker. For actual trading fee, please refer to
+                the **feeType** '
+              x-api-enum:
+              - value: taker
+                name: taker
+                description: taker
+              - value: maker
+                name: maker
+                description: maker
+            feeType:
+              type: string
+              enum:
+              - takerFee
+              - makerFee
+              description: Actual Fee Type
+              x-api-enum:
+              - value: takerFee
+                name: takerFee
+                description: takerFee
+              - value: makerFee
+                name: makerFee
+                description: makerFee
+            matchPrice:
+              type: string
+              description: Match Price (when the type is "match")
+            matchSize:
+              type: string
+              description: Match Size (when the type is "match")
+            tradeId:
+              type: string
+              description: 'Trade ID: Generated by Matching engine.'
+            oldSize:
+              type: string
+              description: The size before order update
+            clientOid:
+              type: string
+              description: 'Client Order ID: The ClientOid field is a unique ID created by the user'
+            tradeType:
+              type: string
+              description: normal order or liquid order
+              enum:
+              - trade
+              - liquid
+              x-api-enum:
+              - value: trade
+                name: trade
+                description: Normal trade order
+              - value: liquid
+                name: liquid
+                description: Liquid order; all other types with the exception of type=update will be pushed
+          required:
+          - symbol
+          - side
+          - canceledSize
+          - orderId
+          - marginMode
+          - type
+          - orderTime
+          - size
+          - filledSize
+          - price
+          - remainSize
+          - status
+          - ts
+          - tradeType
+      required:
+      - topic
+      - type
+      - subject
+      - userId
+      - channelType
+      - data
+    Futures_futures_private_balance:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        id:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+        data:
+          type: object
+          properties:
+            crossPosMargin:
+              type: string
+              description: Margin of the cross margin position
+            isolatedOrderMargin:
+              type: string
+              description: Margin of the isolated margin order
+            holdBalance:
+              type: string
+              description: Frozen Balance
+            equity:
+              type: string
+              description: Equity
+            version:
+              type: string
+              description: Version. When holding a cross margin position, the available balance may change with fluctuations
+                in the mark price, leading to discrepancies in the available balance for the same version number.
+            availableBalance:
+              type: string
+              description: Available Balance
+            isolatedPosMargin:
+              type: string
+              description: Margin of the isolated margin position, including isolated margin funding fees
+            walletBalance:
+              type: string
+              description: Wallet Balance
+            isolatedFundingFeeMargin:
+              type: string
+              description: Isolated margin funding fee
+            crossUnPnl:
+              type: string
+              description: Unrealized PNL in cross margin mode
+            totalCrossMargin:
+              type: string
+              description: Total margin under cross margin mode
+            currency:
+              type: string
+              description: Currency Symbol
+            isolatedUnPnl:
+              type: string
+              description: ' Unrealized PNL in isolated margin mode'
+            crossOrderMargin:
+              type: string
+              description: Margin of the cross margin order
+            timestamp:
+              type: string
+              description: Last modified time
+          required:
+          - crossPosMargin
+          - isolatedOrderMargin
+          - holdBalance
+          - equity
+          - version
+          - availableBalance
+          - isolatedPosMargin
+          - walletBalance
+          - isolatedFundingFeeMargin
+          - crossUnPnl
+          - totalCrossMargin
+          - currency
+          - isolatedUnPnl
+          - crossOrderMargin
+          - timestamp
+      required:
+      - topic
+      - type
+      - subject
+      - id
+      - userId
+      - channelType
+      - data
+    Futures_futures_private_position:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: Deprecated, will delete later
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: 'Symbol of the contract. Please refer to [Get Symbol endpoint: symbol](https://www.kucoin.com/docs-new/api-221752070) '
+              example:
+              - XBTUSDTM
+              - XBTUSDM
+              - ETHUSDTM
+            crossMode:
+              type: boolean
+              description: Whether it is cross margin.
+            delevPercentage:
+              type: number
+              description: 'ADL ranking percentile
+
+                '
+            openingTimestamp:
+              type: integer
+              description: 'Open time
+
+                '
+              format: int64
+            currentTimestamp:
+              type: integer
+              description: 'Current timestamp
+
+                '
+              format: int64
+            currentQty:
+              type: integer
+              description: 'Current position quantity
+
+                '
+            currentCost:
+              type: number
+              description: 'Current position value
+
+                '
+            currentComm:
+              type: number
+              description: 'Current commission
+
+                '
+            unrealisedCost:
+              type: number
+              description: 'Unrealized value
+
+                '
+            realisedGrossCost:
+              type: number
+              description: 'Accumulated realized gross profit value
+
+                '
+            realisedCost:
+              type: number
+              description: 'Current realized position value
+
+                '
+            isOpen:
+              type: boolean
+              description: 'Opened position or not
+
+                '
+            markPrice:
+              type: number
+              description: 'Mark price
+
+                '
+            markValue:
+              type: number
+              description: 'Mark Value
+
+                '
+            posCost:
+              type: number
+              description: 'Position value
+
+                '
+            posInit:
+              type: number
+              description: 'Inital margin Cross = opening value/cross leverage; isolated = accumulation of initial margin
+                for each transaction
+
+                '
+            posMargin:
+              type: number
+              description: 'Bankruptcy cost Cross = mark value * imr; Isolated = position margin (accumulation of initial
+                margin, additional margin, generated funding fees, etc.)
+
+                '
+            realisedGrossPnl:
+              type: number
+              description: 'Accumulated realized gross profit value
+
+                '
+            realisedPnl:
+              type: number
+              description: 'Realized profit and loss
+
+                '
+            unrealisedPnl:
+              type: number
+              description: 'Unrealized profit and loss
+
+                '
+            unrealisedPnlPcnt:
+              type: number
+              description: 'Profit-loss ratio of the position
+
+                '
+            unrealisedRoePcnt:
+              type: number
+              description: 'Rate of return on investment
+
+                '
+            avgEntryPrice:
+              type: number
+              description: 'Average entry price
+
+                '
+            liquidationPrice:
+              type: number
+              description: 'Liquidation price: For Cross Margin, you can refer to the liquidationPrice, and the liquidation
+                is based on the risk rate.
+
+                '
+            bankruptPrice:
+              type: number
+              description: 'Bankruptcy price: For Cross Margin, you can refer to the bankruptPrice, and the liquidation is
+                based on the risk rate.
+
+                '
+            settleCurrency:
+              type: string
+              description: 'Currency used to clear and settle the trades
+
+                '
+            marginMode:
+              type: string
+              description: 'Margin Mode: CROSS, ISOLATED
+
+                '
+              enum:
+              - CROSS
+              - ISOLATED
+              x-api-enum:
+              - value: CROSS
+                name: CROSS
+                description: cross margin
+              - value: ISOLATED
+                name: ISOLATED
+                description: isolated margin
+            positionSide:
+              type: string
+              description: 'Position Side
+
+                '
+              enum:
+              - BOTH
+              x-api-enum:
+              - value: BOTH
+                name: BOTH
+                description: One-way position
+            leverage:
+              type: number
+              description: Leverage
+            autoDeposit:
+              type: boolean
+              description: 'Auto deposit margin or not **Only applicable to Isolated Margin**
+
+                '
+            maintMarginReq:
+              type: number
+              description: 'Maintenance margin requirement
+
+                '
+            riskLimit:
+              type: integer
+              description: 'Risk limit **Only applicable to Isolated Margin**
+
+                '
+            realLeverage:
+              type: number
+              description: 'Leverage of the order **Only applicable to Isolated Margin**
+
+                '
+            posCross:
+              type: number
+              description: 'Added margin **Only applicable to Isolated Margin**
+
+                '
+            posComm:
+              type: number
+              description: 'Bankruptcy cost **Only applicable to Isolated Margin**
+
+                '
+            posLoss:
+              type: number
+              description: 'Funding fees paid out **Only applicable to Isolated Margin**
+
+                '
+            posFunding:
+              type: number
+              description: 'The current remaining unsettled funding fee for the position **Only applicable to Isolated Margin**
+
+                '
+            posMaint:
+              type: number
+              description: Maintenance margin
+            maintMargin:
+              type: number
+              description: 'Position margin **Only applicable to Isolated Margin**
+
+                '
+            fundingTime:
+              type: integer
+              format: int64
+              description: Funding time
+            qty:
+              type: integer
+              description: Position size
+            fundingRate:
+              type: number
+              description: Funding rate
+            fundingFee:
+              type: number
+              description: Funding fees
+            ts:
+              type: integer
+              format: int64
+              description: Funding Fee Settlement Time (nanoseconds)
+            success:
+              type: boolean
+              description: Adjustment isolated margin risk limit level successful or not
+            msg:
+              type: string
+              description: Adjustment isolated margin risk limit level failure reason
+          required:
+          - symbol
+          - crossMode
+          - delevPercentage
+          - openingTimestamp
+          - currentTimestamp
+          - currentQty
+          - currentCost
+          - currentComm
+          - unrealisedCost
+          - realisedGrossCost
+          - realisedCost
+          - isOpen
+          - markPrice
+          - markValue
+          - posCost
+          - posInit
+          - posMargin
+          - realisedGrossPnl
+          - realisedPnl
+          - unrealisedPnl
+          - unrealisedPnlPcnt
+          - unrealisedRoePcnt
+          - avgEntryPrice
+          - liquidationPrice
+          - bankruptPrice
+          - settleCurrency
+          - marginMode
+          - positionSide
+          - leverage
+        type:
+          type: string
+        channelType:
+          type: string
+      required:
+      - userId
+      - topic
+      - subject
+      - data
+      - type
+      - channelType
+    Futures_futures_private_allPosition:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: Deprecated, will delete later
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: 'Symbol of the contract. Please refer to [Get Symbol endpoint: symbol](https://www.kucoin.com/docs-new/api-221752070) '
+              example:
+              - XBTUSDTM
+              - XBTUSDM
+              - ETHUSDTM
+            crossMode:
+              type: boolean
+              description: Whether it is cross margin.
+            delevPercentage:
+              type: number
+              description: 'ADL ranking percentile
+
+                '
+            openingTimestamp:
+              type: integer
+              description: 'Open time
+
+                '
+              format: int64
+            currentTimestamp:
+              type: integer
+              description: 'Current timestamp
+
+                '
+              format: int64
+            currentQty:
+              type: integer
+              description: 'Current position quantity
+
+                '
+            currentCost:
+              type: number
+              description: 'Current position value
+
+                '
+            currentComm:
+              type: number
+              description: 'Current commission
+
+                '
+            unrealisedCost:
+              type: number
+              description: 'Unrealized value
+
+                '
+            realisedGrossCost:
+              type: number
+              description: 'Accumulated realized gross profit value
+
+                '
+            realisedCost:
+              type: number
+              description: 'Current realized position value
+
+                '
+            isOpen:
+              type: boolean
+              description: 'Opened position or not
+
+                '
+            markPrice:
+              type: number
+              description: 'Mark price
+
+                '
+            markValue:
+              type: number
+              description: 'Mark Value
+
+                '
+            posCost:
+              type: number
+              description: 'Position value
+
+                '
+            posInit:
+              type: number
+              description: 'Inital margin Cross = opening value/cross leverage; isolated = accumulation of initial margin
+                for each transaction
+
+                '
+            posMargin:
+              type: number
+              description: 'Bankruptcy cost Cross = mark value * imr; Isolated = position margin (accumulation of initial
+                margin, additional margin, generated funding fees, etc.)
+
+                '
+            realisedGrossPnl:
+              type: number
+              description: 'Accumulated realized gross profit value
+
+                '
+            realisedPnl:
+              type: number
+              description: 'Realized profit and loss
+
+                '
+            unrealisedPnl:
+              type: number
+              description: 'Unrealized profit and loss
+
+                '
+            unrealisedPnlPcnt:
+              type: number
+              description: 'Profit-loss ratio of the position
+
+                '
+            unrealisedRoePcnt:
+              type: number
+              description: 'Rate of return on investment
+
+                '
+            avgEntryPrice:
+              type: number
+              description: 'Average entry price
+
+                '
+            liquidationPrice:
+              type: number
+              description: 'Liquidation price: For Cross Margin, you can refer to the liquidationPrice, and the liquidation
+                is based on the risk rate.
+
+                '
+            bankruptPrice:
+              type: number
+              description: 'Bankruptcy price: For Cross Margin, you can refer to the bankruptPrice, and the liquidation is
+                based on the risk rate.
+
+                '
+            settleCurrency:
+              type: string
+              description: 'Currency used to clear and settle the trades
+
+                '
+            marginMode:
+              type: string
+              description: 'Margin Mode: CROSS, ISOLATED
+
+                '
+              enum:
+              - CROSS
+              - ISOLATED
+              x-api-enum:
+              - value: CROSS
+                name: CROSS
+                description: cross margin
+              - value: ISOLATED
+                name: ISOLATED
+                description: isolated margin
+            positionSide:
+              type: string
+              description: 'Position Side
+
+                '
+              enum:
+              - BOTH
+              x-api-enum:
+              - value: BOTH
+                name: BOTH
+                description: One-way position
+            leverage:
+              type: number
+              description: Leverage
+            autoDeposit:
+              type: boolean
+              description: 'Auto deposit margin or not **Only applicable to Isolated Margin**
+
+                '
+            maintMarginReq:
+              type: number
+              description: 'Maintenance margin requirement
+
+                '
+            riskLimit:
+              type: integer
+              description: 'Risk limit **Only applicable to Isolated Margin**
+
+                '
+            realLeverage:
+              type: number
+              description: 'Leverage of the order **Only applicable to Isolated Margin**
+
+                '
+            posCross:
+              type: number
+              description: 'Added margin **Only applicable to Isolated Margin**
+
+                '
+            posComm:
+              type: number
+              description: 'Bankruptcy cost **Only applicable to Isolated Margin**
+
+                '
+            posLoss:
+              type: number
+              description: 'Funding fees paid out **Only applicable to Isolated Margin**
+
+                '
+            posFunding:
+              type: number
+              description: 'The current remaining unsettled funding fee for the position **Only applicable to Isolated Margin**
+
+                '
+            posMaint:
+              type: number
+              description: 'Maintenance margin
+
+                '
+            maintMargin:
+              type: number
+              description: 'Position margin **Only applicable to Isolated Margin**
+
+                '
+            fundingTime:
+              type: integer
+              format: int64
+              description: Funding time
+            qty:
+              type: integer
+              description: Position size
+            fundingRate:
+              type: number
+              description: Funding rate
+            fundingFee:
+              type: number
+              description: Funding fees
+            ts:
+              type: integer
+              format: int64
+              description: Funding Fee Settlement Time (nanoseconds)
+            success:
+              type: boolean
+              description: Adjustment isolated margin risk limit level successful or not
+            msg:
+              type: string
+              description: Adjustment isolated margin risk limit level failure reason
+          required:
+          - symbol
+          - crossMode
+          - delevPercentage
+          - openingTimestamp
+          - currentTimestamp
+          - currentQty
+          - currentCost
+          - currentComm
+          - unrealisedCost
+          - realisedGrossCost
+          - realisedCost
+          - isOpen
+          - markPrice
+          - markValue
+          - posCost
+          - posInit
+          - posMargin
+          - realisedGrossPnl
+          - realisedPnl
+          - unrealisedPnl
+          - unrealisedPnlPcnt
+          - unrealisedRoePcnt
+          - avgEntryPrice
+          - liquidationPrice
+          - bankruptPrice
+          - settleCurrency
+          - marginMode
+          - positionSide
+          - leverage
+        type:
+          type: string
+        channelType:
+          type: string
+      required:
+      - userId
+      - topic
+      - subject
+      - data
+      - type
+      - channelType
+    Futures_futures_private_marginMode:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        data:
+          type: object
+          properties: {}
+          description: "The SYMBOL is the key with value \n\"CROSS\" or \"ISOLATED\""
+          additionalProperties:
+            type: string
+        subject:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+      required:
+      - topic
+      - type
+      - data
+      - subject
+      - userId
+      - channelType
+    Futures_futures_private_crossLeverage:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+        data:
+          type: object
+          properties: {}
+          additionalProperties:
+            type: object
+            properties:
+              leverage:
+                type: string
+            required:
+            - leverage
+      required:
+      - topic
+      - type
+      - subject
+      - userId
+      - channelType
+      - data
+    Futures_futures_private_stopOrders:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        data:
+          type: object
+          properties:
+            createdAt:
+              type: integer
+              format: int64
+            marginMode:
+              type: string
+              enum:
+              - ISOLATED
+              - CROSS
+              description: Margin Mode
+              x-api-enum:
+              - value: ISOLATED
+                name: ISOLATED
+                description: Isolated Margin
+              - value: CROSS
+                name: CROSS
+                description: Cross Margin
+            orderId:
+              type: string
+              description: The unique order id generated by the trading system
+            orderPrice:
+              type: string
+              description: Order Price
+            orderType:
+              type: string
+              description: User-specified order type
+              enum:
+              - stop
+              x-api-enum:
+              - value: stop
+                name: stop
+                description: Stop order
+            side:
+              type: string
+              enum:
+              - buy
+              - sell
+              description: buy or sell
+              x-api-enum:
+              - value: buy
+                name: buy
+                description: buy
+              - value: sell
+                name: sell
+                description: sell
+            size:
+              type: integer
+              description: User-specified order size
+            stop:
+              type: string
+              description: Either 'down' or 'up'
+              enum:
+              - down
+              - up
+              x-api-enum:
+              - value: down
+                name: down
+                description: Triggers when the price reaches or goes below the stopPrice
+              - value: up
+                name: up
+                description: Triggers when the price reaches or goes above the stopPrice.
+            stopPrice:
+              type: string
+              description: Stop Price
+            stopPriceType:
+              type: string
+            symbol:
+              type: string
+              description: 'Symbol of the contract. Please refer to [Get Symbol endpoint: symbol](https://www.kucoin.com/docs-new/api-221752070) '
+            ts:
+              type: integer
+              format: int64
+            type:
+              type: string
+              description: Order Type
+              enum:
+              - open
+              - triggered
+              - cancel
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: triggered
+                name: triggered
+                description: when the stop order has been triggered
+              - value: cancel
+                name: cancel
+                description: when the order has been canceled
+          required:
+          - createdAt
+          - marginMode
+          - orderId
+          - orderPrice
+          - orderType
+          - side
+          - size
+          - stop
+          - stopPrice
+          - stopPriceType
+          - symbol
+          - ts
+          - type
+        subject:
+          type: string
+        id:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+      required:
+      - topic
+      - type
+      - data
+      - subject
+      - id
+      - userId
+      - channelType
+    Futures_futures_public_tickerv2:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        sn:
+          type: integer
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+            sequence:
+              type: integer
+              format: int64
+            bestBidSize:
+              type: integer
+            bestBidPrice:
+              type: string
+            bestAskPrice:
+              type: string
+            bestAskSize:
+              type: integer
+            ts:
+              type: integer
+              format: int64
+          required:
+          - symbol
+          - sequence
+          - bestBidSize
+          - bestBidPrice
+          - bestAskPrice
+          - bestAskSize
+          - ts
+      required:
+      - topic
+      - type
+      - subject
+      - sn
+      - data
+    Futures_futures_public_tickerV1:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        sn:
+          type: integer
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+            sequence:
+              type: integer
+              format: int64
+            side:
+              type: string
+            size:
+              type: integer
+            price:
+              type: string
+            bestBidSize:
+              type: integer
+            bestBidPrice:
+              type: string
+            bestAskPrice:
+              type: string
+            tradeId:
+              type: string
+            bestAskSize:
+              type: integer
+            ts:
+              type: integer
+              format: int64
+          required:
+          - symbol
+          - sequence
+          - side
+          - size
+          - price
+          - bestBidSize
+          - bestBidPrice
+          - bestAskPrice
+          - tradeId
+          - bestAskSize
+          - ts
+      required:
+      - topic
+      - type
+      - subject
+      - sn
+      - data
+    Futures_futures_public_orderbookLevel5:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        sn:
+          type: integer
+        data:
+          type: object
+          properties:
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: AnyType
+                minItems: 2
+                maxItems: 2
+            sequence:
+              type: integer
+              format: int64
+            timestamp:
+              type: integer
+              format: int64
+            ts:
+              type: integer
+              format: int64
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: AnyType
+                minItems: 2
+                maxItems: 2
+          required:
+          - bids
+          - sequence
+          - timestamp
+          - ts
+          - asks
+      required:
+      - topic
+      - type
+      - subject
+      - sn
+      - data
+    Futures_futures_public_orderbookLevel50:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        sn:
+          type: integer
+        data:
+          type: object
+          properties:
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: AnyType
+                minItems: 2
+                maxItems: 2
+            sequence:
+              type: integer
+              format: int64
+            timestamp:
+              type: integer
+              format: int64
+            ts:
+              type: integer
+              format: int64
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: AnyType
+                minItems: 2
+                maxItems: 2
+          required:
+          - bids
+          - sequence
+          - timestamp
+          - ts
+          - asks
+      required:
+      - topic
+      - type
+      - subject
+      - sn
+      - data
+    Futures_futures_public_orderbookIncrement:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        sn:
+          type: integer
+          format: int64
+        data:
+          type: object
+          properties:
+            sequence:
+              type: integer
+              format: int64
+            change:
+              type: string
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - sequence
+          - change
+          - timestamp
+      required:
+      - topic
+      - type
+      - subject
+      - sn
+      - data
+    Futures_futures_public_klines:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: 'Symbol of the contract, Please refer to [Get Symbol endpoint: symbol](https://www.kucoin.com/docs-new/api-3470220) '
+            candles:
+              type: array
+              items:
+                type: string
+              description: Start time, open price, close price, high price, low price, Transaction volume(This value is incorrect,
+                please do not use it, we will fix it in subsequent versions), Transaction amount
+            time:
+              type: integer
+              description: timestamp(ms)
+              format: int64
+          required:
+          - symbol
+          - candles
+          - time
+        subject:
+          type: string
+      required:
+      - topic
+      - type
+      - data
+      - subject
+    Futures_futures_public_matchExecution:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        sn:
+          type: integer
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+            sequence:
+              type: integer
+              format: int64
+            side:
+              type: string
+            size:
+              type: integer
+            price:
+              type: string
+            takerOrderId:
+              type: string
+            makerOrderId:
+              type: string
+            tradeId:
+              type: string
+            ts:
+              type: integer
+              format: int64
+          required:
+          - symbol
+          - sequence
+          - side
+          - size
+          - price
+          - takerOrderId
+          - makerOrderId
+          - tradeId
+          - ts
+      required:
+      - topic
+      - type
+      - subject
+      - sn
+      - data
+    Futures_futures_public_instrument:
+      type: object
+      properties:
+        topic:
+          type: string
+        subject:
+          type: string
+          enum:
+          - mark.index.price
+          - funding.rate
+          x-api-enum:
+          - value: mark.index.price
+            name: ''
+            description: ''
+          - value: funding.rate
+            name: ''
+            description: ''
+        data:
+          type: object
+          properties:
+            granularity:
+              type: integer
+              description: 'Granularity (predicted funding rate: 1-min granularity: 60000; Funding rate: 8-hours granularity:
+                28800000.)'
+            fundingRate:
+              type: number
+            timestamp:
+              type: integer
+              format: int64
+            markPrice:
+              type: number
+            indexPrice:
+              type: number
+          required:
+          - granularity
+          - timestamp
+        type:
+          type: string
+      required:
+      - topic
+      - subject
+      - data
+      - type
+    Futures_futures_public_fundingFeeSettlement:
+      type: object
+      properties:
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              description: Symbol
+              type: string
+            fundingTime:
+              type: integer
+              description: Funding time
+              format: int64
+            fundingRate:
+              description: Funding rate
+              type: number
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - symbol
+          - fundingTime
+          - fundingRate
+          - timestamp
+      required:
+      - type
+      - topic
+      - subject
+      - data
+    Futures_futures_public_symbolSnapshot:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        id:
+          type: string
+        data:
+          type: object
+          properties:
+            highPrice:
+              type: number
+            lastPrice:
+              type: number
+            lowPrice:
+              type: number
+            price24HoursBefore:
+              type: number
+            priceChg:
+              type: number
+            priceChgPct:
+              type: number
+            symbol:
+              type: string
+            ts:
+              type: integer
+              format: int64
+            turnover:
+              type: number
+            volume:
+              type: number
+          required:
+          - highPrice
+          - lastPrice
+          - lowPrice
+          - price24HoursBefore
+          - priceChg
+          - priceChgPct
+          - symbol
+          - ts
+          - turnover
+          - volume
+      required:
+      - topic
+      - type
+      - subject
+      - id
+      - data
+    Margin_margin_private_isolatedMarginPosition:
+      type: object
+      properties:
+        subject:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+          enum:
+          - private
+          - public
+          description: Channel type
+          x-api-enum:
+          - value: private
+            name: private
+            description: private channel
+          - value: public
+            name: public
+            description: public channel
+        topic:
+          type: string
+        type:
+          type: string
+        data:
+          type: object
+          properties:
+            tag:
+              type: string
+              description: Isolated margin symbol
+              example:
+              - BTC-USDT
+              - ETH-USDT
+            status:
+              type: string
+              description: Position status
+              enum:
+              - DEBT
+              - CLEAR
+              - IN_BORROW
+              - IN_REPAY
+              - IN_LIQUIDATION
+              - IN_AUTO_RENEW
+              x-api-enum:
+              - value: DEBT
+                name: DEBT
+                description: Debt
+              - value: CLEAR
+                name: CLEAR
+                description: debt-free
+              - value: IN_BORROW
+                name: IN_BORROW
+                description: Borrowing
+              - value: IN_REPAY
+                name: IN_REPAY
+                description: Repayment in progress
+              - value: IN_LIQUIDATION
+                name: IN_LIQUIDATION
+                description: Position closing
+              - value: IN_AUTO_RENEW
+                name: IN_AUTO_RENEW
+                description: Automatically renewing
+            statusBizType:
+              type: string
+              enum:
+              - FORCE_LIQUIDATION
+              - USER_BORROW
+              - TRADE_AUTO_BORROW
+              - USER_REPAY
+              - AUTO_REPAY
+              - DEFAULT_DEBT
+              - DEFAULT_CLEAR
+              - ONE_CLICK_LIQUIDATION
+              - B2C_INTEREST_SETTLE_LIQUIDATION
+              - AIR_DROP_LIQUIDATION
+              description: Status type
+              x-api-enum:
+              - value: FORCE_LIQUIDATION
+                name: FORCE_LIQUIDATION
+                description: Liquidation
+              - value: USER_BORROW
+                name: USER_BORROW
+                description: User borrow
+              - value: TRADE_AUTO_BORROW
+                name: TRADE_AUTO_BORROW
+                description: Trade auto borrow
+              - value: USER_REPAY
+                name: USER_REPAY
+                description: User reply
+              - value: AUTO_REPAY
+                name: AUTO_REPAY
+                description: Auto reply
+              - value: DEFAULT_DEBT
+                name: DEFAULT_DEBT
+                description: In debt
+              - value: DEFAULT_CLEAR
+                name: DEFAULT_CLEAR
+                description: No debt
+              - value: ONE_CLICK_LIQUIDATION
+                name: ONE_CLICK_LIQUIDATION
+                description: One click liquidation
+              - value: B2C_INTEREST_SETTLE_LIQUIDATION
+                name: B2C_INTEREST_SETTLE_LIQUIDATION
+                description: B2C interest settle liquidation
+              - value: AIR_DROP_LIQUIDATION
+                name: AIR_DROP_LIQUIDATION
+                description: Air drop liquidation
+            accumulatedPrincipal:
+              type: string
+              description: Accumulated principal
+            changeAssets:
+              type: object
+              properties: {}
+              additionalProperties:
+                type: object
+                properties:
+                  total:
+                    type: string
+                  hold:
+                    type: string
+                  liabilityPrincipal:
+                    type: string
+                  liabilityInterest:
+                    type: string
+                required:
+                - total
+                - hold
+                - liabilityPrincipal
+                - liabilityInterest
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - tag
+          - status
+          - statusBizType
+          - accumulatedPrincipal
+          - changeAssets
+          - timestamp
+      required:
+      - subject
+      - userId
+      - channelType
+      - topic
+      - type
+      - data
+    Margin_margin_private_crossMarginPosition:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        data:
+          type: object
+          properties:
+            debtRatio:
+              type: number
+              description: Debt ratio
+            totalAsset:
+              type: number
+              description: Total assets in BTC (interest included)
+            marginCoefficientTotalAsset:
+              type: string
+            totalDebt:
+              type: string
+              description: Total debt in BTC (interest included)
+            assetList:
+              type: object
+              properties: {}
+              description: Asset list (interest included)
+              additionalProperties:
+                type: object
+                properties:
+                  total:
+                    type: string
+                  available:
+                    type: string
+                  hold:
+                    type: string
+                required:
+                - total
+                - available
+                - hold
+            debtList:
+              type: object
+              properties: {}
+              description: Debt list (interest included)
+              additionalProperties:
+                type: string
+            timestamp:
+              type: integer
+              format: int64
+            type:
+              type: string
+              enum:
+              - FROZEN_FL
+              - UNFROZEN_FL
+              - FROZEN_RENEW
+              - UNFROZEN_RENEW
+              - LIABILITY
+              - UNLIABILITY
+              description: Event type, **Only applicable to "debt.ratio" subject**
+              x-api-enum:
+              - value: FROZEN_FL
+                name: FROZEN_FL
+                description: When the debt ratio exceeds the liquidation threshold and the position is frozen, the system
+                  will push this event.
+              - value: UNFROZEN_FL
+                name: UNFROZEN_FL
+                description: When the liquidation is finished and the position returns to “EFFECTIVE” status, the system will
+                  push this event.
+              - value: FROZEN_RENEW
+                name: FROZEN_RENEW
+                description: When the auto-borrow renewing is complete and the position returns to “EFFECTIVE” status, the
+                  system will push this event.
+              - value: UNFROZEN_RENEW
+                name: UNFROZEN_RENEW
+                description: When the account reaches a negative balance, the system will push this event.
+              - value: LIABILITY
+                name: LIABILITY
+                description: When the account reaches a negative balance, the system will push this event.
+              - value: UNLIABILITY
+                name: UNLIABILITY
+                description: When all the liabilities are repaid and the position returns to “EFFECTIVE” status, the system
+                  will push this event.
+          required:
+          - debtRatio
+          - totalAsset
+          - marginCoefficientTotalAsset
+          - totalDebt
+          - assetList
+          - debtList
+          - timestamp
+          - type
+        subject:
+          type: string
+          enum:
+          - debt.ratio
+          - position.status
+          x-api-enum:
+          - value: debt.ratio
+            name: ''
+            description: ''
+          - value: position.status
+            name: ''
+            description: ''
+        userId:
+          type: string
+        channelType:
+          type: string
+          enum:
+          - private
+          - public
+          description: Channel type
+          x-api-enum:
+          - value: private
+            name: private
+            description: private channel
+          - value: public
+            name: public
+            description: public channel
+      required:
+      - topic
+      - type
+      - data
+      - subject
+      - userId
+      - channelType
+    Margin_margin_public_markPrice:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+            granularity:
+              type: integer
+            timestamp:
+              type: integer
+              format: int64
+            value:
+              type: number
+          required:
+          - symbol
+          - granularity
+          - timestamp
+          - value
+      required:
+      - id
+      - type
+      - topic
+      - subject
+      - data
+    Margin_margin_public_indexPrice:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+            granularity:
+              type: integer
+            timestamp:
+              type: integer
+              format: int64
+            value:
+              type: number
+          required:
+          - symbol
+          - granularity
+          - timestamp
+          - value
+      required:
+      - id
+      - type
+      - topic
+      - subject
+      - data
+    Spot_spot_private_orderV2:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+          enum:
+          - private
+          - public
+          description: Channel type
+          x-api-enum:
+          - value: private
+            name: private
+            description: private channel
+          - value: public
+            name: public
+            description: public channel
+        data:
+          type: object
+          properties:
+            canceledSize:
+              type: string
+              description: Cumulative number of cancellations
+            clientOid:
+              type: string
+              description: 'Client Order ID: The ClientOid field is a unique ID created by the user'
+            filledSize:
+              type: string
+              description: Cumulative number filled
+            orderId:
+              type: string
+              description: The unique order id generated by the trading system
+            orderTime:
+              type: integer
+              description: Gateway received the message time (milliseconds)
+              format: int64
+            orderType:
+              type: string
+              enum:
+              - limit
+              - market
+              description: User-specified order type
+              x-api-enum:
+              - value: limit
+                name: limit
+                description: limit
+              - value: market
+                name: market
+                description: market
+            originSize:
+              type: string
+              description: User-specified order size
+            price:
+              type: string
+              description: Price
+            remainFunds:
+              type: string
+              description: Remain funds
+            remainSize:
+              type: string
+              description: Remain size
+            side:
+              type: string
+              enum:
+              - buy
+              - sell
+              description: buy or sell
+              x-api-enum:
+              - value: buy
+                name: buy
+                description: buy
+              - value: sell
+                name: sell
+                description: sell
+            size:
+              type: string
+              description: User-specified order size
+            status:
+              type: string
+              enum:
+              - new
+              - open
+              - match
+              - done
+              description: Order Status
+              x-api-enum:
+              - value: new
+                name: new
+                description: the order enters the matching system
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: when taker order executes with orders in the order book, the taker order status is “match”
+              - value: done
+                name: done
+                description: the order is fully executed successfully
+            symbol:
+              type: string
+              description: Symbol
+              example:
+              - BTC-USDT
+              - ETH-USDT
+              - KCS-USDT
+            ts:
+              type: integer
+              description: "Match engine received the message time\n (nanoseconds)"
+              format: int64
+            type:
+              type: string
+              enum:
+              - open
+              - match
+              - update
+              - filled
+              - canceled
+              - received
+              description: Order Type
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: The message sent when the order is match, 1. When the status is open and the type is match, it
+                  is a maker match.  2. When the status is match and the type is match, it is a taker match.
+              - value: update
+                name: update
+                description: 'The message sent due to the order being modified: STP triggering, partial cancellation of the
+                  order. Includes these three scenarios:  1. When the status is open and the type is update: partial amounts
+                  of the order have been canceled, or STP triggers  2. When the status is match and the type is update: STP
+                  triggers  3. When the status is done and the type is update: partial amounts of the order have been filled
+                  and the unfilled part got canceled, or STP is triggered.'
+              - value: filled
+                name: filled
+                description: The message sent when the status of the order changes to DONE after the transaction
+              - value: canceled
+                name: canceled
+                description: The message sent when the status of the order changes to DONE due to being canceled
+              - value: received
+                name: received
+                description: The message sent when the order enters the matching system. When the order has just entered the
+                  matching system and has not yet done matching logic with the counterparty, a private message with the message
+                  type "received" and the order status "new" will be pushed.
+            oldSize:
+              type: string
+              description: The size before order update
+            feeType:
+              type: string
+              enum:
+              - takerFee
+              - makerFee
+              description: Actual Fee Type
+              x-api-enum:
+              - value: takerFee
+                name: takerFee
+                description: takerFee
+              - value: makerFee
+                name: makerFee
+                description: makerFee
+            liquidity:
+              type: string
+              enum:
+              - taker
+              - maker
+              description: 'Actual transaction order type, If the counterparty order is an [Hidden/Iceberg Order](https://www.kucoin.com/docs-new/doc-338146),
+                even if it is a maker order, this param will be displayed as taker. For actual trading fee, please refer to
+                the **feeType** '
+              x-api-enum:
+              - value: taker
+                name: taker
+                description: taker
+              - value: maker
+                name: maker
+                description: maker
+            matchPrice:
+              type: string
+              description: Match Price (when the type is "match")
+            matchSize:
+              type: string
+              description: Match Size (when the type is "match")
+            tradeId:
+              type: string
+              description: 'Trade ID: Generated by Matching engine.'
+          required:
+          - clientOid
+          - orderId
+          - orderTime
+          - orderType
+          - originSize
+          - side
+          - status
+          - symbol
+          - ts
+          - type
+      required:
+      - topic
+      - type
+      - subject
+      - userId
+      - channelType
+      - data
+    Spot_spot_private_orderV1:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+          enum:
+          - private
+          - public
+          description: Channel type
+          x-api-enum:
+          - value: private
+            name: private
+            description: private channel
+          - value: public
+            name: public
+            description: public channel
+        data:
+          type: object
+          properties:
+            canceledSize:
+              type: string
+              description: Cumulative number of cancellations
+            clientOid:
+              type: string
+              description: 'Client Order ID: The ClientOid field is a unique ID created by the user'
+            filledSize:
+              type: string
+              description: Cumulative number filled
+            orderId:
+              type: string
+              description: The unique order id generated by the trading system
+            orderTime:
+              type: integer
+              description: Gateway received the message time (milliseconds)
+              format: int64
+            orderType:
+              type: string
+              enum:
+              - limit
+              - market
+              description: User-specified order type
+              x-api-enum:
+              - value: limit
+                name: limit
+                description: limit
+              - value: market
+                name: market
+                description: market
+            originSize:
+              type: string
+              description: User-specified order size
+            price:
+              type: string
+              description: Specify price for currency
+            remainFunds:
+              type: string
+              description: Remain funds
+            remainSize:
+              type: string
+              description: Remain size
+            side:
+              type: string
+              enum:
+              - buy
+              - sell
+              description: buy or sell
+              x-api-enum:
+              - value: buy
+                name: buy
+                description: buy
+              - value: sell
+                name: sell
+                description: sell
+            size:
+              type: string
+              description: User-specified order size
+            status:
+              type: string
+              enum:
+              - new
+              - open
+              - match
+              - done
+              description: Order Status
+              x-api-enum:
+              - value: new
+                name: new
+                description: the order enters the matching system
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: when taker order executes with orders in the order book, the taker order status is “match”
+              - value: done
+                name: done
+                description: the order is fully executed successfully
+            symbol:
+              type: string
+              description: Symbol
+              example:
+              - BTC-USDT
+              - ETH-USDT
+              - KCS-USDT
+            ts:
+              type: integer
+              description: "Match engine received the message time\n (nanoseconds)"
+              format: int64
+            type:
+              type: string
+              enum:
+              - open
+              - match
+              - update
+              - filled
+              - canceled
+              description: Order Type
+              x-api-enum:
+              - value: open
+                name: open
+                description: the order is in the order book (maker order)
+              - value: match
+                name: match
+                description: The message sent when the order is match, 1. When the status is open and the type is match, it
+                  is a maker match.  2. When the status is match and the type is match, it is a taker match.
+              - value: update
+                name: update
+                description: 'The message sent due to the order being modified: STP triggering, partial cancellation of the
+                  order. Includes these three scenarios:  1. When the status is open and the type is update: partial amounts
+                  of the order have been canceled, or STP triggers  2. When the status is match and the type is update: STP
+                  triggers  3. When the status is done and the type is update: partial amounts of the order have been filled
+                  and the unfilled part got canceled, or STP is triggered.'
+              - value: filled
+                name: filled
+                description: The message sent when the status of the order changes to DONE after the transaction
+              - value: canceled
+                name: canceled
+                description: The message sent when the status of the order changes to DONE due to being canceled
+            oldSize:
+              type: string
+              description: The size before order update
+            feeType:
+              type: string
+              enum:
+              - takerFee
+              - makerFee
+              description: Actual Fee Type
+              x-api-enum:
+              - value: takerFee
+                name: takerFee
+                description: takerFee
+              - value: makerFee
+                name: makerFee
+                description: makerFee
+            liquidity:
+              type: string
+              enum:
+              - taker
+              - maker
+              description: 'Actual transaction order type, If the counterparty order is an [Hidden/Iceberg Order](https://www.kucoin.com/docs-new/doc-338146),
+                even if it is a maker order, this param will be displayed as taker. For actual trading fee, please refer to
+                the **feeType** '
+              x-api-enum:
+              - value: taker
+                name: taker
+                description: taker
+              - value: maker
+                name: maker
+                description: maker
+            matchPrice:
+              type: string
+              description: Match Price (when the type is "match")
+            matchSize:
+              type: string
+              description: Match Size (when the type is "match")
+            tradeId:
+              type: string
+              description: 'Trade ID: Generated by Matching engine.'
+          required:
+          - clientOid
+          - orderId
+          - orderTime
+          - orderType
+          - originSize
+          - side
+          - status
+          - symbol
+          - ts
+          - type
+      required:
+      - topic
+      - type
+      - subject
+      - userId
+      - channelType
+      - data
+    Spot_spot_private_account:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        id:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+          description: Channel type
+          enum:
+          - private
+          - public
+          x-api-enum:
+          - value: private
+            name: private
+            description: private channel
+          - value: public
+            name: public
+            description: public channel
+        data:
+          type: object
+          properties:
+            accountId:
+              type: string
+              description: Account ID
+            available:
+              type: string
+              description: Funds available to withdraw or trade
+            availableChange:
+              type: string
+              description: The change of available Funds
+            currency:
+              type: string
+              description: currency
+              example:
+              - BTC
+              - ETH
+              - KCS
+            hold:
+              type: string
+              description: Funds on hold (not available for use)
+            holdChange:
+              type: string
+              description: The change of hold funds
+            relationContext:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                orderId:
+                  type: string
+              required:
+              - symbol
+              - orderId
+              description: Relation context
+            relationEvent:
+              type: string
+              description: Relation event
+            relationEventId:
+              type: string
+              description: Relation event Id
+            time:
+              type: string
+            total:
+              type: string
+              description: Total balance = available + hold
+          required:
+          - accountId
+          - available
+          - availableChange
+          - currency
+          - hold
+          - holdChange
+          - relationContext
+          - relationEvent
+          - relationEventId
+          - time
+          - total
+      required:
+      - topic
+      - type
+      - subject
+      - id
+      - userId
+      - channelType
+      - data
+    Spot_spot_private_stopOrder:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        userId:
+          type: string
+        channelType:
+          type: string
+          enum:
+          - private
+          - public
+          description: Channel type
+          x-api-enum:
+          - value: private
+            name: private
+            description: private channel
+          - value: public
+            name: public
+            description: public channel
+        data:
+          type: object
+          properties:
+            createdAt:
+              type: integer
+              description: Order created time (milliseconds)
+              format: int64
+            orderId:
+              type: string
+              description: The unique order id generated by the trading system
+            orderPrice:
+              type: string
+              description: Price
+            orderType:
+              type: string
+              description: User-specified order type
+              enum:
+              - stop
+              x-api-enum:
+              - value: stop
+                name: stop
+                description: stop
+            side:
+              type: string
+              description: buy or sell
+              enum:
+              - buy
+              - sell
+              x-api-enum:
+              - value: buy
+                name: buy
+                description: buy
+              - value: sell
+                name: sell
+                description: sell
+            size:
+              type: string
+              description: User-specified order size
+            stop:
+              type: string
+              description: Order type
+              enum:
+              - loss
+              - entry
+              - l_l_o
+              - l_s_o
+              - e_l_o
+              - e_s_o
+              - tso
+              x-api-enum:
+              - value: loss
+                name: loss
+                description: stop loss order
+              - value: entry
+                name: entry
+                description: Take profit order
+              - value: l_l_o
+                name: l_l_o
+                description: Limit stop loss OCO order
+              - value: l_s_o
+                name: l_s_o
+                description: Trigger stop loss OCO order
+              - value: e_l_o
+                name: e_l_o
+                description: Limit stop profit OCO order
+              - value: e_s_o
+                name: e_s_o
+                description: Trigger stop profit OCO order
+              - value: tso
+                name: tso
+                description: Moving stop loss order
+            stopPrice:
+              type: string
+              description: Stop Price
+            symbol:
+              type: string
+              description: symbol
+            tradeType:
+              type: string
+              description: 'The type of trading: TRADE (Spot), MARGIN_TRADE (Cross Margin), MARGIN_ISOLATED_TRADE (Isolated
+                Margin).'
+              enum:
+              - TRADE
+              - MARGIN_TRADE
+              - MARGIN_ISOLATED_TRADE
+              x-api-enum:
+              - value: TRADE
+                name: TRADE
+                description: Spot
+              - value: MARGIN_TRADE
+                name: MARGIN_TRADE
+                description: Spot margin trade
+              - value: MARGIN_ISOLATED_TRADE
+                name: MARGIN_ISOLATED_TRADE
+                description: Spot margin isolated trade
+            ts:
+              type: integer
+              description: Push time (nanoseconds)
+              format: int64
+            type:
+              type: string
+              description: Order Type
+              enum:
+              - open
+              - match
+              - update
+              - filled
+              - cancel
+              - received
+              x-api-enum:
+              - value: open
+                name: open
+                description: The order is in the order book (maker order)
+              - value: match
+                name: match
+                description: The message sent when the order is matched, 1. When the status is open and the type is match,
+                  it is a maker match.  2. When the status is match and the type is match, it is a taker match.
+              - value: update
+                name: update
+                description: 'The message sent due to the order being modified: STP triggering, partial cancellation of the
+                  order. Includes these three scenarios:  1. When the status is open and the type is update: partial amounts
+                  of the order have been canceled, or STP triggers  2. When the status is match and the type is update: STP
+                  triggers  3. When the status is done and the type is update: partial amounts of the order have been filled
+                  and the unfilled part got canceled, or STP is triggered.'
+              - value: filled
+                name: filled
+                description: The message sent when the status of the order changes to DONE after the transaction
+              - value: cancel
+                name: cancel
+                description: The message sent when the status of the order changes to DONE due to being canceled
+              - value: received
+                name: received
+                description: The message sent when the order enters the matching system. When the order has just entered the
+                  matching system and has not yet done matching logic with the counterparty, a private message with the message
+                  type "received" and the order status "new" will be pushed.
+          required:
+          - createdAt
+          - orderId
+          - orderPrice
+          - orderType
+          - side
+          - size
+          - stop
+          - stopPrice
+          - symbol
+          - tradeType
+          - ts
+          - type
+      required:
+      - topic
+      - type
+      - subject
+      - userId
+      - channelType
+      - data
+    Spot_spot_public_ticker:
+      type: object
+      properties:
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            sequence:
+              description: Sequence number
+              type: string
+            price:
+              description: Last traded price
+              type: string
+            size:
+              description: Last traded amount
+              type: string
+            bestAsk:
+              description: Best ask price
+              type: string
+            bestAskSize:
+              description: Best ask size
+              type: string
+            bestBid:
+              description: Best bid price
+              type: string
+            bestBidSize:
+              description: Best bid size
+              type: string
+            time:
+              type: integer
+              description: The matching time of the latest transaction
+              format: int64
+          required:
+          - sequence
+          - price
+          - size
+          - bestAsk
+          - bestAskSize
+          - bestBid
+          - bestBidSize
+          - time
+      required:
+      - type
+      - topic
+      - subject
+      - data
+      x-apidog-refs: {}
+    Spot_spot_public_allTickers:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            bestAsk:
+              type: string
+            bestAskSize:
+              type: string
+            bestBid:
+              type: string
+            bestBidSize:
+              type: string
+            price:
+              type: string
+            sequence:
+              type: string
+            size:
+              type: string
+            time:
+              type: integer
+              description: The matching time of the latest transaction
+              format: int64
+          required:
+          - bestAsk
+          - bestAskSize
+          - bestBid
+          - bestBidSize
+          - price
+          - sequence
+          - size
+          - time
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_orderbookLevel1:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            asks:
+              type: array
+              items:
+                type: string
+              description: price, size
+            bids:
+              type: array
+              items:
+                type: string
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - asks
+          - bids
+          - timestamp
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_orderbookLevel5:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: price, size
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - asks
+          - bids
+          - timestamp
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_orderbookLevel50:
+      type: object
+      properties:
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: price, size
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - asks
+          - bids
+          - timestamp
+      required:
+      - type
+      - topic
+      - subject
+      - data
+    Spot_spot_public_callAuctionOrderbookLevel50:
+      type: object
+      properties:
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: price, size
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            timestamp:
+              type: integer
+              format: int64
+          required:
+          - asks
+          - bids
+          - timestamp
+      required:
+      - type
+      - topic
+      - subject
+      - data
+    Spot_spot_public_callAuctionInfo:
+      type: object
+      properties:
+        type:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: Symbol
+            estimatedPrice:
+              type: string
+              description: Estimated price
+            estimatedSize:
+              type: string
+              description: Estimated size
+            sellOrderRangeLowPrice:
+              type: string
+              description: Sell ​​order minimum price
+            sellOrderRangeHighPrice:
+              type: string
+              description: Sell ​​order maximum price
+            buyOrderRangeLowPrice:
+              type: string
+              description: Buy ​​order minimum price
+            buyOrderRangeHighPrice:
+              type: string
+              description: Buy ​​order maximum price
+            time:
+              type: integer
+              description: Timestamp (ms)
+              format: int64
+          required:
+          - symbol
+          - estimatedPrice
+          - estimatedSize
+          - sellOrderRangeLowPrice
+          - sellOrderRangeHighPrice
+          - buyOrderRangeLowPrice
+          - buyOrderRangeHighPrice
+          - time
+      required:
+      - type
+      - topic
+      - subject
+      - data
+    Spot_spot_public_orderbookIncrement:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            changes:
+              type: object
+              properties:
+                asks:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: string
+                  description: price,size,sequence
+                bids:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: string
+              required:
+              - asks
+              - bids
+            sequenceEnd:
+              type: integer
+              format: int64
+            sequenceStart:
+              type: integer
+              format: int64
+            symbol:
+              type: string
+            time:
+              type: integer
+              description: milliseconds
+              format: int64
+          required:
+          - changes
+          - sequenceEnd
+          - sequenceStart
+          - symbol
+          - time
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_klines:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: symbol
+            candles:
+              type: array
+              items:
+                type: string
+              description: Start time of the candle cycle,open price,close price, high price,low price,Transaction volume,Transaction
+                amount
+            time:
+              type: integer
+              description: now（us）
+              format: int64
+          required:
+          - symbol
+          - candles
+          - time
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_trade:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            makerOrderId:
+              type: string
+            price:
+              type: string
+            sequence:
+              type: string
+            side:
+              type: string
+            size:
+              type: string
+            symbol:
+              type: string
+            takerOrderId:
+              type: string
+            time:
+              type: string
+            tradeId:
+              type: string
+            type:
+              type: string
+          required:
+          - makerOrderId
+          - price
+          - sequence
+          - side
+          - size
+          - symbol
+          - takerOrderId
+          - time
+          - tradeId
+          - type
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_symbolSnapshot:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            sequence:
+              type: string
+            data:
+              type: object
+              properties:
+                askSize:
+                  type: number
+                averagePrice:
+                  type: number
+                baseCurrency:
+                  type: string
+                bidSize:
+                  type: number
+                board:
+                  type: integer
+                  description: 'Trading pair partition: 0. Primary partition 1.KuCoin Plus", example = "1"'
+                  enum:
+                  - 0
+                  - 1
+                  x-api-enum:
+                  - value: 0
+                    name: ''
+                    description: primary partition
+                  - value: 1
+                    name: ''
+                    description: KuCoin Plus
+                buy:
+                  type: number
+                changePrice:
+                  type: number
+                changeRate:
+                  type: number
+                close:
+                  type: number
+                datetime:
+                  type: integer
+                  format: int64
+                high:
+                  type: number
+                lastTradedPrice:
+                  type: number
+                low:
+                  type: number
+                makerCoefficient:
+                  type: number
+                makerFeeRate:
+                  type: number
+                marginTrade:
+                  type: boolean
+                mark:
+                  type: integer
+                  description: 'Trading Pair Mark: 0. Default 1.ST. 2.NEW", example = "1"'
+                  enum:
+                  - 0
+                  - 1
+                  - 2
+                  x-api-enum:
+                  - value: 0
+                    name: ''
+                    description: default
+                  - value: 1
+                    name: ''
+                    description: ST
+                  - value: 2
+                    name: ''
+                    description: NEW
+                market:
+                  type: string
+                marketChange1h:
+                  type: object
+                  properties:
+                    changePrice:
+                      type: number
+                    changeRate:
+                      type: number
+                    high:
+                      type: number
+                    low:
+                      type: number
+                    open:
+                      type: number
+                    vol:
+                      type: number
+                    volValue:
+                      type: number
+                  required:
+                  - changePrice
+                  - changeRate
+                  - high
+                  - low
+                  - open
+                  - vol
+                  - volValue
+                marketChange24h:
+                  type: object
+                  properties:
+                    changePrice:
+                      type: number
+                    changeRate:
+                      type: number
+                    high:
+                      type: number
+                    low:
+                      type: number
+                    open:
+                      type: number
+                    vol:
+                      type: number
+                    volValue:
+                      type: number
+                  required:
+                  - changePrice
+                  - changeRate
+                  - high
+                  - low
+                  - open
+                  - vol
+                  - volValue
+                marketChange4h:
+                  type: object
+                  properties:
+                    changePrice:
+                      type: number
+                    changeRate:
+                      type: number
+                    high:
+                      type: number
+                    low:
+                      type: number
+                    open:
+                      type: number
+                    vol:
+                      type: number
+                    volValue:
+                      type: number
+                  required:
+                  - changePrice
+                  - changeRate
+                  - high
+                  - low
+                  - open
+                  - vol
+                  - volValue
+                markets:
+                  type: array
+                  items:
+                    type: string
+                open:
+                  type: number
+                quoteCurrency:
+                  type: string
+                sell:
+                  type: number
+                siteTypes:
+                  type: array
+                  items:
+                    type: string
+                sort:
+                  type: integer
+                  description: sorting number(Pointless)
+                symbol:
+                  type: string
+                symbolCode:
+                  type: string
+                takerCoefficient:
+                  type: number
+                takerFeeRate:
+                  type: number
+                trading:
+                  type: boolean
+                vol:
+                  type: number
+                volValue:
+                  type: number
+                  description: 24-hour rolling transaction volume, refreshed every 2s
+              required:
+              - askSize
+              - averagePrice
+              - baseCurrency
+              - bidSize
+              - board
+              - buy
+              - changePrice
+              - changeRate
+              - close
+              - datetime
+              - high
+              - lastTradedPrice
+              - low
+              - makerCoefficient
+              - makerFeeRate
+              - marginTrade
+              - mark
+              - market
+              - marketChange1h
+              - marketChange24h
+              - marketChange4h
+              - markets
+              - open
+              - quoteCurrency
+              - sell
+              - siteTypes
+              - sort
+              - symbol
+              - symbolCode
+              - takerCoefficient
+              - takerFeeRate
+              - trading
+              - vol
+              - volValue
+          required:
+          - sequence
+          - data
+      required:
+      - topic
+      - type
+      - subject
+      - data
+    Spot_spot_public_marketSnapshot:
+      type: object
+      properties:
+        topic:
+          type: string
+        type:
+          type: string
+        subject:
+          type: string
+        data:
+          type: object
+          properties:
+            sequence:
+              type: string
+            data:
+              type: object
+              properties:
+                askSize:
+                  type: number
+                averagePrice:
+                  type: number
+                baseCurrency:
+                  type: string
+                bidSize:
+                  type: number
+                board:
+                  type: integer
+                  description: 'Trading pair partition: 0. Primary partition 1.KuCoin Plus", example = "1"'
+                  enum:
+                  - 0
+                  - 1
+                  x-api-enum:
+                  - value: 0
+                    name: ''
+                    description: primary partition
+                  - value: 1
+                    name: ''
+                    description: KuCoin Plus
+                  example:
+                  - 1
+                buy:
+                  type: number
+                changePrice:
+                  type: number
+                changeRate:
+                  type: number
+                close:
+                  type: number
+                datetime:
+                  type: integer
+                  format: int64
+                high:
+                  type: number
+                lastTradedPrice:
+                  type: number
+                low:
+                  type: number
+                makerCoefficient:
+                  type: number
+                makerFeeRate:
+                  type: number
+                marginTrade:
+                  type: boolean
+                mark:
+                  type: integer
+                  description: 'Trading Pair Mark: 0. Default 1.ST. 2.NEW", example = "1"'
+                  enum:
+                  - 0
+                  - 1
+                  - 2
+                  x-api-enum:
+                  - value: 0
+                    name: ''
+                    description: 'default '
+                  - value: 1
+                    name: ''
+                    description: ST
+                  - value: 2
+                    name: ''
+                    description: NEW
+                  example:
+                  - 1
+                market:
+                  type: string
+                marketChange1h:
+                  type: object
+                  properties:
+                    changePrice:
+                      type: number
+                    changeRate:
+                      type: number
+                    high:
+                      type: number
+                    low:
+                      type: number
+                    open:
+                      type: number
+                    vol:
+                      type: number
+                    volValue:
+                      type: number
+                  required:
+                  - changePrice
+                  - changeRate
+                  - high
+                  - low
+                  - open
+                  - vol
+                  - volValue
+                marketChange24h:
+                  type: object
+                  properties:
+                    changePrice:
+                      type: number
+                    changeRate:
+                      type: number
+                    high:
+                      type: number
+                    low:
+                      type: number
+                    open:
+                      type: number
+                    vol:
+                      type: number
+                    volValue:
+                      type: number
+                  required:
+                  - changePrice
+                  - changeRate
+                  - high
+                  - low
+                  - open
+                  - vol
+                  - volValue
+                marketChange4h:
+                  type: object
+                  properties:
+                    changePrice:
+                      type: number
+                    changeRate:
+                      type: number
+                    high:
+                      type: number
+                    low:
+                      type: number
+                    open:
+                      type: number
+                    vol:
+                      type: number
+                    volValue:
+                      type: number
+                  required:
+                  - changePrice
+                  - changeRate
+                  - high
+                  - low
+                  - open
+                  - vol
+                  - volValue
+                markets:
+                  type: array
+                  items:
+                    type: string
+                open:
+                  type: number
+                quoteCurrency:
+                  type: string
+                sell:
+                  type: number
+                siteTypes:
+                  type: array
+                  items:
+                    type: string
+                sort:
+                  type: integer
+                  description: sorting number
+                symbol:
+                  type: string
+                symbolCode:
+                  type: string
+                takerCoefficient:
+                  type: number
+                takerFeeRate:
+                  type: number
+                trading:
+                  type: boolean
+                vol:
+                  type: number
+                volValue:
+                  type: number
+              required:
+              - askSize
+              - averagePrice
+              - baseCurrency
+              - bidSize
+              - board
+              - buy
+              - changePrice
+              - changeRate
+              - close
+              - datetime
+              - high
+              - lastTradedPrice
+              - low
+              - makerCoefficient
+              - makerFeeRate
+              - marginTrade
+              - mark
+              - market
+              - marketChange1h
+              - marketChange24h
+              - marketChange4h
+              - markets
+              - open
+              - quoteCurrency
+              - sell
+              - siteTypes
+              - sort
+              - symbol
+              - symbolCode
+              - takerCoefficient
+              - takerFeeRate
+              - trading
+              - vol
+              - volValue
+          required:
+          - sequence
+          - data
+      required:
+      - topic
+      - type
+      - subject
+      - data
