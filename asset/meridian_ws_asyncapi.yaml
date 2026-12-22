@@ -1,0 +1,838 @@
+# Authored AsyncAPI 2026-12-23 from official Meridian WS docs; file was missing (REST only).
+asyncapi: 3.0.0
+info:
+  title: Meridian WebSocket API (authored)
+  version: authored-2026-12-23
+  description: AUTHORED 2026-12-23 from official docs https://docs.meridiantest.net/developer-guides/trading-api/websockets
+    (mainnet wss://ws.meridian.xyz/v1/stream, testnet wss://ws.meridiantest.net/v1/stream). No official AsyncAPI found. Market
+    streams keyed by symbol, account streams by UUIDv7 subaccountId. Only L2Book sends snapshot on subscribe; others live-only,
+    no replay. Max connection lifetime 239min (close 1000), server ping before 120s idle, inbound frame cap 2KB. Unsubscribe
+    = same data with event:unsubscribe. Field schemas transcribed from official event-payload tables; sd 0=BUY 1=SELL.
+servers:
+  mainnet:
+    host: ws.meridian.xyz
+    pathname: /v1/stream
+    protocol: wss
+  testnet:
+    host: ws.meridiantest.net
+    pathname: /v1/stream
+    protocol: wss
+channels:
+  L2Book:
+    address: /v1/stream#L2Book
+    description: L2Book stream keyed by symbol; subscribe {event:subscribe,data:{type:L2Book,symbol:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeL2Book'
+      event:
+        $ref: '#/components/messages/L2BookEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  Ticker:
+    address: /v1/stream#Ticker
+    description: Ticker stream keyed by symbol; subscribe {event:subscribe,data:{type:Ticker,symbol:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeTicker'
+      event:
+        $ref: '#/components/messages/TickerEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  TradeFill:
+    address: /v1/stream#TradeFill
+    description: TradeFill stream keyed by symbol; subscribe {event:subscribe,data:{type:TradeFill,symbol:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeTradeFill'
+      event:
+        $ref: '#/components/messages/TradeFillEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  SubaccountLiquidation:
+    address: /v1/stream#SubaccountLiquidation
+    description: SubaccountLiquidation stream keyed by subaccountId; subscribe {event:subscribe,data:{type:SubaccountLiquidation,subaccountId:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeSubaccountLiquidation'
+      event:
+        $ref: '#/components/messages/SubaccountLiquidationEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  PositionUpdate:
+    address: /v1/stream#PositionUpdate
+    description: PositionUpdate stream keyed by subaccountId; subscribe {event:subscribe,data:{type:PositionUpdate,subaccountId:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribePositionUpdate'
+      event:
+        $ref: '#/components/messages/PositionUpdateEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  OrderUpdate:
+    address: /v1/stream#OrderUpdate
+    description: OrderUpdate stream keyed by subaccountId; subscribe {event:subscribe,data:{type:OrderUpdate,subaccountId:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeOrderUpdate'
+      event:
+        $ref: '#/components/messages/OrderUpdateEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  OrderFill:
+    address: /v1/stream#OrderFill
+    description: OrderFill stream keyed by subaccountId; subscribe {event:subscribe,data:{type:OrderFill,subaccountId:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeOrderFill'
+      event:
+        $ref: '#/components/messages/OrderFillEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  TokenTransfer:
+    address: /v1/stream#TokenTransfer
+    description: TokenTransfer stream keyed by subaccountId; subscribe {event:subscribe,data:{type:TokenTransfer,subaccountId:...}}
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeTokenTransfer'
+      event:
+        $ref: '#/components/messages/TokenTransferEvent'
+      ack:
+        $ref: '#/components/messages/Ack'
+  control:
+    address: /v1/stream#control
+    description: Application ping/pong + subscribe ack/error
+    messages:
+      ping:
+        $ref: '#/components/messages/Ping'
+      pong:
+        $ref: '#/components/messages/Pong'
+      ack:
+        $ref: '#/components/messages/Ack'
+operations:
+  subscribeL2Book:
+    action: send
+    channel:
+      $ref: '#/channels/L2Book'
+    messages:
+    - $ref: '#/channels/L2Book/messages/subscribe'
+  receiveL2Book:
+    action: receive
+    channel:
+      $ref: '#/channels/L2Book'
+    messages:
+    - $ref: '#/channels/L2Book/messages/event'
+  subscribeTicker:
+    action: send
+    channel:
+      $ref: '#/channels/Ticker'
+    messages:
+    - $ref: '#/channels/Ticker/messages/subscribe'
+  receiveTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/Ticker'
+    messages:
+    - $ref: '#/channels/Ticker/messages/event'
+  subscribeTradeFill:
+    action: send
+    channel:
+      $ref: '#/channels/TradeFill'
+    messages:
+    - $ref: '#/channels/TradeFill/messages/subscribe'
+  receiveTradeFill:
+    action: receive
+    channel:
+      $ref: '#/channels/TradeFill'
+    messages:
+    - $ref: '#/channels/TradeFill/messages/event'
+  subscribeSubaccountLiquidation:
+    action: send
+    channel:
+      $ref: '#/channels/SubaccountLiquidation'
+    messages:
+    - $ref: '#/channels/SubaccountLiquidation/messages/subscribe'
+  receiveSubaccountLiquidation:
+    action: receive
+    channel:
+      $ref: '#/channels/SubaccountLiquidation'
+    messages:
+    - $ref: '#/channels/SubaccountLiquidation/messages/event'
+  subscribePositionUpdate:
+    action: send
+    channel:
+      $ref: '#/channels/PositionUpdate'
+    messages:
+    - $ref: '#/channels/PositionUpdate/messages/subscribe'
+  receivePositionUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/PositionUpdate'
+    messages:
+    - $ref: '#/channels/PositionUpdate/messages/event'
+  subscribeOrderUpdate:
+    action: send
+    channel:
+      $ref: '#/channels/OrderUpdate'
+    messages:
+    - $ref: '#/channels/OrderUpdate/messages/subscribe'
+  receiveOrderUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/OrderUpdate'
+    messages:
+    - $ref: '#/channels/OrderUpdate/messages/event'
+  subscribeOrderFill:
+    action: send
+    channel:
+      $ref: '#/channels/OrderFill'
+    messages:
+    - $ref: '#/channels/OrderFill/messages/subscribe'
+  receiveOrderFill:
+    action: receive
+    channel:
+      $ref: '#/channels/OrderFill'
+    messages:
+    - $ref: '#/channels/OrderFill/messages/event'
+  subscribeTokenTransfer:
+    action: send
+    channel:
+      $ref: '#/channels/TokenTransfer'
+    messages:
+    - $ref: '#/channels/TokenTransfer/messages/subscribe'
+  receiveTokenTransfer:
+    action: receive
+    channel:
+      $ref: '#/channels/TokenTransfer'
+    messages:
+    - $ref: '#/channels/TokenTransfer/messages/event'
+  sendPing:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/ping'
+  receivePong:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/pong'
+components:
+  messages:
+    SubscribeL2Book:
+      name: SubscribeL2Book
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - L2Book
+              symbol: &id001
+                type: string
+            required:
+            - type
+            - symbol
+        required:
+        - event
+        - data
+    L2BookEvent:
+      name: L2BookEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - L2Book
+          t: &id002
+            type: integer
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+              t: *id002
+              pt: *id002
+              a:
+                type: array
+                items:
+                  type: array
+                  items: *id001
+                  minItems: 2
+                  maxItems: 2
+              b:
+                type: array
+                items:
+                  type: array
+                  items: *id001
+                  minItems: 2
+                  maxItems: 2
+            required:
+            - s
+            - t
+            - a
+            - b
+        required:
+        - e
+        - t
+        - data
+    SubscribeTicker:
+      name: SubscribeTicker
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - Ticker
+              symbol: *id001
+            required:
+            - type
+            - symbol
+        required:
+        - event
+        - data
+    TickerEvent:
+      name: TickerEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - Ticker
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+              t: *id002
+              bidPx: *id001
+              askPx: *id001
+              bidAmt: *id001
+              askAmt: *id001
+              markPx: *id001
+              markPx24h: *id001
+              oi: *id001
+              fr1h: *id001
+              vol24h: *id001
+            required:
+            - s
+        required:
+        - e
+        - t
+        - data
+    SubscribeTradeFill:
+      name: SubscribeTradeFill
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - TradeFill
+              symbol: *id001
+            required:
+            - type
+            - symbol
+        required:
+        - event
+        - data
+    TradeFillEvent:
+      name: TradeFillEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - TradeFill
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+              t: *id002
+              d:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id: *id001
+                    px: *id001
+                    sz: *id001
+                    sd: *id002
+                    sids:
+                      type: array
+                      items: *id001
+                  required:
+                  - id
+                  - px
+                  - sz
+                  - sd
+                  - sids
+            required:
+            - s
+            - t
+            - d
+        required:
+        - e
+        - t
+        - data
+    SubscribeSubaccountLiquidation:
+      name: SubscribeSubaccountLiquidation
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - SubaccountLiquidation
+              subaccountId: *id001
+            required:
+            - type
+            - subaccountId
+        required:
+        - event
+        - data
+    SubaccountLiquidationEvent:
+      name: SubaccountLiquidationEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - SubaccountLiquidation
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              sid: *id001
+              t: *id002
+              d:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    s: *id001
+                    px: *id001
+                    sz: *id001
+                  required:
+                  - s
+                  - px
+                  - sz
+            required:
+            - sid
+            - t
+            - d
+        required:
+        - e
+        - t
+        - data
+    SubscribePositionUpdate:
+      name: SubscribePositionUpdate
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - PositionUpdate
+              subaccountId: *id001
+            required:
+            - type
+            - subaccountId
+        required:
+        - event
+        - data
+    PositionUpdateEvent:
+      name: PositionUpdateEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - PositionUpdate
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              t: *id002
+              d:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id: *id001
+                    sid: *id001
+                    s: *id001
+                    sd: *id002
+                    sz: *id001
+                    cost: *id001
+                    rpnl: *id001
+                    fpnl: *id001
+                    fee: *id001
+                    pfee: *id001
+                    lpx: *id001
+                  required:
+                  - id
+                  - sid
+                  - s
+                  - sd
+                  - sz
+            required:
+            - t
+            - d
+        required:
+        - e
+        - t
+        - data
+    SubscribeOrderUpdate:
+      name: SubscribeOrderUpdate
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - OrderUpdate
+              subaccountId: *id001
+            required:
+            - type
+            - subaccountId
+        required:
+        - event
+        - data
+    OrderUpdateEvent:
+      name: OrderUpdateEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - OrderUpdate
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              t: *id002
+              d:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id: *id001
+                    cloid: *id001
+                    otyp: *id001
+                    qty: *id001
+                    aqty: *id001
+                    fill: *id001
+                    px: *id001
+                    sd: *id002
+                    s: *id001
+                    sid: *id001
+                    sn: *id001
+                    st: *id001
+                    t: *id002
+                    ro: &id003
+                      type: boolean
+                    cl: *id003
+                    tif: *id001
+                    et: *id002
+                    po: *id003
+                    spx: *id001
+                    styp: *id002
+                    spxtyp: *id002
+                    tr: *id001
+                    gtyp: *id002
+                    gid: *id001
+                    rr: *id001
+                  required:
+                  - id
+                  - otyp
+                  - qty
+                  - aqty
+                  - fill
+                  - sd
+                  - s
+                  - sid
+                  - st
+                  - t
+                  - ro
+                  - cl
+                  - et
+                  - tr
+            required:
+            - t
+            - d
+        required:
+        - e
+        - t
+        - data
+    SubscribeOrderFill:
+      name: SubscribeOrderFill
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - OrderFill
+              subaccountId: *id001
+            required:
+            - type
+            - subaccountId
+        required:
+        - event
+        - data
+    OrderFillEvent:
+      name: OrderFillEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - OrderFill
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              t: *id002
+              d:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id: *id001
+                    oid: *id001
+                    cloid: *id001
+                    px: *id001
+                    sz: *id001
+                    typ: *id001
+                    sd: *id002
+                    s: *id001
+                    sid: *id001
+                    ro: *id003
+                    fee: *id001
+                    m: *id003
+                    t: *id002
+                  required:
+                  - id
+                  - oid
+                  - px
+                  - sz
+                  - typ
+                  - sd
+                  - s
+                  - sid
+                  - ro
+                  - fee
+                  - m
+                  - t
+            required:
+            - t
+            - d
+        required:
+        - e
+        - t
+        - data
+    SubscribeTokenTransfer:
+      name: SubscribeTokenTransfer
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - TokenTransfer
+              subaccountId: *id001
+            required:
+            - type
+            - subaccountId
+        required:
+        - event
+        - data
+    TokenTransferEvent:
+      name: TokenTransferEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - TokenTransfer
+          t: *id002
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              t: *id002
+              id: *id001
+              sid: *id001
+              tName: *id001
+              tAddr: *id001
+              typ: *id001
+              st: *id001
+              amt: *id001
+              fee: *id001
+              iniBk: *id001
+              finBk: *id001
+              iniTx: *id001
+              finTx: *id001
+              lzAddr: *id001
+              lzEid: *id002
+              toTName: *id001
+              toTAddr: *id001
+            required:
+            - t
+            - id
+            - sid
+            - tName
+            - tAddr
+            - typ
+            - st
+            - amt
+            - fee
+        required:
+        - e
+        - t
+        - data
+    Ping:
+      name: Ping
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - ping
+        required:
+        - event
+    Pong:
+      name: Pong
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            enum:
+            - pong
+          t: *id002
+        required:
+        - e
+        - t
+    Ack:
+      name: Ack
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          ok: *id003
+        required:
+        - ok

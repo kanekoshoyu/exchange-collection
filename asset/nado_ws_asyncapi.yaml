@@ -1,0 +1,309 @@
+asyncapi: 3.0.0
+info:
+  title: Nado WebSocket API (authored AsyncAPI)
+  version: '2026-12-23'
+  description: 'AUTHORED from official docs. Three WS surfaces: gateway v1 (same query/execute messages as REST), gateway
+    ws/v2 (concurrent dispatch, client id correlation), subscriptions (streams below; order_update authenticated via EIP-712,
+    others public).'
+  x-authored: true
+  x-source: https://docs.nado.xyz/developer-resources/api/subscriptions
+servers:
+  mainnet-gateway:
+    host: api.prod.nado.xyz
+    pathname: /gateway/v1/ws
+    protocol: wss
+  mainnet-gateway-v2:
+    host: api.prod.nado.xyz
+    pathname: /gateway/ws/v2
+    protocol: wss
+  mainnet-subscriptions:
+    host: api.prod.nado.xyz
+    pathname: /gateway/v1/subscribe
+    protocol: wss
+  testnet-subscriptions:
+    host: api.test.nado.xyz
+    pathname: /gateway/v1/subscribe
+    protocol: wss
+channels:
+  trade:
+    address: trade
+    description: Subscription stream type=trade
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/trade_event'
+  best_bid_offer:
+    address: best_bid_offer
+    description: Subscription stream type=best_bid_offer
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/best_bid_offer_event'
+  all_bbo:
+    address: all_bbo
+    description: Subscription stream type=all_bbo
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/all_bbo_event'
+  book_depth:
+    address: book_depth
+    description: Subscription stream type=book_depth
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/book_depth_event'
+  latest_candlestick:
+    address: latest_candlestick
+    description: Subscription stream type=latest_candlestick
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/latest_candlestick_event'
+  funding_rate:
+    address: funding_rate
+    description: Subscription stream type=funding_rate
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/funding_rate_event'
+  funding_payment:
+    address: funding_payment
+    description: Subscription stream type=funding_payment
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/funding_payment_event'
+  liquidation:
+    address: liquidation
+    description: Subscription stream type=liquidation
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/liquidation_event'
+  fill:
+    address: fill
+    description: Subscription stream type=fill
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/fill_event'
+  position_change:
+    address: position_change
+    description: Subscription stream type=position_change
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/position_change_event'
+  order_update:
+    address: order_update
+    description: Subscription stream type=order_update (authenticated)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      event:
+        $ref: '#/components/messages/order_update_event'
+  gateway_rpc:
+    address: /gateway/v1/ws
+    description: Gateway query/execute RPC over WS (same discriminated messages as REST /query and /execute); v2 at /gateway/ws/v2
+      adds concurrent dispatch with client id.
+    messages:
+      request:
+        $ref: '#/components/messages/GatewayRequest'
+operations:
+  subscribe_trade:
+    action: send
+    channel:
+      $ref: '#/channels/trade'
+  subscribe_best_bid_offer:
+    action: send
+    channel:
+      $ref: '#/channels/best_bid_offer'
+  subscribe_all_bbo:
+    action: send
+    channel:
+      $ref: '#/channels/all_bbo'
+  subscribe_book_depth:
+    action: send
+    channel:
+      $ref: '#/channels/book_depth'
+  subscribe_latest_candlestick:
+    action: send
+    channel:
+      $ref: '#/channels/latest_candlestick'
+  subscribe_funding_rate:
+    action: send
+    channel:
+      $ref: '#/channels/funding_rate'
+  subscribe_funding_payment:
+    action: send
+    channel:
+      $ref: '#/channels/funding_payment'
+  subscribe_liquidation:
+    action: send
+    channel:
+      $ref: '#/channels/liquidation'
+  subscribe_fill:
+    action: send
+    channel:
+      $ref: '#/channels/fill'
+  subscribe_position_change:
+    action: send
+    channel:
+      $ref: '#/channels/position_change'
+  subscribe_order_update:
+    action: send
+    channel:
+      $ref: '#/channels/order_update'
+components:
+  messages:
+    trade_event:
+      name: trade_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: trade
+    best_bid_offer_event:
+      name: best_bid_offer_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: best_bid_offer
+    all_bbo_event:
+      name: all_bbo_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: all_bbo
+    book_depth_event:
+      name: book_depth_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: book_depth
+    latest_candlestick_event:
+      name: latest_candlestick_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: latest_candlestick
+    funding_rate_event:
+      name: funding_rate_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: funding_rate
+    funding_payment_event:
+      name: funding_payment_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: funding_payment
+    liquidation_event:
+      name: liquidation_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: liquidation
+    fill_event:
+      name: fill_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: fill
+    position_change_event:
+      name: position_change_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: position_change
+    order_update_event:
+      name: order_update_event
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            const: order_update
+    Subscribe:
+      name: Subscribe
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          method:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          stream:
+            type: object
+            additionalProperties: true
+            properties:
+              type:
+                type: string
+                enum:
+                - trade
+                - best_bid_offer
+                - all_bbo
+                - book_depth
+                - latest_candlestick
+                - funding_rate
+                - funding_payment
+                - liquidation
+                - fill
+                - position_change
+                - order_update
+              product_id:
+                type:
+                - integer
+                - 'null'
+              subaccount:
+                type: string
+    GatewayRequest:
+      name: GatewayRequest
+      payload:
+        type: object
+        additionalProperties: true
+  schemas: {}

@@ -1,0 +1,290 @@
+asyncapi: 3.0.0
+info:
+  title: MEXC Spot WebSocket API (v3, protobuf)
+  version: '2026-12-22'
+  description: 'Hand-maintained; NO official AsyncAPI. Wire format: control plane JSON {method:SUBSCRIPTION|UNSUBSCRIPTION|PING,params:[channel...]},
+    data plane BINARY protobuf frames decoded as PushDataV3ApiWrapper (oneof body, 15 message types) — AsyncAPI
+    payload schema below is a JSON-shape approximation of the wrapper ONLY; real decoding requires the .proto files.
+    Old host wbs.mexc.com and old JSON channel names are refused (Blocked). Aggregated deals/depth/bookTicker @10ms
+    removed 2026-12-01 08:00 UTC -> @50ms|@100ms. Limits: max 30 subscriptions/connection, 100 req/s, 24h connection
+    life, disconnect after 30s unsubscribed / 60s no traffic (send PING). Private: connect wss://wbs-api.mexc.com/ws?listenKey=<key>
+    (60min, keepalive via REST).'
+  x-source: hand-maintained from official docs
+  x-audited: '2026-12-22'
+  x-official-docs: https://www.mexc.com/api-docs/spot-v3/websocket-market-streams
+  x-wire-format: protobuf (data) + JSON (control)
+defaultContentType: application/octet-stream
+servers:
+  production:
+    host: wbs-api.mexc.com
+    pathname: /ws
+    protocol: wss
+    description: Public; private appends ?listenKey=...
+channels:
+  control:
+    address: control
+    description: JSON SUBSCRIPTION/UNSUBSCRIPTION/PING -> ack/PONG. Not a data channel.
+    messages:
+      push:
+        contentType: application/json
+        payload:
+          type: object
+          additionalProperties: true
+  aggregatedDeals:
+    address: spot@public.aggre.deals.v3.api.pb@{interval}@{symbol}
+    description: Aggregated trades
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicAggreDealsV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      interval:
+        schema:
+          type: string
+        description: 50ms|100ms
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+  aggregatedDepth:
+    address: spot@public.aggre.depth.v3.api.pb@{interval}@{symbol}
+    description: Aggregated depth increments
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicAggreDepthsV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      interval:
+        schema:
+          type: string
+        description: 50ms|100ms
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+  aggregatedBookTicker:
+    address: spot@public.aggre.bookTicker.v3.api.pb@{interval}@{symbol}
+    description: Best bid/ask, push on change only
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicAggreBookTickerV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      interval:
+        schema:
+          type: string
+        description: 50ms|100ms
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+  limitDepth:
+    address: spot@public.limit.depth.v3.api.pb@{symbol}@{level}
+    description: Partial depth snapshot
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicLimitDepthsV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+      level:
+        schema:
+          type: string
+        description: 5|10|20
+  increaseDepth:
+    address: spot@public.increase.depth.v3.api.pb@{symbol}
+    description: Incremental depth (channel spelling to re-verify on official page; proto type attested)
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicIncreaseDepthsV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+  bookTickerBatch:
+    address: spot@public.bookTicker.batch.v3.api.pb@{symbol}
+    description: Batch book ticker
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicBookTickerBatchV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+  miniTicker:
+    address: spot@public.miniTicker.v3.api.pb@{symbol}@{timezone}
+    description: Mini ticker single
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicMiniTickerV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+      timezone:
+        schema:
+          type: string
+        description: UTC+8
+  miniTickers:
+    address: spot@public.miniTickers.v3.api.pb@{timezone}
+    description: Mini tickers all
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicMiniTickersV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      timezone:
+        schema:
+          type: string
+        description: UTC+8
+  kline:
+    address: spot@public.kline.v3.api.pb@{symbol}@{interval}
+    description: Kline
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PublicSpotKlineV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: BTCUSDT
+      interval:
+        schema:
+          type: string
+        description: Min1|Min5|Min15|Min30|Min60|Hour4|Hour8|Day1|Week1|Month1
+  privateAccount:
+    address: spot@private.account.v3.api
+    description: Account updates (listenKey)
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PrivateAccountV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+  privateDeals:
+    address: spot@private.deals.v3.api
+    description: Own fills (listenKey)
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PrivateDealsV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+  privateOrders:
+    address: spot@private.orders.v3.api
+    description: Own orders (listenKey)
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          $ref: '#/components/schemas/PushDataV3ApiWrapper'
+        x-protobuf-message: PrivateOrdersV3Api
+        x-protobuf-source: github.com/mexcdevelop/websocket-proto (16 .proto, Apache-2.0)
+operations:
+  aggregatedDeals:
+    action: receive
+    channel:
+      $ref: '#/channels/aggregatedDeals'
+  aggregatedDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/aggregatedDepth'
+  aggregatedBookTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/aggregatedBookTicker'
+  limitDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/limitDepth'
+  increaseDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/increaseDepth'
+  bookTickerBatch:
+    action: receive
+    channel:
+      $ref: '#/channels/bookTickerBatch'
+  miniTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/miniTicker'
+  miniTickers:
+    action: receive
+    channel:
+      $ref: '#/channels/miniTickers'
+  kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+  privateAccount:
+    action: receive
+    channel:
+      $ref: '#/channels/privateAccount'
+  privateDeals:
+    action: receive
+    channel:
+      $ref: '#/channels/privateDeals'
+  privateOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/privateOrders'
+components:
+  schemas:
+    PushDataV3ApiWrapper:
+      type: object
+      description: JSON-shape approximation of protobuf wrapper; decode binary with websocket-proto .proto files
+      properties:
+        channel:
+          type: string
+        symbol:
+          type: string
+        symbolId:
+          type: string
+        createTime:
+          type: integer
+          format: int64
+        sendTime:
+          type: integer
+          format: int64
+        body:
+          description: 'protobuf oneof: publicDeals|publicAggreDeals|publicIncreaseDepths|publicLimitDepths|publicAggreDepths|publicIncreaseDepthsBatch|publicBookTicker|publicMiniTicker|publicMiniTickers|publicAggreBookTicker|publicBookTickerBatch|publicSpotKline|privateOrders|privateDeals|privateAccount'

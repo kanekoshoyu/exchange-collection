@@ -1,0 +1,3515 @@
+# Mercado Bitcoin REST — converted from official vendor Swagger 2.0, see info.x-converted-from. See ../README.md
+openapi: 3.0.3
+info:
+  contact:
+    email: contato@mercadobitcoin.com.br
+    name: API Support
+    url: https://suporte.mercadobitcoin.com.br
+  description: '# Overview
+
+    Before using Mercado Bitcoin''s APIs, please consult [here](https://www.mercadobitcoin.com.br/termo-de-uso-apis) the provisions
+    of the APIs Terms of Service.
+
+    ### Endpoint
+
+    All requests is made with `/api/v4` context (except /oauth2/token).
+
+
+    ### WebSocket API
+
+    If you are looking for WebSocket API documentation [click here](https://ws.mercadobitcoin.net/docs/v0)
+
+
+    # Rate Limit
+
+
+    <b>The default rate limit total:</b> 500 requests/min.
+
+
+    Considering both private and public information. Each endpoint has its own rate limit, as described in the endpoints section.
+    If you need to increase this number, please contact us via trade.support@mercadobitcoin.com.br.
+
+
+    # Errors
+
+
+    ### Domain error examples
+
+
+    Our errors will have a pattern on every invalid request return
+
+
+    In them you will identify a mapping of information that will tell you the location of the error and the specific error,
+    as well as a description to better describe the error.
+
+
+    `DOMAIN` = Error domain
+
+
+    e.g: TRADING(Trading services)
+
+
+    `MODULE` = Use case that is running
+
+
+    e.g: GET_ORDER(search endpoint of order by id)
+
+
+    `ERROR` = Specific error caused on request
+
+
+    e.g: ORDER_NOT_FOUND(id used for search does not exist in our base)
+
+
+    Response status code: `400`
+
+
+    Response body payload
+
+    ```json
+
+    {
+
+    "code": "TRADING|GET_ORDER|ORDER_NOT_FOUND",
+
+    "message": "This order_id not found"
+
+    }
+
+    ```
+
+
+    ### Possible errors return
+
+
+    Error | Description
+
+    ----------|-------------
+
+    API_UNAVAILABLE | API temporarily disabled
+
+    FORBIDDEN | Invalid login or password
+
+    INVALID_SYMBOL | {symbol} param does not exist or it''s not on the BASE-QUOTE format, ex: BTC-BRL
+
+    INVALID_PARAMETER | Invalid parameter value
+
+    INSUFFICIENT_BALANCE | Insufficient balance to carry out the operation
+
+    ORDER_NOT_FOUND | This order_id not found
+
+    ADDRESS_NOT_REGISTERED | Address not registered or marked as trusted
+
+    PROBLEM_TRANSFERRING | Problem transferring digital currency
+
+    INVALID_ACCESS | Attempting to access a persistence method with a read-only key
+
+    INVALID_BANK_ACCOUNT | Bank account not registered or not marked as trusted
+
+    INVALID_WITHDRAWAL_VALUE | Withdrawal to savings account must be less than BRL 5000.00
+
+    WITHDRAWAL_AMOUNT_LIMIT | This amount exceeds the withdrawal limit of Reais for the last 24 hours
+
+    WITHDRAWAL_DIGITAL_AMOUNT_LIMIT | This amount exceeds the digital currency withdrawal limit for the last 24 hours
+
+    MINIMUM_WITHDRAWAL_AMOUNT | Minimum amount for withdrawals in Reais is R$ 50,00
+
+    MINIMUM_BITCOIN_TRANSFERS | Minimum value of Bitcoin transfers to external address is 0.001 BTC
+
+    MINIMUM_LITECOIN_TRANSFERS | Minimum value of Litecoin transfers to external address is 0.009 LTC
+
+    MIN_MAX_BITCOIN_EXCEEDED | Minimum or maximum amount of Bitcoin exceeded
+
+    MIN_MAX_LITECOIN_EXCEEDED | Minimum or maximum amount of Litecoin exceeded
+
+    MIN_MAX_BRL_EXCEEDED | Minimum unit price (BRL 0.01) or maximum exceeded
+
+    DUPLICATE_STATUS | Duplicate status
+
+    INVALID_STATUS_VALUE | Status value is invalid
+
+    INVALID_DECIMAL_PLACES | Invalid number of decimal places entered
+
+    PARAMETER_SIZE_LARGE | Parameter size larger than allowed
+
+    INVALID_TRANSFER_ID | Invalid transfer. The ID entered does not exist in your account.
+
+    MINIMUM_BCASH_TRANSFERS | Minimum value of transfers from BCash to external address is 0.001 BCH
+
+    MIN_MAX_BCASH_EXCEEDED | Minimum or maximum amount of BCash exceeded
+
+    MINIMUM_XRP_TRANSFERS | Minimum transfer value from XRP (Ripple) to external address is 10 XRP
+
+    MIN_MAX_XRP_EXCEEDED | Minimum or maximum amount of XRP exceeded
+
+    MINIMUM_ETHEREUM_TRANSFERS | Minimum transfer value from Ethereum to external address is 0.004 ETH
+
+    MIN_MAX_ETHEREUM_EXCEEDED | Minimum or maximum amount of Ethereum exceeded
+
+    INVALID_ADDRESS | Invalid address for transfer
+
+    REQUEST_RATE_EXCEEDED | Request rate exceeded the request limit in the range
+
+    REQUEST_DENIED | Request denied: high request rate or invalid request
+
+    REQUEST_BLOCKED | Requests temporarily blocked
+
+    TWO_FACTOR_NOT_ENABLED | Two-factor authentication not enabled or recently activated
+
+    INVALID_LIMIT_PRICE | Price Limit value is below the minimum or is not less than the Stop Limit value
+
+    INVALID_MAX_LIMIT_PRICE | Limit price is higher than max value
+
+    INVALID_MIN_LIMIT_PRICE | Limit price is lower than min value
+
+    INVALID_MAX_QUANTITY | Quantity (volume) is higher than max value
+
+    INVALID_MIN_QUANTITY | Quantity (volume) is lower than min value
+
+    INVALID_PAIR | Base or Quote is invalid
+
+    MARKET_IS_CLOSED | Market is closed for the pair; the message informs when it is scheduled to open
+
+    CREATE_ORDER_NOT_ALLOWED | Order placement temporarily suspended for the pair
+
+    INVALID_COIN_PAIR | Coin pair is not configured
+
+    EXCEEDED_COST_LIMIT | The minimum or maximum cost has been exceeded; the message informs the limits
+
+    EXCEEDED_PRICE_LIMIT | The minimum or maximum price has been exceeded; the message informs the limits
+
+    EXCEEDED_QUANTITY | The minimum or maximum quantity has been exceeded; the message informs the limits
+
+    EXCEEDED_VOLUME_LIMIT | The minimum or maximum volume has been exceeded; the message informs the limits
+
+    INVALID_COST | Cost must be a multiple of the value informed in the message
+
+    INVALID_COST_OR_QUANTITY | Invalid cost or quantity, fill only one of the fields
+
+    EMPTY_QUANTITY | Quantity cannot be empty
+
+    INVALID_EXTERNAL_ID | The param externalId is invalid or longer than allowed
+
+    INVALID_SIDE | Side must be sell on stoplimit orders
+
+    INVALID_STOP_PRICE | The param limitPrice cannot be higher than stopPrice
+
+    MISSING_FIELD | Param stopPrice cannot be empty in stoplimit orders
+
+    ASSET_NETWORKS_NOT_FOUND | The asset couldn''t exist or there is no network active
+
+    INVALID_SYMBOL_NETWORK | Invalid symbol or invalid network
+
+    DEPOSIT_UNAVAILABLE | Deposit unavailable or disable for the symbol
+
+    API_GENERIC_ERROR | An unexpected error has occurred
+
+    ROUTE_NOT_FOUND | This route not found
+
+    COIN_PAIR_DISABLED | Coin pair is disabled
+
+    INVALID_QUANTITY | Quantity is invalid; on limit orders it must be a multiple of the round lot informed in the message
+
+    INVALID_PRICE | Price must be a multiple of the tick size informed in the message
+
+    EXTERNAL_ID | externalId has a conflict
+
+    REQUEST_ERROR | Invalid request parameters
+
+    INVALID_PARAMETER_COST | The param cost should not be used for sales orders
+
+    INVALID_ORDER_TYPE | Invalid order type
+
+    INVALID_FIELD | Invalid type or value for a filter field; the message informs the field
+
+    NFT_VALIDATION | NFT orders can''t be manipulated by API
+
+    LP_MARKET_DISABLED | Market disabled to LP orders
+
+    LP_MARKET_QTD_EXCEEDED | Market quantity exceeded to LP orders
+
+    LP_USER_NOT_ALLOWED | Liquidity provider not allowed to open LP orders
+
+    LP_LIMIT_PRICE_NOT_ALLOWED | Order LP must not have limit_price
+
+    LP_STOP_PRICE_NOT_ALLOWED | Order LP must not have stop_price
+
+    LP_COST_REQUIRED | Order LP must have cost for BUY orders
+
+    UNEXPECTED_ERROR | An unexpected error has occurred to cancel order
+
+    INVALID_STATUS | Order status is invalid
+
+    CANCEL_ORDER_NOT_ALLOWED | Cancel order not allowed
+
+    ERROR_GET_BALANCE | Error to get user balance
+
+    ERROR_CREATE_ACCOUNT | Error creating new account
+
+    INVALID_AMOUNT | Amount less or equal 0
+
+    EMPTY_ACCOUNT_ID | Empty account id
+
+    EMPTY_TRANSACTION_ID | Empty transaction id
+
+    EMPTY_RECIPIENT_ACCOUNT_ID | Empty recipient account id
+
+    SAME_ACCOUNT | Transfer to same wallet
+
+    ACCOUNT_NOT_VALID | Account is not valid
+
+    TRADING_TO_TRADING_NOT_SUPPORTED | Transfers between two trading accounts are not supported
+
+    AMOUNT_PRECISION_TOO_HIGH | The amount has more decimal places than allowed for this asset
+
+    DUPLICATE_TRANSACTION | Transaction already processed
+
+    TRANSACTION_OUTSIDE_IDEMPOTENCY_WINDOW | Transaction is outside the idempotency window
+
+    BAD_REQUEST | Invalid request data
+
+    API_ERROR | Can not execute operation
+
+    INVALID_BASE_QUOTE | This BASE-QUOTE is invalid or not found
+
+    LIMIT_MAX_ALLOWED | Max limit allowed is 1000
+
+    SYMBOL_IS_INVALID | {symbol} param does not exist or it''s not on the BASE-QUOTE format, ex: BTC-BRL
+
+    SYMBOLS_IS_REQUIRED | The param symbols must not be empty
+
+    FROM_IS_REQUIRED | The param from must not be empty if you don''t use countback
+
+    TO_IS_INVALID | The param to must be a valid Unix timestamp (UTC)
+
+    INVALID_RESOLUTION | The param resolution is not one of the allowed values
+
+    RESOLUTION_PARSER_ERROR | An unexpected error has occurred to parse the param resolution
+
+    ASSET_FEE_NOT_FOUND | The asset couldn''t exist or the withdrawal is not active
+
+    INVALID_FEE | Fee reported does not correspond to the practiced. Check the correct value in {List Symbols} API
+
+    INVALID_NETWORK | Network switching not available for this asset
+
+    MAX_WALLETOUT_EXECED | Max daily limit to wallet out exceeded
+
+    INVALID_DESCRIPTION | Invalid description: maximum of 30 characters
+
+    TOO_MANY_SYMBOLS | Too many symbols
+
+
+    ### Unauthorized error example
+
+
+    Response status code: `401`
+
+
+    Response body payload
+
+    ```json
+
+    {
+
+    "error": {
+
+    "code": 401,
+
+    "status": "Unauthorized",
+
+    "reason": "Access token is not active",
+
+    "message": "Access credentials are invalid"
+
+    }
+
+    }
+
+    ```
+
+    ### Forbidden error example
+
+
+    Response status code: `403`
+
+
+    Response body payload
+
+    ```json
+
+    {
+
+    "error": {
+
+    "code": 403,
+
+    "status": "Forbidden",
+
+    "message": "Access credentials are not sufficient to access this resource"
+
+    }
+
+    }
+
+    ```
+
+
+    ### Internal server error example
+
+
+    Response status code: `500`
+
+
+    Response body payload
+
+    ```json
+
+    {
+
+    "code": "API|INTERNAL_SERVER_ERROR",
+
+    "message": "An unexpected error has occurred"
+
+    }
+
+    ```
+
+
+    # Travel Rule
+
+
+    According to Brazilian law all cryptocurrency transfers must inform travel rule data for each request.
+
+
+    Once a deposit is identified the client is notified and balance isn''t updated until the travel rule information is provided.
+
+
+    Optionally clients can check on List Deposits endpoint to identify pending deposits without travel rule data and inform
+    it using Release Pending Deposit endpoint
+
+
+    ## Purpose Code
+
+
+    Each International Transfer should inform a purpose according to below tables
+
+
+    ### Purpose Codes for transfers below US$ 50,000
+
+
+    Code | Description
+
+    ----------|-------------
+
+    12995 | Comércio e serviços Comércio de produtos
+
+    32999 | Uso pessoal Viagens e turismo
+
+    37994 | Uso pessoal Enviar para pessoas
+
+    46002 | Comércio e serviços Softwares e serviços de tecnologia
+
+    46978 | Comércio e serviços Serviços de negócios
+
+    46992 | Comércio e serviços Serviços gerais
+
+    67995 | Uso pessoal Minha conta no exterior
+
+    72980 | Investimentos e Capital Crédito no exterior
+
+    72997 | Investimentos e Capital Juros de crédito no exterior
+
+    91992 | Outra finalidade
+
+
+    ### Purpose Codes for transfers above US$ 50,000
+
+    Code | Description
+
+    ----------|-------------
+
+    12029 | Comércio de bens Operações de back to back
+
+    12108 | Recebimento antecipado Até 360 dias
+
+    12115 | Recebimento antecipado Mais de 360 dias
+
+    12122 | Recebimento posterior Até 360 dias
+
+    12139 | Recebimento posterior Mais de 360 dias
+
+    12186 | Comércio de bens Ativos virtuais
+
+    12407 | Pagamento antecipado Até 180 dias
+
+    12414 | Pagamento antecipado de 181 até 360 dias
+
+    12421 | Pagamento antecipado Mais de 360 dias
+
+    12438 | Pagamento posterior Até 180 dias
+
+    12445 | Pagamento posterior de 181 até 360 dias
+
+    12452 | Pagamento posterior Mais de 360 dias
+
+    12823 | Comércio de bens Mercadorias sem trânsito aduaneiro
+
+    22301 | Transportes Frete sobre exportação
+
+    22318 | Transportes Frete sobre importação
+
+    22325 | Transportes Meios de transporte com tripulação
+
+    22332 | Transportes Passagens
+
+    22349 | Transportes Outros
+
+    27100 | Seguros Seguro sobre fretes / transportes
+
+    27117 | Seguros Seguro sobre prêmios
+
+    27124 | Seguros Seguro sobre indenização
+
+    32999 | Viagens internacionais
+
+    37028 | Transferências unilaterais Impostos
+
+    37217 | Transferências unilaterais Patrimônio
+
+    37303 | Transferências unilaterais Manutenção de residentes
+
+    37310 | Transferências unilaterais Contribuições de seguridade social
+
+    37327 | Transferências unilaterais Contribuições de fundos de pensão
+
+    37334 | Transferências unilaterais Doações e cooperação internacional
+
+    37358 | Transferências unilaterais Outras
+
+    46002 | Técnico, profissional e administrativo Computação e informação
+
+    46019 | Técnico, profissional e administrativo Serviços financeiros
+
+    46026 | Técnico, profissional e administrativo Reparos, manutenção e assistências
+
+    46033 | Técnico, profissional e administrativo Agricultura, mineração, tratamento de resíduos e serviços relacionados
+
+    46040 | Técnico, profissional e administrativo Gestão e jurídicos
+
+    46057 | Técnico, profissional e administrativo Serviços de engenharia/arquitetura e outros serviços técnicos
+
+    46105 | Serviços diversos Construção
+
+    46112 | Serviços diversos Marcas registradas e franquias
+
+    46129 | Serviços diversos Patentes e tecnologia
+
+    46136 | Serviços diversos Direitos de utilização de marcas
+
+    46150 | Pessoais culturais, saúde e educação Jogos e apostas
+
+    46167 | Pessoais culturais, saúde e educação Outros tipos de entretenimento
+
+    46198 | Serviços diversos Receitas e despesas governamentais
+
+    46208 | Outros Aluguel de imóveis e equipamentos
+
+    46215 | Outros Compra e venda de imóveis
+
+    46222 | Outros Reembolsos por serviços prestados ou recebidos – empresas de mesmo grupo econômico
+
+    46239 | Outros Cessão de créditos
+
+    46246 | Outros Indenizações não relacionadas a seguro
+
+    47001 | Técnico, profissional e administrativo Serviços postais e courier
+
+    47018 | Técnico, profissional e administrativo Serviços de telecomunicações
+
+    47063 | Técnico, profissional e administrativo Pesquisa e desenvolvimento
+
+    47111 | Técnico, profissional e administrativo Serviços de manufatura
+
+    47173 | Técnico, profissional e administrativo Audiovisuais e serviços relacionados
+
+    47551 | Direitos autorais Cópia e distribuição de software
+
+    47568 | Direitos autorais Outras licenças de distribuição
+
+    47575 | Direitos autorais Cessão ou uso de software
+
+    47582 | Direitos autorais Cessão ou uso de outros
+
+    47609 | Serviços diversos Despesa sobre transações comerciais
+
+    47908 | Outros Salários e outras compensações
+
+    47922 | Outros Direitos de atletas profissionais
+
+    47939 | Outros Créditos de carbono e afins
+
+    52027 | Mercado financeiro e de capitais Ações e fundos de investimentos
+
+    52106 | Mercado financeiro e de capitais Juros de títulos no país
+
+    52113 | Mercado financeiro e de capitais Juros de títulos - mercado externo
+
+    52144 | Mercado financeiro e de capitais Ágios e deságios de títulos no Brasil
+
+    52429 | Empréstimos, financiamentos e créditos Juros sobre operações
+
+    52436 | Empréstimos, financiamentos e créditos Juros sobre outras operações
+
+    52443 | Rendas de capitais Dividendos e distribuição de lucros
+
+    52508 | Capitais brasileiros Juros sobre depósitos
+
+    67005 | Mercado financeiro e de capitais Ações
+
+    67043 | Mercado financeiro e de capitais Fundos de investimento
+
+    67050 | Mercado financeiro e de capitais BDR
+
+    67108 | Títulos de dívida Até 360 dias
+
+    67115 | Títulos de dívida Mais 360 dias
+
+    67201 | Derivativos Prêmios de opções e ajustes periódicos
+
+    67218 | Derivativos Margens, garantias e colaterais
+
+    67438 | Empréstimos, financiamentos e créditos Até 360 dias
+
+    67445 | Empréstimos, financiamentos e créditos Mais 360 dias
+
+    67476 | Investimento direto Fusão ou aquisição
+
+    67483 | Investimento direto Outros
+
+    67531 | Capitais brasileiros Depósitos
+
+    67919 | Capitais brasileiros Participação em capital internacional
+
+    67971 | Capitais brasileiros RERCT
+
+    72007 | Mercado financeiro e de capitais Ações
+
+    72045 | Mercado financeiro e de capitais Fundos de investimento
+
+    72090 | Mercado financeiro e de capitais DR
+
+    72124 | Títulos no mercado externo Até 360 dias
+
+    72131 | Títulos no mercado externo mais 360 dias
+
+    72210 | Derivativos Margens, garantias e colaterais
+
+    72241 | Derivativos Prêmios de opções e ajustes periódicos
+
+    72423 | Empréstimos, financiamentos e créditos Até 360 dias
+
+    72430 | Empréstimos, financiamentos e créditos Mais 360 dias
+
+    72447 | Investimento direto Fusão ou aquisição
+
+    72454 | Investimento direto Outros
+
+    72533 | Capitais estrangeiros Depósitos
+
+
+    # Authentication
+
+    ### Client Credential
+
+    This is a Oauth2 `client_credential` flow.
+
+
+    It uses client id and secret to authenticate a user. These data
+
+    are sent as parameters to the [/oauth2/token](#tag/Authorize) endpoint.
+
+
+    The client_id refers to `API key id` and client_secret to `API key secret`.
+
+
+    You must generate an API key id and secret on MercadoBitcoin platform. Follow this link: [Generate API token and secret](https://central.ajuda.mercadobitcoin.com.br/servicedesk/customer/portal/22/article/667811896)
+
+
+    If the id and secret are valid, then the server issues an access token (`access_token`)
+
+    and returns it in the response. The access token needs to be sent on every request in the `Authorization` header.'
+  title: Mercado Bitcoin API
+  version: v5.36.1
+  x-logo:
+    altText: MercadoBitcoin
+    backgroundColor: '#FFFFFF'
+    url: https://static.mercadobitcoin.com.br/web/img/logos/mb/main-logo-color.svg
+  x-source: https://api.mercadobitcoin.net/api/v4/docs/swagger.yaml
+  x-converted-from: Official vendor Swagger 2.0 (host api.mercadobitcoin.net, basePath /api/v4), mechanically converted to
+    OpenAPI 3.0.3 on 2026-12-23; no endpoints/fields added or removed. /oauth2/token is outside the /api/v4 context per vendor
+    description but is listed in the vendor paths.
+  x-retrieved: '2026-12-23'
+servers:
+- url: https://api.mercadobitcoin.net/api/v4
+  description: Production (vendor host+basePath)
+paths:
+  /{asset}/fees:
+    get:
+      description: 'Request for asset''s withdraw fee (network fee charge)
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/share.AssetFee'
+      summary: Get Fees From Asset
+      tags:
+      - Public Data
+      parameters:
+      - name: asset
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument asset in the form BASE(e.g. USDC)
+      - name: network
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Asset network. If not informed uses default network of the asset
+  /{symbol}/orderbook:
+    get:
+      description: 'Get current orderbook (depth of market) for the instrument.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderBookResponse'
+      summary: Get OrderBook
+      tags:
+      - Public Data
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Limit of orderbook response data per side (`asks`, `bids`). Max allowed 1000
+  /{symbol}/trades:
+    get:
+      description: 'List trades (executions).
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TradeResponse'
+                type: array
+      summary: List Trades
+      tags:
+      - Public Data
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: tid
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Trade id to find
+      - name: since
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Since trade id to find
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) of the leftmost required bar. {to} is required
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) of the rightmost required bar. {from} is required
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit of results. Max 1000
+  /accounts:
+    get:
+      description: 'Get a list of accounts owned by the user.
+
+        Usually, MercadoBitcoin works with only one default account.'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/AccountResponse'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Accounts
+      tags:
+      - Account
+    post:
+      description: Create new account to trade with.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateWalletResponse'
+      security:
+      - Bearer: []
+      summary: Create Account
+      tags:
+      - Wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWalletRequest'
+        description: Request
+  /accounts/{accountId}/{symbol}/orders:
+    get:
+      description: 'List orders from specific market (most recent first)
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 10 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/OrderResponse'
+                type: array
+      security:
+      - Bearer: []
+      summary: List orders
+      tags:
+      - Trading
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: has_executions
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter for orders with or without execution<br>Example: has_executions=true'
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Order side to be filtered<br>Enum: `buy` or `sell`'
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Order status<br>Enum: `created`, `working`, `cancelled`, `filled`'
+      - name: created_at_from
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter for orders created from the timestamp in seconds OR microseconds (UTC) entered<br>Example:created_at_from=1782390328121314 '
+      - name: created_at_to
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Filter for orders created up to the timestamp in seconds OR microseconds (UTC) entered<br>Example:created_at_to=1782827813960742
+      - name: executed_at_from
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter for orders executed from the timestamp in seconds OR microseconds (UTC) entered<br>Example:executed_at_from=1782390322696905 '
+      - name: executed_at_to
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Filter for orders executed up to the timestamp in seconds OR microseconds (UTC) entered<br>Example:executed_at_to=1782390333106094
+    post:
+      description: 'Place a new order.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 3 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOrderResponse'
+      security:
+      - Bearer: []
+      summary: Place order
+      tags:
+      - Trading
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+        description: Request
+  /accounts/{accountId}/{symbol}/orders/{orderId}:
+    delete:
+      description: 'Cancel an existing order.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 3 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelOrderResponse'
+      security:
+      - Bearer: []
+      summary: Cancel order
+      tags:
+      - Trading
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Unique order identifier
+      - name: async
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: 'Cancel an order asynchronously (default `true`)
+
+
+          If `false` the order status response will be polled until is `cancelled`'
+    get:
+      description: 'Get unique order by identifier
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+      security:
+      - Bearer: []
+      summary: Get orders
+      tags:
+      - Trading
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Unique order identifier
+  /accounts/{accountId}/{symbol}/transfers/internal:
+    post:
+      description: Transfer balance between accounts.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalTransferResponse'
+      security:
+      - Bearer: []
+      summary: Internal Transfer
+      tags:
+      - Account
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalTransferRequest'
+        description: Request
+  /accounts/{accountId}/balances:
+    get:
+      description: 'Get balances for all markets, including fiat, for an account
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 3 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CryptoBalanceResponse'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Balances
+      tags:
+      - Account
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+  /accounts/{accountId}/tier:
+    get:
+      description: Get tier tax
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/GetTierResponse'
+                type: array
+      security:
+      - Bearer: []
+      summary: Get Tier
+      tags:
+      - Account
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+  /accounts/{accountId}/{symbol}/fees:
+    get:
+      description: Get your trading fees for each symbol
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetMarketFeesResponse'
+                type: object
+      security:
+      - Bearer: []
+      summary: Get Trading Fees
+      tags:
+      - Account
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL) <br>Example:symbol=`BTC-BRL`
+  /accounts/{accountId}/cancel_all_open_orders:
+    delete:
+      description: 'Cancel all open orders for an account.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/min'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelOpenOrdersResponse'
+      security:
+      - Bearer: []
+      summary: Cancel all open orders
+      tags:
+      - Trading
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: has_executions
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Filter for orders with or without execution
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL) <br>Example:symbol=`BTC-BRL`
+  /accounts/{accountId}/orders:
+    get:
+      description: 'List orders from all markets (most recent first)
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 3 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAllOrdersResponse'
+      security:
+      - Bearer: []
+      summary: List all orders
+      tags:
+      - Trading
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: has_executions
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Filter for orders with or without execution<br>Example: has_executions=true'
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL) <br>Example:symbol=`BTC-BRL`
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Order status<br>Example: status=`created,working,cancelled,filled`'
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Size quantity of orders to find <br>Example: size=`1`'
+      - name: created_at_to
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Filter for orders created up to the timestamp in seconds OR microseconds (UTC) entered<br>Example:created_at_to=1782827813960742
+  /accounts/{accountId}/positions:
+    get:
+      description: 'Get open positions (open orders) for an account.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PositionResponse'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Positions
+      tags:
+      - Account
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbols
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL,LTC-BRL)
+  /accounts/{accountId}/wallet/{symbol}/deposits:
+    get:
+      description: List the deposits made by a user for a symbol. Fiat deposits not included.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/share.Deposit'
+                type: array
+        '400':
+          description: 'Invalid query parameter.
+
+
+            Code | Description
+
+            -----|-------------
+
+            `WALLET\|GET_DEPOSITS\|INVALID_QUERY_PARAMS` | from, to, limit, page or status is not a number, or status is not
+            0, 1, 2 or 3
+
+            `WALLET\|GET_DEPOSITS\|INVALID_PENDING_TRAVEL_RULE` | pending_travel_rule is not true or false'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+      security:
+      - Bearer: []
+      summary: List Deposits
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument asset in the form BASE (e.g. BTC)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Limit of results. Max 10. Default 10.
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Page of results. Begins at 1. Default 1.
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) for the time and date from where you want to list deposits
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) for the time and date to where you want to list deposits. Default is the current
+          time.
+      - name: network
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Network of asset (for assets with more than one network), ignored if asset in present in one network
+          only
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+          - 2
+          - 3
+        description: 'Deposit Status. Any other value returns `WALLET|GET_DEPOSITS|INVALID_QUERY_PARAMS`.
+
+
+          Status  | Description
+
+          ----------|-------------
+
+          0 | created, pending or confirmed
+
+          1 | created
+
+          2 | confirmed (credited)
+
+          3 | invalid'
+      - name: pending_travel_rule
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: 'Boolean to filter deposits by Travel Rule pending status. Accepted values: true (pending) or false (resolved).
+          Numeric values 1 and 0 are not accepted. Combine with status=0 to find pending deposits.'
+  /accounts/{accountId}/wallet/{symbol}/deposits/{depositId}:
+    patch:
+      description: 'Inform Travel Rule data to credit a pending deposit.
+
+
+        <b>LEGAL INFORMATION:</b> From 2026-11-01 00:00 America/Sao_Paulo (2026-11-01T03:00:00Z), every request to release
+        a cryptocurrency deposit must include "travel rule" information in accordance with Brazilian law. The rule applies
+        by the time of the request, regardless of when the deposit arrived.'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Withdraw'
+        '400':
+          description: 'Validation or business error.
+
+
+            Code | Description
+
+            -----|-------------
+
+            `WALLET\|RELEASE_PENDING_DEPOSIT\|TRAVEL_RULE_REQUIRED` | From 2026-11-01 00:00 America/Sao_Paulo, the request
+            has no travel_rule
+
+            `WALLET\|TRAVEL_RULE\|INVALID_CUSTODY_TYPE` | custody_type is not SELF_CUSTODY, NATIONAL_TRANSFER or INTERNATIONAL_TRANSFER
+
+            `WALLET\|TRAVEL_RULE\|INVALID_PURPOSE_CODE` | purpose_code is not a known Purpose Code
+
+            `WALLET\|RELEASE_PENDING_DEPOSIT\|BUSINESS_ERROR` | The deposit could not be released by the downstream system
+
+            `WALLET\|RELEASE_PENDING_DEPOSIT\|TRAVEL_RULE_DOWNSTREAM_REJECTED` | The deposit system rejected the travel_rule:
+            missing when required or invalid, or, when the BACEN 521 validation applies, not approved by it'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+        '404':
+          description: '`WALLET|RELEASE_PENDING_DEPOSIT|DEPOSIT_UNAVAILABLE`: deposit not found or unavailable'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+        '422':
+          description: '`API|UNPROCESSABLE_ENTITY`: malformed body, a field with the wrong type, description longer than 30
+            characters, travel_rule sent as null, or travel_rule without custody_type'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+        '500':
+          description: '`API|INTERNAL_SERVER_ERROR`: unexpected error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+      security:
+      - Bearer: []
+      summary: Release Pending Deposit
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Cryptocurrency or fiat, ex BTC, BRL, ETH.
+      - name: depositId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Deposit identifier. Obtained from List Deposits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TravelRuleDepositRequest'
+        description: Request
+  /accounts/{accountId}/wallet/{symbol}/deposits/addresses:
+    get:
+      description: Get the deposit addresses (wallet-in) and/or tag/memo. Deposits are only available for the main wallet
+        when using multiwallet.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/share.DepositAddresses'
+        '400':
+          description: 'Deposit address not available.
+
+
+            Code | Description
+
+            -----|-------------
+
+            `WALLET\|GET_DEPOSIT_ADDRESS\|GET_DEPOSIT_UNAVAILABLE` | Deposits are disabled for the symbol
+
+            `WALLET\|GET_DEPOSIT_ADDRESS\|INVALID_SYMBOL_NETWORK` | Invalid symbol or invalid network'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+      security:
+      - Bearer: []
+      summary: Get Deposit Address
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument asset in the form BASE (e.g. BTC)
+      - name: network
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Network of asset (for assets with more than one network), ignored if asset in present in one network
+          only. Check [here](https://api.mercadobitcoin.net/api/v4/docs#tag/Public-Data/paths/~1{asset}~1networks/get) for
+          available networks for a specific crypto.
+  /accounts/{accountId}/wallet/fiat/{symbol}/deposits:
+    get:
+      description: List fiat deposits made by a user for a symbol. Only BRL supported.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/share.FiatDeposit'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Fiat Deposits
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument asset in the form BASE (e.g. BRL)
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Limit of results. Max 50. Default 10
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Pagination of deposits. Begins at 1
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Unix timestamp (UTC) for the time and date from where you want to list deposits. Filter by created_at
+          field.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Unix timestamp (UTC) for the time and date to where you want to list deposits. Filter by created_at field.
+  /accounts/{accountId}/wallet/{symbol}/withdraw:
+    post:
+      description: 'Request for cryptocurrency or Brazilian Real currency transfer. So, if the coin field is filled
+
+        with "BRL", a withdraw will be made to the informed banking account. If the coin field is filled
+
+        with a cryptocurrency, a withdraw will be made to the informed wallet address.
+
+
+        <b>IMPORTANT:</b> It''s only allowed the transfer to "reliable" destinations. The need to mark as safe a wallet address
+        or banking account is a security measure.
+
+        * To mark a wallet address or banking account as "reliable", you need to have activates the ["Two-Factor Authentication
+        (2FA)"](https://www.mercadobitcoin.com.br/twostep/).
+
+        * This feature is available for all users that have an active API Trade Key.
+
+        * You can configure reliable destinations at ["Address Register"](https://www.mercadobitcoin.com.br/configuracoes/cadastro_endereco/).
+
+
+        <b>LEGAL INFORMATION:</b> From 2026-11-01 00:00 America/Sao_Paulo (2026-11-01T03:00:00Z), every cryptocurrency withdrawal
+        request must include "travel rule" information in accordance with Brazilian law. BRL withdrawals are not affected.'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Withdraw'
+        '400':
+          description: 'Validation or business error. Travel rule related codes:
+
+
+            Code | Description
+
+            -----|-------------
+
+            `WALLET\|WITHDRAW_COIN\|TRAVEL_RULE_REQUIRED` | From 2026-11-01 00:00 America/Sao_Paulo, a cryptocurrency withdrawal
+            has no travel_rule or no custody_type (absent, null or empty)
+
+            `WALLET\|TRAVEL_RULE\|INVALID_CUSTODY_TYPE` | From 2026-11-01 00:00 America/Sao_Paulo, custody_type is not exactly
+            SELF_CUSTODY, NATIONAL_TRANSFER or INTERNATIONAL_TRANSFER
+
+            `WALLET\|TRAVEL_RULE\|INVALID_PURPOSE_CODE` | purpose_code is not a known Purpose Code
+
+            `WALLET\|WITHDRAW_COIN\|TRAVEL_RULE_DOWNSTREAM_REJECTED` | The withdrawal system rejected the request with a message
+            about the travel_rule fields or, when the BACEN 521 validation applies, did not approve it
+
+
+            The other travel_rule fields are validated by the withdrawal system, not by this API. Other withdrawal errors
+            keep their own codes.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+        '422':
+          description: '`API|UNPROCESSABLE_ENTITY`: malformed body or a field with the wrong type'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseError'
+      security:
+      - Bearer: []
+      summary: Withdraw Coin
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Cryptocurrency or fiat, ex BTC, BRL, ETH.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawCoinRequest'
+        description: Request
+    get:
+      description: List withdraws by coin.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Withdraw'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Withdraw Coin
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE or QUOTE
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Pagination of withdraws
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Pagination size of withdraws(max 50)
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) of the from required withdraw
+  /accounts/{accountId}/wallet/{symbol}/withdraw/{withdrawId}:
+    get:
+      description: Get withdraw by coin and id.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Withdraw'
+      security:
+      - Bearer: []
+      summary: Get Withdraw Coin
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE or QUOTE
+      - name: withdrawId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Withdraw identifier to find
+  /candles:
+    get:
+      description: 'Request for history bars (candles).
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/prspublicdata.ListCandlesResponse'
+      summary: List Candles
+      tags:
+      - Public Data
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+      - name: resolution
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 1m, 15m, 1h, 3h, 1d, 1w, 1M(for months)
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) of the leftmost required bar
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Unix timestamp (UTC) of the rightmost required bar, including to. It can be in the future. In this case,
+          the rightmost required bar is the latest available bar.
+      - name: countback
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Number of bars (higher priority than from) starting with to. If countback is set, from will be ignored.
+  /accounts/{accountId}/wallet/withdraw/config/limits:
+    get:
+      description: Get fiat and crypto withdraw limits. The limit considers withdraws of the last 24 hours. If the value returned
+        is 0, it means that is not possible to withdraw the asset.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                properties:
+                  symbol:
+                    description: Keys in the form of symbols and values in the form of quantity
+                    example: 1.0e-05
+                    type: string
+                example:
+                  BTC: '0.00001000'
+                  ETH: '1.00000000'
+      security:
+      - Bearer: []
+      summary: Get Withdraw Limits
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: symbols
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Symbols to filter. Ex.: BTC,LTC,SHIB,BRL'
+  /accounts/{accountId}/wallet/withdraw/config/BRL:
+    get:
+      description: Get configurations of BRL cashout. The configurations includes limits and fees information.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BRLWithdrawConfig'
+      security:
+      - Bearer: []
+      summary: Get BRL Withdraw Config
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier.
+  /accounts/{accountId}/wallet/withdraw/addresses:
+    get:
+      description: List blockchain addresses available for API wallet outs. The addresses are previously registered and confirmed
+        by the user. To get this information, the wallet address must be registered into the Automated Wallet Out process
+        and the request must be done using the same IP also registered at the Automated Wallet Out process.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/CryptoWalletAddress'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Withdraw Crypto Wallet Addresses
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+      - name: asset
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Asset to filter the addresses (e.g. BTC). When omitted, addresses of all assets are listed.
+  /accounts/{accountId}/wallet/withdraw/bank-accounts:
+    get:
+      description: List bank accounts available for API cash outs
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/BankAccount'
+                type: array
+      security:
+      - Bearer: []
+      summary: List Withdraw Bank Accounts
+      tags:
+      - Wallet
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Account identifier. Obtained from List Accounts
+  /oauth2/token:
+    post:
+      description: ClientId and ClientSecret authentication.
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Oauth2AuthorizeResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Oauth2AuthorizeErrorResponse'
+      summary: Authorize user to access following Oauth2 pattern (client_credentials flow)
+      tags:
+      - Authorize
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                grant_type:
+                  type: string
+                  description: 'Should be always: `client_credentials`'
+                scope:
+                  type: string
+                  description: 'For now, should be: `global`'
+                client_id:
+                  type: string
+                  description: Credential client id
+                client_secret:
+                  type: string
+                  description: Credential client secret
+              required:
+              - grant_type
+              - scope
+              - client_id
+              - client_secret
+  /symbols:
+    get:
+      description: 'Get a list of all instruments.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/prspublicdata.ListSymbolInfoResponse'
+      summary: List Symbols
+      tags:
+      - Public Data
+      parameters:
+      - name: symbols
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL,LTC-BRL)
+  /tickers:
+    get:
+      description: 'Get current prices of the instrument.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TickerResponse'
+                type: array
+      summary: List Tickers
+      tags:
+      - Public Data
+      parameters:
+      - name: symbols
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL,LTC-BRL)
+  /{asset}/networks:
+    get:
+      description: 'Retrieves the networks associated with a specific asset (networks available for withdrawal).Please note
+        that assets in **pre-listing** or **delisted** status do not provide network information.
+
+
+        <h5 class="sc-iqsfdx sc-gyEloo dONVW hlxGDx">Rate Limit:</h5> 1 requests/sec'
+      responses:
+        '200':
+          description: Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/share.Network'
+      summary: List Networks From Asset
+      tags:
+      - Public Data
+      parameters:
+      - name: asset
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Instrument asset in the form BASE(e.g. BTC)
+components:
+  schemas:
+    AccountResponse:
+      properties:
+        currency:
+          description: Currency of the account.
+          example: BRL
+          type: string
+        currencySign:
+          description: CurrencySign of the account.
+          example: R$
+          type: string
+        id:
+          description: Account identifier (accountId)
+          example: a322205ace882ef800553118e5000066
+          type: string
+        name:
+          description: Name of the account.
+          example: Mercado Bitcoin
+          type: string
+        type:
+          description: Account type.
+          example: live
+          type: string
+      type: object
+    CancelOpenOrdersResponse:
+      properties:
+        crypto:
+          description: Crypto symbol
+          example: BTC
+          type: string
+        fiat:
+          description: Fiat symbol
+          example: BRL
+          type: string
+        order_id:
+          description: Unique order identifier
+          example: '27'
+          type: string
+        order_type:
+          description: 'String constants to describe an order type
+
+
+            Enum: `limit`, `stoplimit` and `post-only`
+
+
+            Type  | Description
+
+            ----------|-------------
+
+            limit | limit order
+
+            stoplimit | stoplimit order
+
+            post-only | post-only order'
+          example: limit
+          type: string
+        side:
+          description: 'String constants to describe an order side
+
+
+            Enum: `BID` and `ASK`
+
+
+            Side  | Description
+
+            ----------|-------------
+
+            BID | purchase (buy) order
+
+            ASK | sales (sell) order'
+          example: BID
+          type: string
+        status:
+          description: Status of request (not order status)
+          example: queued_to_cancel
+          type: string
+      type: object
+    CreateWalletRequest:
+      properties:
+        name:
+          description: It's the name of account. Should have at least 3 characters.
+          type: string
+      type: object
+    CreateWalletResponse:
+      properties:
+        account_id:
+          type: string
+        name:
+          type: string
+      type: object
+    GetTierRequest:
+      properties:
+        account_id:
+          type: string
+      type: object
+    GetTierResponse:
+      properties:
+        tier:
+          description: It's the tax tier of account.
+          example: '13'
+          type: string
+      type: object
+    GetMarketFeesResponse:
+      properties:
+        base:
+          description: Base of the market
+          example: BTC
+          type: string
+        quote:
+          description: Quote of the market
+          example: BRL
+          type: string
+        maker_fee:
+          description: Your maker fee of the market
+          example: '0.00300000'
+          type: string
+        taker_fee:
+          description: Your taker fee of the market
+          example: '0.00700000'
+          type: string
+      type: object
+    CryptoBalanceResponse:
+      properties:
+        available:
+          description: Available amount
+          example: '1000.00000050'
+          type: string
+        on_hold:
+          description: On hold balance related to open orders
+          example: '300.00000300'
+          type: string
+        symbol:
+          description: Symbol.
+          example: BRL
+          type: string
+        total:
+          description: Total balance (available + on_hold)
+          example: '1300.00000350'
+          type: string
+      type: object
+    Execution:
+      properties:
+        executed_at:
+          description: Executed at timestamp (UTC)
+          example: 1634731027
+          type: number
+        fee_rate:
+          description: Transaction charged fee (%)
+          example: '0.70000000'
+          type: string
+        id:
+          description: Id of transaction
+          example: '16'
+          type: string
+        instrument:
+          description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+          example: BTC-BRL
+          type: string
+        price:
+          description: Executed price
+          example: 500
+          type: number
+        qty:
+          description: Executed quantity (volume)
+          example: '0.001'
+          type: string
+        side:
+          description: Executed side
+          example: buy
+          type: string
+        liquidity:
+          description: Type of execution for the operation. Can be maker or taker
+          example: maker
+          type: string
+      type: object
+    InternalTransferRequest:
+      properties:
+        amount:
+          type: string
+        recipient_account_id:
+          type: string
+        transaction_id:
+          type: string
+      type: object
+    InternalTransferResponse:
+      properties:
+        transfer_id:
+          type: string
+      type: object
+    Fees:
+      properties:
+        fixed_amount:
+          description: Fixed fiat value charged in every cashout.
+          example: '0.1'
+          type: string
+        percentual:
+          description: Percentual of the total cashout value charged in the withdraw.
+          example: 2.9
+          type: string
+      type: object
+    ListAllOrdersResponse:
+      properties:
+        items:
+          description: Items. List of orders
+          items:
+            $ref: '#/components/schemas/Orders'
+          type: array
+      type: object
+    Oauth2AuthorizeErrorResponse:
+      properties:
+        code:
+          description: The internal error code.
+          example: HUH401
+          type: string
+        data:
+          properties:
+            error:
+              description: The simple error description.
+              example: invalid_client
+              type: string
+            error_description:
+              description: Details of error.
+              example: Unknown client, no client authentication included, or unsupported authentication method.
+              type: string
+          type: object
+      type: object
+    Oauth2AuthorizeResponse:
+      properties:
+        access_token:
+          description: Access token acts as a session ID that the application uses for making requests. This token should
+            be protected as if it were user credentials.
+          example: some.valid.jwt
+          type: string
+        expires_in:
+          description: The time in seconds that the token will remain valid.
+          example: 3599
+          type: integer
+        scope:
+          description: The scope witch the token is valid.
+          example: global
+          type: string
+        token_type:
+          description: The token type.
+          example: bearer
+          type: string
+      type: object
+    OrderBookResponse:
+      properties:
+        asks:
+          description: 'Array of Array of numbers (OrderbookItem)
+
+            Array of arrays with two string elements - price and volume. It is sorted by price in asc order.'
+          example:
+          - '1.0001'
+          - '1.0001'
+          items:
+            type: string
+          type: array
+        bids:
+          description: 'Array of Array of numbers (OrderbookItem)
+
+            Array of arrays with two string elements - price and volume. It is sorted by price in asc order.'
+          example:
+          - '1.0001'
+          - '1.0001'
+          items:
+            type: string
+          type: array
+        timestamp:
+          description: Timestamp when the orderbook was generated
+          type: number
+      type: object
+    OrderResponse:
+      properties:
+        avgPrice:
+          description: Simple average price. For stoplimit orders with no limit order triggered the displayed value will be
+            `0.00000000`.
+          example: 500
+          type: number
+        cost:
+          description: Cost used when placing the order (not considering fee application)
+          example: 10000
+          type: number
+        created_at:
+          description: Date of order creation timestamp (UTC)
+          example: 1782395595
+          type: number
+        created_at_microseconds:
+          description: Date of order creation timestamp with microseconds (UTC)
+          example: 1782395595325860
+          type: number
+        executions:
+          description: Executed order transactions
+          items:
+            $ref: '#/components/schemas/Execution'
+          type: array
+        externalId:
+          description: External Identifier setted by client.
+          example: '1372183'
+          type: string
+        fee:
+          description: Charged volume by fee application
+          example: '0.003'
+          type: string
+        filledQty:
+          description: Filled quantity. For stoplimit orders with no limit order triggered the displayed value will be `0.00000000`.
+          example: '0.001'
+          type: string
+        id:
+          description: Unique order identifier.
+          example: 01HCDAA7YJ68ZJ0FTEPR7DYDS1
+          type: string
+        instrument:
+          description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+          example: BTC-BRL
+          type: string
+        limitPrice:
+          description: Limit price used when placing the limit order (not considering fee application)
+          example: 9997
+          type: number
+        qty:
+          description: Volume used when placing the order (not considering fee application)
+          example: '0.01000000'
+          type: string
+        side:
+          description: 'String constants to describe an order side
+
+
+            Enum: `buy` `sell`
+
+
+            Side  | Description
+
+            ----------|-------------
+
+            buy | purchase order
+
+            sell | sales order'
+          example: buy
+          type: string
+        status:
+          description: 'String constants to describe an order status.
+
+
+            Enum: `created` `working` `cancelled` `filled`
+
+
+            Status  | Description
+
+            ----------|-------------
+
+            created | order is created and waiting to be processed
+
+            working | order is created but not fully executed yet
+
+            cancelled | order is cancelled
+
+            filled | order is fully executed'
+          example: filled
+          type: string
+        stopPrice:
+          description: Stop price trigger used when placing the stop limit order
+          example: 18000
+          type: number
+        type:
+          description: 'String constants to describe an order type
+
+
+            Enum: `market`, `limit`, `stoplimit` and `post-only`
+
+
+            Type  | Description
+
+            ----------|-------------
+
+            market | market order
+
+            limit | limit order
+
+            stoplimit | stoplimit order
+
+            post-only | post-only order'
+          example: limit
+          type: string
+        updated_at:
+          description: Date of last order update timestamp (UTC)
+          example: 1782395601
+          type: number
+        updated_at_microseconds:
+          description: Date of last order update timestamp with microseconds (UTC)
+          example: 1782395601244344
+          type: number
+      type: object
+    Orders:
+      properties:
+        created_at:
+          description: Date of order creation timestamp (UTC)
+          example: 1782395595
+          type: number
+        created_at_microseconds:
+          description: Date of order creation timestamp with microseconds (UTC)
+          example: 1782395595325860
+          type: number
+        filledQty:
+          description: Filled Quantity. For stoplimit orders with no limit order triggered the displayed value will be `0.00000000`.
+          example: '0.001'
+          type: string
+        id:
+          description: Unique order identifier.
+          example: 01HCDAA7YJ68ZJ0FTEPR7DYDS1
+          type: string
+        instrument:
+          description: Instrument symbol in the form BASE-QUOTE(e.g. BTC-BRL)
+          example: BTC-BRL
+          type: string
+        limitPrice:
+          description: Limit price used when placing the limit order (not considering fee application)
+          example: 9997
+          type: number
+        qty:
+          description: Volume used when placing the order (not considering fee application)
+          example: '0.001'
+          type: string
+        side:
+          description: 'String constants to describe an order side
+
+
+            Enum: `buy` `sell`
+
+
+            Side  | Description
+
+            ----------|-------------
+
+            buy | purchase order
+
+            sell | sales order'
+          example: buy
+          type: string
+        status:
+          description: 'String constants to describe an order status.
+
+
+            Enum: `created` `working` `cancelled` `filled`
+
+
+            Status  | Description
+
+            ----------|-------------
+
+            created | order is created and waiting to be processed
+
+            working | order is created but not fully executed yet
+
+            cancelled | order is cancelled
+
+            filled | order is fully executed'
+          example: filled
+          type: string
+        stopPrice:
+          description: Stop price trigger used when placing the stop limit order
+          example: 18000
+          type: number
+        type:
+          description: 'String constants to describe an order type
+
+
+            Enum: `market`, `limit`, `stoplimit` and `post-only`
+
+
+            Type  | Description
+
+            ----------|-------------
+
+            market | market order
+
+            limit | limit order
+
+            stoplimit | stoplimit order
+
+            post-only | post-only order'
+          example: limit
+          type: string
+        updated_at:
+          description: Date of last order update timestamp (UTC)
+          example: 1782395601
+          type: number
+        updated_at_microseconds:
+          description: Date of last order update timestamp with microseconds (UTC)
+          example: 1782395601244344
+          type: number
+        external_id:
+          description: External customized order Id
+          example: external-id-informed-by-user
+          type: string
+      type: object
+    PlaceOrderRequest:
+      properties:
+        async:
+          description: 'Create an order asynchronously (default `false`)
+
+
+            If `true` the order status response can be `created`'
+          example: true
+          type: boolean
+        cost:
+          description: Quote currency amount to be spent (used only for orders with type `market` and side `buy`)
+          example: 100
+          type: number
+        externalId:
+          description: External customized order Id
+          example: '134872873'
+          type: string
+        limitPrice:
+          description: Limit price per base currency (used only for orders with type `limit`, `post-only` or `stoplimit`)
+          example: 9997
+          type: number
+        qty:
+          description: Order quantity (volume). Required only if cost is not set
+          example: '0.001'
+          type: string
+        side:
+          description: 'String constants to describe an order side
+
+
+            Enum: `buy` `sell`
+
+
+            Side  | Description
+
+            ----------|-------------
+
+            buy | purchase order
+
+            sell | sales order'
+          example: buy
+          type: string
+        stopPrice:
+          description: Price that triggers a limit order creation (used only for orders with type `stoplimit`)
+          example: 1000
+          type: number
+        type:
+          description: 'String constants to describe an order type
+
+
+            Enum: `market`, `limit`, `stoplimit` and `post-only`
+
+
+            Type  | Description
+
+            ----------|-------------
+
+            market | market order
+
+            limit | limit order
+
+            stoplimit | stoplimit order
+
+            post-only | post-only order'
+          example: limit
+          type: string
+      type: object
+    PlaceOrderResponse:
+      properties:
+        orderId:
+          description: Unique alphanumeric order identifier
+          example: 01H50SZYF0WZQY8Q3NCJ2HGD8G
+          type: string
+      type: object
+    CancelOrderResponse:
+      properties:
+        status:
+          description: If the option `async` was set to `true` you order may or may not be canceled. If not, you will receive
+            the following message.
+          example: queued_to_cancel
+          type: string
+    PositionResponse:
+      properties:
+        avgPrice:
+          description: Simple average price of position trades.
+          example: 380
+          type: number
+        category:
+          description: 'Type of orders
+
+
+            Type  | Description
+
+            ----------|-------------
+
+            limit | limit order
+
+            post-only | post only order
+
+            stoplimit | stoplimit order'
+          example: limit
+          type: string
+        id:
+          description: Unique order identifier (orderId)
+          example: '27'
+          type: string
+        instrument:
+          description: Instrument symbol in the form BASE-QUOTE (e.g. "BTC-BRL").
+          example: BTC-BRL
+          type: string
+        qty:
+          description: Order quantity (volume)
+          example: '0.001'
+          type: string
+        side:
+          description: 'Side of orders
+
+
+            Side  | Description
+
+            ----------|-------------
+
+            buy | purchase order
+
+            sell | sales order'
+          example: buy
+          type: string
+      type: object
+    TickerResponse:
+      properties:
+        buy:
+          description: The last buy price.
+          example: '160.00000005'
+          type: string
+        date:
+          description: Last update date in nanoseconds.
+          example: 1636107279
+          type: integer
+        high:
+          description: The highest price
+          example: '145.00000001'
+          type: string
+        last:
+          description: The last price.
+          example: '144.07000004'
+          type: string
+        low:
+          description: The lowest price.
+          example: '143.00000002'
+          type: string
+        open:
+          description: The first price.
+          example: '143.00000007'
+          type: string
+        pair:
+          description: Pair name. It is equal to the requested one.
+          example: BTC-BRL
+          type: string
+        sell:
+          description: The last sell price.
+          example: '145.00000006'
+          type: string
+        vol:
+          description: The total volume.
+          example: '84.00100003'
+          type: string
+      type: object
+    TradeResponse:
+      properties:
+        amount:
+          description: Amount of crypt transacted
+          example: '1'
+          type: string
+        date:
+          description: Trade creation date
+          example: 1629989121
+          type: integer
+        price:
+          description: Price of trade
+          example: '15000'
+          type: string
+        tid:
+          description: Trade id
+          example: 2
+          type: integer
+        type:
+          description: Type of trade(buy or sell)
+          example: sell
+          type: string
+      type: object
+    Withdraw:
+      properties:
+        account:
+          description: Account of withdraw (if coin is fiat).
+          example: '3'
+          type: string
+        address:
+          description: Address of withdraw (if coin is crypto).
+          example: bc1qs62xef6x0tyxsz87fya6le7htc6q5wayhqdzen
+          type: string
+        coin:
+          description: Cryptocurrency or fiat, ex BTC, BRL, ETH.
+          example: BTC
+          type: string
+        created_at:
+          description: CreatedAt time of transaction
+          example: '1636047578'
+          type: string
+        description:
+          description: Description of withdraw.
+          example: description example
+          type: string
+        destination_tag:
+          description: Destination of withdraw
+          example: '100000044'
+          type: string
+        fee:
+          description: Fee of withdrawal
+          example: '0.001'
+          type: string
+        id:
+          description: Id of withdrawal transaction
+          example: 1
+          type: number
+        net_quantity:
+          description: NetQuantity for withdraw.
+          example: '1'
+          type: string
+        network:
+          description: Network of withdraw
+          example: bitcoin
+          type: string
+        quantity:
+          description: Quantity for withdraw.
+          example: '2'
+          type: string
+        status:
+          description: 'Status of withdraw.
+
+
+            Crypto withdrawals:
+
+
+            Status  | Description
+
+            ----------|-------------
+
+            1 | open (pending approval, approved or processing)
+
+            2 | done
+
+            3 | canceled
+
+
+            BRL withdrawals return the internal cash-out status:
+
+
+            Status  | Description
+
+            ----------|-------------
+
+            0 | triage
+
+            1 | processing
+
+            2 | done
+
+            3 | canceled
+
+            4 | approval
+
+            5 | verifying
+
+            6 | bank account registration needed
+
+            7 | ready to process
+
+            8 | integration
+
+            9 | integration error
+
+            10 | pending
+
+            11 | integration approval
+
+            12 | integration verifying
+
+            13 | executing integration
+
+            14 | pending (MeuBank)
+
+            15 | canceling
+
+            99 | reversal done'
+          example: 1
+          type: integer
+        tx:
+          description: Tx of coin
+          example: '0.001'
+          type: string
+        pix_end_to_end_id:
+          description: PIX end-to-end identifier. Returned only by Get Withdraw Coin, for BRL withdrawals paid via PIX.
+          example: E00000000202601011200abcdefghijk
+          type: string
+        updated_at:
+          description: UpdatedAt time of transaction
+          example: '1636047578'
+          type: string
+      type: object
+    BRLWithdrawConfig:
+      properties:
+        limit_min:
+          description: Minimum cashout value.
+          example: '50'
+          type: string
+        saving_limit_max:
+          description: Maximum cashout value of bank account type saving.
+          example: '5000'
+          type: string
+        total_limit:
+          description: 24 hours limit for fiat cashout.
+          example: '50000'
+          type: string
+        used_limit:
+          description: 24 hours limit for fiat cashout used.
+          example: '5000'
+          type: string
+        fees:
+          $ref: '#/components/schemas/Fees'
+      type: object
+    WithdrawCoinRequest:
+      properties:
+        account_ref:
+          description: If your withdraw is fiat, inform id of bank account.
+          example: 1
+          type: integer
+        address:
+          description: If your withdraw is crypto, inform crypto wallet address.
+          example: kasjdhaiucghajn1ekjhqwdkd
+          type: string
+        description:
+          description: Description withdraw. Maximum 30 characters for crypto and 140 characters for BRL.
+          example: description example
+          type: string
+        destination_tag:
+          description: Destination address tag or MEMO if it is required
+          type: string
+        network:
+          description: Network withdraw. This parameter is required for crypto with multiple networks, otherwise must be empty.
+            Check [here](https://api.mercadobitcoin.net/api/v4/docs#tag/Public-Data/paths/~1{asset}~1networks/get) for available
+            networks for a specific crypto.
+          example: stellar
+          type: string
+        quantity:
+          description: Quantity for withdraw.
+          example: '2.5'
+          type: string
+        tx_fee:
+          description: If your withdraw is crypto, inform fee for pay. Check [here](https://api.mercadobitcoin.net/api/v4/docs#tag/Public-Data/paths/~1symbols/get)
+            for correct values.
+          example: '2'
+          type: string
+        travel_rule:
+          description: Travel Rule Information. Required for cryptocurrency withdrawals from 2026-11-01 00:00 America/Sao_Paulo
+            (2026-11-01T03:00:00Z), with custody_type set to SELF_CUSTODY, NATIONAL_TRANSFER or INTERNATIONAL_TRANSFER. Not
+            required for BRL withdrawals.
+          $ref: '#/components/schemas/TravelRuleWithdrawRequest'
+          type: object
+      type: object
+    TravelRuleWithdrawRequest:
+      properties:
+        custody_type:
+          type: string
+          description: Counterpart custody. Should be SELF_CUSTODY, NATIONAL_TRANSFER, INTERNATIONAL_TRANSFER
+          example: INTERNATIONAL_TRANSFER
+        counterparty_name:
+          type: string
+          example: Company A
+        counterparty_document:
+          type: string
+          description: Optional. Identification document of the counterparty when it is a third party (for example CPF, CNPJ
+            or a foreign document). No format validation is applied; leading and trailing spaces are removed; an empty value
+            is treated as not informed.
+          example: '00000000000'
+        counterparty_relationship_code:
+          type: string
+          description: 'For companies performing INTERNATIONAL_TRANSFER only, inform the counterparty relationship
+
+
+            Code  | Description
+
+            ------|-------------
+
+            40 | Same company
+
+            50 | Other'
+          example: '40'
+        counterparty_country:
+          type: string
+          description: For INTERNATIONAL_TRANSFER only. Destination country following ISO 3166-1 alpha-2 standard.
+          example: US
+        counterparty_vasp:
+          type: string
+          description: For INTERNATIONAL_TRANSFER only. Destination VASP name according to allowed list.
+          example: VASP_A
+        purpose_code:
+          type: string
+          description: For INTERNATIONAL_TRANSFER only. See Purpose Code section for all possible values. The purpose category
+            (below_50k_usd or above_50k_usd) is derived from this code; it is not accepted as input.
+          example: '67995'
+      type: object
+    TravelRuleDepositRequest:
+      properties:
+        description:
+          type: string
+          description: Deposit release description. Optional. Maximum 30 characters.
+          example: International transfer
+        travel_rule:
+          description: Travel Rule information in snake_case. Required from 2026-11-01 00:00 America/Sao_Paulo (2026-11-01T03:00:00Z),
+            based on the time of the request and regardless of when the deposit arrived. When informed, it must include custody_type.
+          $ref: '#/components/schemas/TravelRuleDepositPayload'
+          type: object
+      type: object
+    TravelRuleDepositPayload:
+      properties:
+        custody_type:
+          type: string
+          description: Counterpart custody. Should be SELF_CUSTODY, NATIONAL_TRANSFER, INTERNATIONAL_TRANSFER
+          example: INTERNATIONAL_TRANSFER
+        counterparty_name:
+          type: string
+          example: Company A
+        counterparty_document:
+          type: string
+          description: Optional. Identification document of the counterparty when it is a third party (for example CPF, CNPJ
+            or a foreign document). No format validation is applied; leading and trailing spaces are removed; an empty value
+            is treated as not informed.
+          example: '00000000000'
+        counterparty_relationship_code:
+          type: string
+          description: 'For companies performing INTERNATIONAL_TRANSFER only, inform the counterparty relationship
+
+
+            Code  | Description
+
+            ------|-------------
+
+            40 | Same company
+
+            50 | Other'
+          example: '40'
+        counterparty_country:
+          type: string
+          description: For INTERNATIONAL_TRANSFER only. Source country following ISO 3166-1 alpha-2 standard.
+          example: US
+        counterparty_vasp:
+          type: string
+          description: Optional. Name of the counterparty VASP (the exchange or custodian that sent the deposit) for NATIONAL_TRANSFER
+            and INTERNATIONAL_TRANSFER; not used for SELF_CUSTODY. Leading and trailing spaces are removed; an empty value
+            is treated as not informed.
+          example: VASP_A
+        purpose_code:
+          type: string
+          description: For INTERNATIONAL_TRANSFER only. See Purpose Code section for all possible values. The purpose category
+            (below_50k_usd or above_50k_usd) is derived from this code; it is not accepted as input.
+          example: '67995'
+      type: object
+    ReleasePendingDepositData:
+      properties:
+        amount:
+          type: string
+          example: '0.01'
+        asset:
+          type: string
+          example: BTC
+        network:
+          type: string
+          example: bitcoin
+        block_id:
+          type: integer
+          example: 0
+        confirmations:
+          type: integer
+          example: 6
+        created:
+          type: string
+          example: '1580850926'
+        description:
+          type: string
+          example: International transfer
+        destination:
+          type: string
+          example: bc1qexample
+        fiat_amount:
+          type: string
+          example: '0'
+        id:
+          type: integer
+          example: 42
+        internal:
+          type: boolean
+          example: false
+        invalid_reason:
+          type: string
+        pending_travel_rule:
+          type: boolean
+          example: false
+        status:
+          type: string
+          example: CREDITED
+        tx:
+          type: string
+          example: '0xabc123'
+        user_id:
+          type: string
+          example: '123456'
+        vout:
+          type: integer
+          example: 0
+      type: object
+    ReleasePendingDepositResponse:
+      properties:
+        status_code:
+          type: integer
+          example: 100
+        server_unix_timestamp:
+          type: integer
+          example: 1700000000
+        response_data:
+          $ref: '#/components/schemas/ReleasePendingDepositData'
+      type: object
+    ResponseError:
+      properties:
+        code:
+          type: string
+          description: Error code in format DOMAIN|MODULE|ERROR
+          example: WALLET|TRAVEL_RULE|INVALID_CUSTODY_TYPE
+        message:
+          type: string
+          description: Human-readable error description
+          example: 'Invalid custody_type. Allowed: SELF_CUSTODY, NATIONAL_TRANSFER, INTERNATIONAL_TRANSFER'
+      type: object
+    BankAccount:
+      properties:
+        account_ref:
+          description: Bank account id informed for fiat withdrawal.
+          example: 1
+          type: integer
+        bank_code:
+          description: Bank code/number.
+          example: '208'
+          type: string
+        bank_name:
+          description: Bank name.
+          example: BTG Pactual
+          type: string
+        recipient_name:
+          description: Name of the withdrawal recipient entity.
+          example: Mercado Bitcoin
+          type: string
+        recipient_tax_id:
+          description: Tax id of the withdrawal recipient entity.
+          example: 18.213.434.0001/35
+          type: string
+        account_branch:
+          description: Bank account branch.
+          example: '0001'
+          type: string
+        account_number:
+          description: Account number.
+          example: '0123432'
+          type: string
+        account_type:
+          description: Account type. It can be CHECKING or SAVING
+          example: CHECKING
+          type: string
+        account_holder:
+          description: Joint account holder.
+          example: ''
+          type: string
+        joint_account:
+          description: Indicates if it is a joint account
+          example: false
+          type: boolean
+      type: object
+    CryptoWalletAddress:
+      properties:
+        asset:
+          description: Selected instrument asset (equal to the requested one)
+          example: BTC
+          type: string
+        address:
+          description: Crypto wallet address.
+          example: bc1qs62xef6x0tyxsz87fya6le7htc6q5wayhqdzen
+          type: string
+      type: object
+    prspublicdata.ListCandlesResponse:
+      properties:
+        c:
+          description: Closing price (last trade) in the bucket interval
+          example:
+          - '500.00000000'
+          - '1000.00000000'
+          items:
+            type: string
+          type: array
+        h:
+          description: Highest price during the bucket interval
+          example:
+          - '1000.00000000'
+          - '1000.00000000'
+          items:
+            type: string
+          type: array
+        l:
+          description: Lowest price during the bucket interval
+          example:
+          - '500.00000000'
+          - '300.00000000'
+          items:
+            type: string
+          type: array
+        o:
+          description: Opening price (first trade) in the bucket interval
+          example:
+          - '1000.00000000'
+          - '300.00000000'
+          items:
+            type: string
+          type: array
+        t:
+          description: Bucket start time (UTC)
+          example:
+          - 1652119200
+          - 1652187600
+          items:
+            type: integer
+          type: array
+        v:
+          description: Volume of trading activity during the bucket interval
+          example:
+          - '4.00000000'
+          - '2.00000000'
+          items:
+            type: string
+          type: array
+      type: object
+    prspublicdata.ListSymbolInfoResponse:
+      properties:
+        base-currency:
+          description: Base of symbol
+          example:
+          - BTC
+          items:
+            type: string
+          type: array
+        currency:
+          description: Quote of symbol
+          example:
+          - BRL
+          items:
+            type: string
+          type: array
+        deposit-minimum:
+          description: Minimum value for deposit
+          example:
+          - '0.00001'
+          items:
+            type: string
+          type: array
+        description:
+          description: Description of a symbol. Will be displayed in the chart legend for this symbol.
+          example:
+          - Bitcoin
+          items:
+            type: string
+          type: array
+        exchange-listed:
+          description: If is exchange listed
+          example:
+          - true
+          items:
+            type: boolean
+          type: array
+        exchange-traded:
+          description: This symbol is able to trade
+          example:
+          - true
+          items:
+            type: boolean
+          type: array
+        minmovement:
+          description: Minimum price difference between two consecutive orders on the orderbook
+          example:
+          - '0.00000001'
+          items:
+            type: string
+          type: array
+        pricescale:
+          description: 'Number of decimal digits allowed for the symbol price. It''s presented in the form of a scale. Example:
+            `1000` means 3 decimal digits'
+          example:
+          - 100000000
+          items:
+            type: number
+          type: array
+        session-regular:
+          description: Session that you can trade this symbol
+          example:
+          - 24x7
+          items:
+            type: string
+          type: array
+        symbol:
+          description: This is the name of the symbol. (Base - Quote)
+          example:
+          - BTC-BRL
+          items:
+            type: string
+          type: array
+        timezone:
+          description: Timezone where symbol is trading
+          example:
+          - America/Sao_Paulo
+          items:
+            type: string
+          type: array
+        type:
+          description: 'Type of symbol
+
+
+            Enum: `CRYPTO` `FAN_TOKEN` `DIGITAL_ASSET` `UTILITY_TOKEN` `DEFI`'
+          example:
+          - CRYPTO
+          items:
+            type: string
+          type: array
+        withdraw-minimum:
+          description: Minimum value for withdrawal
+          example:
+          - '0.0003'
+          items:
+            type: string
+          type: array
+        withdrawal-fee:
+          description: Withdrawal fee in mercado bitcoin
+          example:
+          - '0.0002'
+          items:
+            type: string
+          type: array
+        min-price:
+          description: Minimum price to place order
+          example:
+          - '230000.00000000'
+          items:
+            type: string
+          type: array
+        max-price:
+          description: Maximum price to place order
+          example:
+          - '1571759.96784993'
+          items:
+            type: string
+          type: array
+        min-volume:
+          description: Minimum volume to place order
+          example:
+          - '0.00000150'
+          items:
+            type: string
+          type: array
+        max-volume:
+          description: Maximum volume to place order
+          example:
+          - '8.46076128'
+          items:
+            type: string
+          type: array
+        min-cost:
+          description: Minimum cost to place order
+          example:
+          - '0.90000000'
+          items:
+            type: string
+          type: array
+        max-cost:
+          description: Maximum cost to place order
+          example:
+          - '1000000.00000000'
+          items:
+            type: string
+          type: array
+        round-lot:
+          description: Minimum order quantity increment (step size) for the symbol
+          example:
+          - '0.00001000'
+          items:
+            type: string
+          type: array
+      type: object
+    share.AssetFee:
+      properties:
+        asset:
+          description: Selected instrument asset (equal to the requested one)
+          example: USDC
+          type: string
+        network:
+          type: string
+          description: Network of withdrawal
+          example: stellar
+        deposit_minimum:
+          description: Minimum asset quantity for deposit
+          example: '0.004'
+          type: string
+        deposit_confirmations_required:
+          description: Network confirmations required for confirm deposit
+          example: '3'
+          type: string
+        withdraw_minimum:
+          description: Minimum asset quantity for withdrawal
+          example: '0.001'
+          type: string
+        withdrawal_fee:
+          description: Fee value to cover the transaction costs (matching value with the field "tx_fee" of the [POST/withdrawCoin
+            endpoint](https://api.mercadobitcoin.net/api/v4/docs#tag/Wallet/paths/~1accounts~1{accountId}~1wallet~1{symbol}~1withdraw/post))
+          example: '0.01'
+          type: string
+      type: object
+    share.Deposit:
+      properties:
+        id:
+          description: Deposit identifier
+          type: integer
+          example: 41002
+        address:
+          description: Address of deposit
+          type: string
+          example: nrM1Ke8UsuFktMsmKgfXvqZH2gTLkZxtTG
+        address_tag:
+          description: Secondary address identifier for coins like XRP.
+          type: string
+          example: 101742499
+        amount:
+          description: Amount of deposit
+          type: string
+          example: 2.5
+        coin:
+          description: Coin of deposit
+          type: string
+          example: XLM
+        confirmTimes:
+          description: 'Confirmations for deposit X / Y, X = Current, Y = Required ( For this coins: "BRL", "BTC", "LTC",
+            "BCH", "XRP", "ETH", the current is not showed )'
+          type: string
+          example: 12 / 12
+        createdAt:
+          description: CreatedAt time of deposit
+          type: number
+          example: 646415100
+        network:
+          description: Network of deposit
+          type: string
+          example: stellar
+        origin:
+          description: List of sender addresses
+          items:
+            type: string
+            example: klm3el7SusKftMSMkxfVvQZh5nTzkxTtPQ
+          type: array
+        status:
+          description: Status of deposit
+          type: string
+          example: 1
+        transaction_id:
+          description: TransactionId of operation on blockchain
+          type: string
+          example: e10e3ea123e99a4ec3999ca5ac2a57e23468e994e1b4tt324fe028bbf83548e577
+        transferType:
+          description: Type of transfer, internal or external
+          type: string
+          example: external
+        pending_travel_rule:
+          description: true = deposit pending travel rule, false = travel rule resolved, null = not applicable
+          type: boolean
+          x-nullable: true
+        travel_rule:
+          description: 'Travel rule data object (e.g. {"self_custody": true}), null when absent'
+          type: object
+          x-nullable: true
+      type: object
+    share.Network:
+      properties:
+        coin:
+          type: string
+          description: Cryptocurrency ex BTC, XLM, ETH.
+          example: XLM
+        network:
+          type: string
+          description: Network of withdrawal
+          example: stellar
+      type: object
+    share.DepositAddresses:
+      properties:
+        config:
+          type: object
+          description: Asset extra deposit config
+          properties:
+            contract_address:
+              type: string
+              description: Contract address of instrument in the selected network (if any)
+              example: '0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9'
+        addresses:
+          type: array
+          description: Array of addresses
+          items:
+            $ref: '#/components/schemas/share.Addresses'
+      type: object
+    share.Addresses:
+      properties:
+        hash:
+          type: string
+          description: Deposit address in the selected network
+        extra:
+          type: object
+          description: Asset extra information such as tag and/or memo
+          properties:
+            address_tag:
+              type: string
+              description: Address tag and/or memo for deposit
+              example: '1000001'
+        qrcode:
+          type: object
+          description: QR code of address in base64 and its format
+          properties:
+            base64:
+              type: string
+              description: Deposit address of instrument in base64 encoded format
+            format:
+              type: string
+              description: Image format after base64 decoding
+              example: png
+      type: object
+    share.FiatDeposit:
+      properties:
+        id:
+          description: Fiat deposit identifier.
+          type: integer
+          example: 1234
+        amount:
+          description: Amount of deposit
+          type: string
+          example: '10.5'
+        coin:
+          description: Coin of deposit
+          type: string
+          example: BRL
+        status:
+          description: Status of deposit
+          type: string
+          example: CREDITED
+        transferType:
+          description: Type of transfer. (e.g. pix)
+          type: string
+          example: pix
+        source:
+          type: object
+          description: Information from source of fiat deposit
+          properties:
+            bank_code:
+              type: string
+              description: Bank code/number.
+              example: '208'
+            bank_name:
+              type: string
+              description: Bank name.
+              example: BTG Pactual
+            account_branch:
+              type: string
+              description: Bank account branch.
+              example: '0001'
+            account_number:
+              type: string
+              description: Account number.
+              example: '0123432'
+        created_at:
+          description: Creation unix timestamp
+          type: number
+          example: 646415100
+        updated_at:
+          description: Last update unix timestamp
+          type: number
+          example: 646415100
+      type: object
+    Addresses:
+      properties:
+        hash:
+          type: string
+          description: Deposit address in the selected network
+          example: 0x7Fc66xxxxxxA76Ad7xxxxxx37bFc5xxxxxxDDaE9
+        extra:
+          type: object
+          description: Asset extra information such as tag and/or memo
+          properties:
+            address_tag:
+              type: string
+              description: Address tag and/or memo for deposit
+              example: '1000001'
+        qrcode:
+          type: object
+          description: QR code of address in base64 and its format
+          properties:
+            base64:
+              example: iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtjufAAABfUlEQVR4nO2XXXLDQAiDuQH3v6VusJWEHdxO+6bmKZ78eD8ywy4CTOr8eqE+/F28qhrAaX4WvIzy5quLX1XoWWZ5tW5Av9zAvcxynkiG4vp/uA5GC2OW5zLxrSPhRzwTXEI/rm/5kOC6SqoTyusznzO8pAczl7Gj/SDLlUy6hUQ/OlmWS/QWY275B53lTCdXs5VH7X5C3AmlwpOJXnc/GV6TrsUNlDw3shw2HYlDS7/iluI6GbiwLr26pzgEpl/AP+osV7jcUeEbbD5kuBKLbx7NBiDMdZC27NJHld1ZrqLgwVR17nt3Poe4slXBcsXBRRLlquUJ3ZTdaz8hPs76ziq11yjHRMtPB/T2jRSvmSq8kO7bzzNcn+2WJKf16Bsh7rA5q9Sb1m+Il7pGeXA5MwVkuTtfzeCoKtm4Zfg0PZaeM0r9L8s99440OJf3KJ+efUm+cUtyj4qSHjN7pbl7kypkZussP+NJj2aLEubXoCs0T390lP/1v+/D38C/AFLmLEPGvzbTAAAAAElFTkSuQmCC
+              type: string
+              description: Deposit address of instrument in base64 encoded format
+            format:
+              type: string
+              description: Image format after base64 decoding
+              example: png
+      type: object
+  securitySchemes:
+    Bearer:
+      type: apiKey
+      name: Authorization
+      in: header
+      description: 'Enter the token with the `Bearer: ` prefix, e.g. "Bearer abcde12345".'

@@ -1,0 +1,153 @@
+# OSL WS — authored from official docs 2026-12-23.
+asyncapi: 3.0.0
+info:
+  title: OSL Global WebSocket API
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from docs.glb.osl.com. Spot public wss://stream-api.osl.com/v2/ws/public, private wss://stream-api.osl.com/v2/ws/private
+    (login ACCESS-KEY/passphrase/timestamp/sign HMAC-SHA256(timestamp+GET+/user/verify) base64); futures public wss://stream-api.osl.com/openapi/v1/ws,
+    private .../openapi/v1/ws/user. Subscribe {"op":"subscribe","args":[{"channel":"ticker","instType":"sp","instId":"btcusdt"}]}.
+    Ping every 30s -> pong; 100 conn/IP, 1000 channels/conn. HK: wss://stream-hk.osl.com/ws/v5/{public,private,trade} (+oslsandbox).
+    GAP: channel catalogue beyond ticker/orders/fills/assets not transcribed.'
+  x-source: https://docs.glb.osl.com/reference/spot-websocket-overview
+  x-retrieved: '2026-12-23'
+servers:
+  spot_public:
+    host: stream-api.osl.com
+    protocol: wss
+    pathname: /v2/ws/public
+  spot_private:
+    host: stream-api.osl.com
+    protocol: wss
+    pathname: /v2/ws/private
+  futures_public:
+    host: stream-api.osl.com
+    protocol: wss
+    pathname: /openapi/v1/ws
+  futures_private:
+    host: stream-api.osl.com
+    protocol: wss
+    pathname: /openapi/v1/ws/user
+  hk_public:
+    host: stream-hk.osl.com
+    protocol: wss
+    pathname: /ws/v5/public
+  hk_private:
+    host: stream-hk.osl.com
+    protocol: wss
+    pathname: /ws/v5/private
+  hk_trade:
+    host: stream-hk.osl.com
+    protocol: wss
+    pathname: /ws/v5/trade
+channels:
+  ticker:
+    address: ticker
+    summary: Spot ticker (instId,lastPr,open24h,high24h,low24h,change24h,bidPr,baseVolume,ts)
+    messages:
+      event:
+        name: tickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+      subscribe:
+        name: tickerSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  orders:
+    address: orders
+    summary: Private order updates
+    messages:
+      event:
+        name: ordersEvent
+        payload:
+          type: object
+          additionalProperties: true
+      subscribe:
+        name: ordersSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  fills:
+    address: fills
+    summary: Private fills
+    messages:
+      event:
+        name: fillsEvent
+        payload:
+          type: object
+          additionalProperties: true
+      subscribe:
+        name: fillsSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  assets:
+    address: assets
+    summary: Private asset/balance changes
+    messages:
+      event:
+        name: assetsEvent
+        payload:
+          type: object
+          additionalProperties: true
+      subscribe:
+        name: assetsSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  control:
+    address: control
+    summary: login/subscribe/ping/pong
+    messages:
+      event:
+        name: controlEvent
+        payload:
+          type: object
+          additionalProperties: true
+      subscribe:
+        name: controlSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+  send_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/ticker'
+  receive_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/orders'
+  send_orders:
+    action: send
+    channel:
+      $ref: '#/channels/orders'
+  receive_fills:
+    action: receive
+    channel:
+      $ref: '#/channels/fills'
+  send_fills:
+    action: send
+    channel:
+      $ref: '#/channels/fills'
+  receive_assets:
+    action: receive
+    channel:
+      $ref: '#/channels/assets'
+  send_assets:
+    action: send
+    channel:
+      $ref: '#/channels/assets'
+  receive_control:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+  send_control:
+    action: send
+    channel:
+      $ref: '#/channels/control'

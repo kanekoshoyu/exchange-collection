@@ -1,0 +1,940 @@
+asyncapi: 3.0.0
+info:
+  title: Lighter RH (Robinhood Chain) WebSocket API
+  version: 1.0.0
+  description: 'Authored AsyncAPI 3.0.0 (Lighter publishes none) from official https://docs.lighter.xyz/api/websocket.md retrieved
+    2026-12-22. Same channels as Lighter mainnet plus live_points (RH only). Signing chain 466324, USDG, separate accounts/keys.
+    Subscribe {type:subscribe,channel:order_book/{id}}; private channels add auth token in subscribe message. Responses: subscribed/<ch>
+    snapshot, update/<ch>, channel colon-form. Keepalive frame every 2 min (ping->pong). Readonly: wss://api.rh.lighter.xyz/stream?readonly=true.
+    RH has no tier WS limits. order_book: full snapshot then 50ms deltas, no depth parameter documented; verify begin_nonce==prev
+    nonce. market_stats partial shared-baseline not yet deployed on RH mainnet (docs 2026-12-22).'
+  x-retrieved: '2026-12-22'
+servers:
+  mainnet:
+    host: api.rh.lighter.xyz
+    pathname: /stream
+    protocol: wss
+    description: Lighter RH mainnet
+  testnet:
+    host: api.rh-testnet.lighter.xyz
+    pathname: /stream
+    protocol: wss
+    description: Lighter RH testnet
+channels:
+  orderBook:
+    address: order_book/{marketIndex}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+    messages:
+      update:
+        $ref: '#/components/messages/orderBook'
+    x-auth: public
+  ticker:
+    address: ticker/{marketIndex}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+    messages:
+      update:
+        $ref: '#/components/messages/ticker'
+    x-auth: public
+  marketStats:
+    address: market_stats/{marketIndex}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+    messages:
+      update:
+        $ref: '#/components/messages/marketStats'
+    x-auth: public
+  trade:
+    address: trade/{marketIndex}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+    messages:
+      update:
+        $ref: '#/components/messages/trade'
+    x-auth: public
+  candle:
+    address: candle/{marketIndex}/{resolution}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+      resolution:
+        description: e.g. 1m, 5m, 15m, 1h, 4h, 1d
+    messages:
+      update:
+        $ref: '#/components/messages/candle'
+    x-auth: public
+  markPriceCandle:
+    address: mark_price_candle/{marketIndex}/{resolution}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+      resolution:
+        description: e.g. 1m, 5m, 15m, 1h, 4h, 1d
+    messages:
+      update:
+        $ref: '#/components/messages/markPriceCandle'
+    x-auth: public
+  spotMarketStats:
+    address: spot_market_stats/{marketIndex}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+    messages:
+      update:
+        $ref: '#/components/messages/spotMarketStats'
+    x-auth: public
+  height:
+    address: height
+    messages:
+      update:
+        $ref: '#/components/messages/height'
+    x-auth: public
+  accountAll:
+    address: account_all/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountAll'
+    x-auth: private (auth token in subscribe)
+  accountMarket:
+    address: account_market/{marketId}/{accountId}
+    parameters:
+      marketId:
+        $ref: '#/components/parameters/marketIndex'
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountMarket'
+    x-auth: private (auth token in subscribe)
+  userStats:
+    address: user_stats/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/userStats'
+    x-auth: private (auth token in subscribe)
+  accountTx:
+    address: account_tx/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountTx'
+    x-auth: private (auth token in subscribe)
+  accountAllOrders:
+    address: account_all_orders/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountAllOrders'
+    x-auth: private (auth token in subscribe)
+  accountOrders:
+    address: account_orders/{marketIndex}/{accountId}
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountOrders'
+    x-auth: private (auth token in subscribe)
+  accountAllTrades:
+    address: account_all_trades/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountAllTrades'
+    x-auth: private (auth token in subscribe)
+  accountAggregatedTrades:
+    address: account_aggregated_trades/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountAggregatedTrades'
+    x-auth: private (auth token in subscribe)
+  accountAllPositions:
+    address: account_all_positions/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountAllPositions'
+    x-auth: private (auth token in subscribe)
+  accountAllAssets:
+    address: account_all_assets/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/accountAllAssets'
+    x-auth: private (auth token in subscribe)
+  poolData:
+    address: pool_data/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/poolData'
+    x-auth: public
+  poolInfo:
+    address: pool_info/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/poolInfo'
+    x-auth: public
+  notification:
+    address: notification/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/notification'
+    x-auth: private (auth token in subscribe)
+  livePoints:
+    address: live_points/{accountId}
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+    messages:
+      update:
+        $ref: '#/components/messages/livePoints'
+    x-auth: private (auth token in subscribe)
+  boMarketStats:
+    address: bo_market_stats/{marketIndex}
+    messages:
+      update:
+        $ref: '#/components/messages/boMarketStats'
+    x-auth: public
+    parameters:
+      marketIndex:
+        $ref: '#/components/parameters/marketIndex'
+  upDownCandle:
+    address: up_down_candle/{symbol}/{duration}/{resolution}
+    messages:
+      update:
+        $ref: '#/components/messages/upDownCandle'
+    x-auth: public
+    parameters:
+      symbol:
+        description: symbol
+        schema:
+          type: string
+      duration:
+        description: duration
+        schema:
+          type: string
+      resolution:
+        description: resolution
+        schema:
+          type: string
+  rfq:
+    address: rfq
+    messages:
+      update:
+        $ref: '#/components/messages/rfq'
+    x-auth: "unknown \u2014 verify (rfq)"
+  accountSpotAvgEntryPrices:
+    address: account_spot_avg_entry_prices/{accountId}
+    messages:
+      update:
+        $ref: '#/components/messages/accountSpotAvgEntryPrices'
+    x-auth: private (auth token in subscribe)
+    parameters:
+      accountId:
+        $ref: '#/components/parameters/accountId'
+  control:
+    address: /stream (control)
+    description: subscribe/unsubscribe/ping/sendTx on same socket; not a subscribed channel
+    messages:
+      subscribeRequest:
+        $ref: '#/components/messages/subscribeRequest'
+      ping:
+        $ref: '#/components/messages/ping'
+      pong:
+        $ref: '#/components/messages/pong'
+      shutdown:
+        $ref: '#/components/messages/shutdown'
+      sendTxRequest:
+        $ref: '#/components/messages/sendTxRequest'
+      sendTxBatchRequest:
+        $ref: '#/components/messages/sendTxBatchRequest'
+operations:
+  subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/subscribeRequest'
+  ping:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/ping'
+  sendTx:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/sendTxRequest'
+  sendTxBatch:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/sendTxBatchRequest'
+  receiveOrderBook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderBook'
+    messages:
+    - $ref: '#/channels/orderBook/messages/update'
+  receiveTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/update'
+  receiveMarketStats:
+    action: receive
+    channel:
+      $ref: '#/channels/marketStats'
+    messages:
+    - $ref: '#/channels/marketStats/messages/update'
+  receiveTrade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+    messages:
+    - $ref: '#/channels/trade/messages/update'
+  receiveCandle:
+    action: receive
+    channel:
+      $ref: '#/channels/candle'
+    messages:
+    - $ref: '#/channels/candle/messages/update'
+  receiveMarkPriceCandle:
+    action: receive
+    channel:
+      $ref: '#/channels/markPriceCandle'
+    messages:
+    - $ref: '#/channels/markPriceCandle/messages/update'
+  receiveSpotMarketStats:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMarketStats'
+    messages:
+    - $ref: '#/channels/spotMarketStats/messages/update'
+  receiveHeight:
+    action: receive
+    channel:
+      $ref: '#/channels/height'
+    messages:
+    - $ref: '#/channels/height/messages/update'
+  receiveAccountAll:
+    action: receive
+    channel:
+      $ref: '#/channels/accountAll'
+    messages:
+    - $ref: '#/channels/accountAll/messages/update'
+  receiveAccountMarket:
+    action: receive
+    channel:
+      $ref: '#/channels/accountMarket'
+    messages:
+    - $ref: '#/channels/accountMarket/messages/update'
+  receiveUserStats:
+    action: receive
+    channel:
+      $ref: '#/channels/userStats'
+    messages:
+    - $ref: '#/channels/userStats/messages/update'
+  receiveAccountTx:
+    action: receive
+    channel:
+      $ref: '#/channels/accountTx'
+    messages:
+    - $ref: '#/channels/accountTx/messages/update'
+  receiveAccountAllOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/accountAllOrders'
+    messages:
+    - $ref: '#/channels/accountAllOrders/messages/update'
+  receiveAccountOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/accountOrders'
+    messages:
+    - $ref: '#/channels/accountOrders/messages/update'
+  receiveAccountAllTrades:
+    action: receive
+    channel:
+      $ref: '#/channels/accountAllTrades'
+    messages:
+    - $ref: '#/channels/accountAllTrades/messages/update'
+  receiveAccountAggregatedTrades:
+    action: receive
+    channel:
+      $ref: '#/channels/accountAggregatedTrades'
+    messages:
+    - $ref: '#/channels/accountAggregatedTrades/messages/update'
+  receiveAccountAllPositions:
+    action: receive
+    channel:
+      $ref: '#/channels/accountAllPositions'
+    messages:
+    - $ref: '#/channels/accountAllPositions/messages/update'
+  receiveAccountAllAssets:
+    action: receive
+    channel:
+      $ref: '#/channels/accountAllAssets'
+    messages:
+    - $ref: '#/channels/accountAllAssets/messages/update'
+  receivePoolData:
+    action: receive
+    channel:
+      $ref: '#/channels/poolData'
+    messages:
+    - $ref: '#/channels/poolData/messages/update'
+  receivePoolInfo:
+    action: receive
+    channel:
+      $ref: '#/channels/poolInfo'
+    messages:
+    - $ref: '#/channels/poolInfo/messages/update'
+  receiveNotification:
+    action: receive
+    channel:
+      $ref: '#/channels/notification'
+    messages:
+    - $ref: '#/channels/notification/messages/update'
+  receiveLivePoints:
+    action: receive
+    channel:
+      $ref: '#/channels/livePoints'
+    messages:
+    - $ref: '#/channels/livePoints/messages/update'
+  receiveBoMarketStats:
+    action: receive
+    channel:
+      $ref: '#/channels/boMarketStats'
+    messages:
+    - $ref: '#/channels/boMarketStats/messages/update'
+  receiveUpDownCandle:
+    action: receive
+    channel:
+      $ref: '#/channels/upDownCandle'
+    messages:
+    - $ref: '#/channels/upDownCandle/messages/update'
+  receiveRfq:
+    action: receive
+    channel:
+      $ref: '#/channels/rfq'
+    messages:
+    - $ref: '#/channels/rfq/messages/update'
+  receiveAccountSpotAvgEntryPrices:
+    action: receive
+    channel:
+      $ref: '#/channels/accountSpotAvgEntryPrices'
+    messages:
+    - $ref: '#/channels/accountSpotAvgEntryPrices/messages/update'
+components:
+  parameters:
+    marketIndex:
+      description: Market index integer (0 = ETH in docs examples; read IDs from orderBookDetails per exchange)
+      schema:
+        type: integer
+    accountId:
+      description: Account index integer (RH-separate)
+      schema:
+        type: integer
+  messages:
+    orderBook:
+      name: orderBook
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/orderBookEnvelope'
+    ticker:
+      name: ticker
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/tickerEnvelope'
+    marketStats:
+      name: marketStats
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/marketStatsEnvelope'
+    trade:
+      name: trade
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/tradeEnvelope'
+    candle:
+      name: candle
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    markPriceCandle:
+      name: markPriceCandle
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    spotMarketStats:
+      name: spotMarketStats
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    height:
+      name: height
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountAll:
+      name: accountAll
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountMarket:
+      name: accountMarket
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    userStats:
+      name: userStats
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountTx:
+      name: accountTx
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountAllOrders:
+      name: accountAllOrders
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountOrders:
+      name: accountOrders
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountAllTrades:
+      name: accountAllTrades
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountAggregatedTrades:
+      name: accountAggregatedTrades
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountAllPositions:
+      name: accountAllPositions
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    accountAllAssets:
+      name: accountAllAssets
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    poolData:
+      name: poolData
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    poolInfo:
+      name: poolInfo
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    notification:
+      name: notification
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    livePoints:
+      name: livePoints
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/livePointsEnvelope'
+    boMarketStats:
+      name: boMarketStats
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    upDownCandle:
+      name: upDownCandle
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    rfq:
+      name: rfq
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/rfqEnvelope'
+    accountSpotAvgEntryPrices:
+      name: accountSpotAvgEntryPrices
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/envelope'
+    subscribeRequest:
+      name: subscribeRequest
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/subscribeRequest'
+    ping:
+      name: ping
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ping'
+    pong:
+      name: pong
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/pong'
+    shutdown:
+      name: shutdown
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/shutdown'
+    sendTxRequest:
+      name: sendTxRequest
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/sendTxRequest'
+    sendTxBatchRequest:
+      name: sendTxBatchRequest
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/sendTxBatchRequest'
+  schemas:
+    envelope:
+      type: object
+      properties:
+        type: &id001
+          type: string
+        channel: *id001
+        timestamp: &id002
+          type: integer
+          format: int64
+        transaction_time:
+          type: integer
+          format: int64
+          description: microseconds, may be omitted
+        error:
+          type: object
+          properties:
+            code: *id002
+            message: *id001
+          additionalProperties: true
+      additionalProperties: true
+      required:
+      - type
+    subscribeRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - subscribe
+          - unsubscribe
+        channel: *id001
+        auth:
+          type: string
+          description: auth token, private channels only
+        market_ids:
+          type: array
+          items: *id002
+        partial: &id004
+          type: boolean
+      additionalProperties: true
+      required:
+      - type
+      - channel
+    ping:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - ping
+      additionalProperties: true
+      required:
+      - type
+    pong:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - pong
+      additionalProperties: true
+      required:
+      - type
+    shutdown:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - shutdown
+        close_in_ms: *id002
+      additionalProperties: true
+      required:
+      - type
+    sendTxRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - jsonapi/sendtx
+        data:
+          type: object
+          properties:
+            id: *id001
+            tx_type: *id002
+            tx_info:
+              description: signed tx_info from signer (chain 466324)
+          additionalProperties: true
+      additionalProperties: true
+      required:
+      - type
+      - data
+    sendTxBatchRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - jsonapi/sendtxbatch
+        data:
+          type: object
+          properties:
+            id: *id001
+            tx_types: *id001
+            tx_infos: *id001
+          additionalProperties: true
+      additionalProperties: true
+      required:
+      - type
+      - data
+    priceLevel:
+      type: object
+      properties:
+        price: *id001
+        size: *id001
+      additionalProperties: true
+      required:
+      - price
+      - size
+    orderBook:
+      type: object
+      properties:
+        code: *id002
+        asks:
+          type: array
+          items:
+            $ref: '#/components/schemas/priceLevel'
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/priceLevel'
+        offset: *id002
+        nonce: *id002
+        begin_nonce: *id002
+        last_updated_at: *id002
+      additionalProperties: true
+    orderBookEnvelope:
+      type: object
+      properties:
+        type: *id001
+        channel: *id001
+        last_updated_at: *id002
+        offset: *id002
+        order_book:
+          $ref: '#/components/schemas/orderBook'
+        timestamp: *id002
+      additionalProperties: true
+    tickerEnvelope:
+      type: object
+      properties:
+        type: *id001
+        channel: *id001
+        last_updated_at: *id002
+        nonce: *id002
+        timestamp: *id002
+        ticker:
+          type: object
+          properties:
+            s: *id001
+            a:
+              $ref: '#/components/schemas/priceLevel'
+            b:
+              $ref: '#/components/schemas/priceLevel'
+            last_updated_at: *id002
+          additionalProperties: true
+      additionalProperties: true
+    marketStats:
+      type: object
+      properties:
+        symbol: *id001
+        index_price: *id001
+        mark_price: *id001
+        mid_price: *id001
+        best_ask_price: *id001
+        best_bid_price: *id001
+        open_interest: *id001
+        open_interest_limit: *id001
+        funding_clamp_small: *id001
+        funding_clamp_big: *id001
+        last_trade_price: *id001
+        current_funding_rate: *id001
+        funding_rate: *id001
+        base_interest_rate: *id001
+        premium: *id001
+        market_id: *id002
+        funding_timestamp: *id002
+        daily_base_token_volume: &id003
+          type: number
+        daily_quote_token_volume: *id003
+        daily_price_low: *id003
+        daily_price_high: *id003
+        daily_price_change: *id003
+      additionalProperties: true
+    marketStatsEnvelope:
+      type: object
+      properties:
+        type: *id001
+        channel: *id001
+        timestamp: *id002
+        market_stats:
+          oneOf:
+          - $ref: '#/components/schemas/marketStats'
+          - type: object
+            additionalProperties:
+              $ref: '#/components/schemas/marketStats'
+            description: market_stats/all or bare market_stats with market_ids, keyed by market ID
+      additionalProperties: true
+    trade:
+      type: object
+      properties:
+        trade_id: *id002
+        trade_id_str: *id001
+        tx_hash: *id001
+        type:
+          type: string
+          enum:
+          - trade
+          - liquidation
+          - deleverage
+          - market-settlement
+        market_id: *id002
+        market_symbol: *id001
+        market_kind:
+          type: string
+          enum:
+          - spot
+          - bo
+          - perps
+        size: *id001
+        price: *id001
+        usd_amount: *id001
+        ask_id: *id002
+        ask_id_str: *id001
+        bid_id: *id002
+        bid_id_str: *id001
+        ask_account_id: *id002
+        bid_account_id: *id002
+        is_maker_ask: *id004
+        block_height: *id002
+        timestamp: *id002
+        transaction_time: *id002
+      additionalProperties: true
+    tradeEnvelope:
+      type: object
+      properties:
+        type: *id001
+        channel: *id001
+        nonce: *id002
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/trade'
+        liquidation_trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/trade'
+      additionalProperties: true
+    livePointsEnvelope:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - subscribed/live_points
+          - update/live_points
+        channel: *id001
+        total_live_points:
+          type: number
+          description: "docs structure says INTEGER, example 1234.56 \u2014 typed number"
+      additionalProperties: true
+    rfq:
+      type: object
+      properties:
+        id: *id002
+        account_index: *id002
+        market_index: *id002
+        direction: *id002
+        base_amount: *id001
+        quote_amount: *id001
+        status: *id001
+        metadata:
+          type: object
+          additionalProperties: true
+        responses:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        created_at: *id002
+        updated_at: *id002
+      additionalProperties: true
+    rfqEnvelope:
+      type: object
+      properties:
+        type: *id001
+        channel: *id001
+        rfqs:
+          type: array
+          items:
+            $ref: '#/components/schemas/rfq'
+      additionalProperties: true
