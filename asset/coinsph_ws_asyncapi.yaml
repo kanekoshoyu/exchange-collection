@@ -1,0 +1,921 @@
+# Coins.ph WS — authored AsyncAPI from official docs. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Coins.ph WebSocket API
+  version: undated (docs updated 2026-05/06)
+  description: AUTHORED 2026-12-23 from official api.docs.coins.ph reference pages public-data-streams / public-stream-payloads
+    / user-data-streams / user-data-stream-payloads; no vendor AsyncAPI found. Payload schemas authored from vendor examples+field
+    tables (examples use BNBBTC placeholder symbols in vendor docs).
+  x-authored: true
+  x-source: https://api.docs.coins.ph/reference/public-data-streams
+  x-retrieved: '2026-12-23'
+servers:
+  public:
+    host: stream.coins.ph
+    pathname: /ws
+    protocol: wss
+    description: Public
+  userData:
+    host: wsapi.pro.coins.ph
+    protocol: wss
+    description: User data /openapi/ws/<listenKey>
+channels:
+  public:
+    address: /ws
+    description: Public streams wss://stream.coins.ph/ws (also /openapi/quote/ws/v3/<stream> raw and /openapi/quote/stream?streams=
+      combined per older docs; local-book guide uses wss://wsapi.pro.coins.ph/openapi/quote/stream — host discrepancy flagged).
+      Max 1024 streams/connection.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      response:
+        $ref: '#/components/messages/SubscribeResponse'
+      ping:
+        $ref: '#/components/messages/Ping'
+      pong:
+        $ref: '#/components/messages/Pong'
+      aggregateTradeStreams:
+        $ref: '#/components/messages/AggregateTradeStreams'
+      tradeStreams:
+        $ref: '#/components/messages/TradeStreams'
+      klineCandlestickStreams:
+        $ref: '#/components/messages/KlineCandlestickStreams'
+      individualSymbolMiniTickerStream:
+        $ref: '#/components/messages/IndividualSymbolMiniTickerStream'
+      allMarketMiniTickersStream:
+        $ref: '#/components/messages/AllMarketMiniTickersStream'
+      individualSymbolTickerStream:
+        $ref: '#/components/messages/IndividualSymbolTickerStream'
+      allMarketTickersStream:
+        $ref: '#/components/messages/AllMarketTickersStream'
+      individualSymbolBookTickerStream:
+        $ref: '#/components/messages/IndividualSymbolBookTickerStream'
+      allBookTickersStream:
+        $ref: '#/components/messages/AllBookTickersStream'
+      partialBookDepthStreams:
+        $ref: '#/components/messages/PartialBookDepthStreams'
+      diffDepthStream:
+        $ref: '#/components/messages/DiffDepthStream'
+  userData:
+    address: /openapi/ws/{listenKey}
+    description: User data stream; listenKey from POST /openapi/v1/userDataStream, valid 60min, PUT keepalive, DELETE close,
+      24h max connection. Host per current docs wss://wsapi.pro.coins.ph (listenKey reference page says wss://stream.coins.ph
+      — discrepancy flagged).
+    messages:
+      accountUpdate:
+        $ref: '#/components/messages/AccountUpdate'
+      balanceUpdate:
+        $ref: '#/components/messages/BalanceUpdate'
+      orderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+    parameters:
+      listenKey:
+        description: From create listenKey endpoint
+operations:
+  sendSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/subscribe'
+  sendPing:
+    action: send
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/ping'
+  receiveSubscribeResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/response'
+  receivePong:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/pong'
+  receiveAggregateTradeStreams:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/aggregateTradeStreams'
+  receiveTradeStreams:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/tradeStreams'
+  receiveKlineCandlestickStreams:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/klineCandlestickStreams'
+  receiveIndividualSymbolMiniTickerStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/individualSymbolMiniTickerStream'
+  receiveAllMarketMiniTickersStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/allMarketMiniTickersStream'
+  receiveIndividualSymbolTickerStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/individualSymbolTickerStream'
+  receiveAllMarketTickersStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/allMarketTickersStream'
+  receiveIndividualSymbolBookTickerStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/individualSymbolBookTickerStream'
+  receiveAllBookTickersStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/allBookTickersStream'
+  receivePartialBookDepthStreams:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/partialBookDepthStreams'
+  receiveDiffDepthStream:
+    action: receive
+    channel:
+      $ref: '#/channels/public'
+    messages:
+    - $ref: '#/channels/public/messages/diffDepthStream'
+  receiveAccountUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/userData'
+    messages:
+    - $ref: '#/channels/userData/messages/accountUpdate'
+  receiveBalanceUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/userData'
+    messages:
+    - $ref: '#/channels/userData/messages/balanceUpdate'
+  receiveOrderUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/userData'
+    messages:
+    - $ref: '#/channels/userData/messages/orderUpdate'
+components:
+  messages:
+    Subscribe:
+      name: Subscribe
+      title: Subscribe
+      summary: SUBSCRIBE/UNSUBSCRIBE/LIST_SUBSCRIPTIONS request (id unsigned int; error table says params/id as strings in
+        one example — vendor inconsistency)
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - method
+        - id
+        properties:
+          method:
+            type: string
+            enum:
+            - SUBSCRIBE
+            - UNSUBSCRIBE
+            - LIST_SUBSCRIPTIONS
+          params:
+            type: array
+            items:
+              type: string
+            description: Stream names <symbol>@<streamType>, lowercase symbol
+          id:
+            type: integer
+      examples:
+      - name: example
+        payload:
+          method: SUBSCRIBE
+          params:
+          - btcusdt@aggTrade
+          - btcusdt@depth
+          id: 1
+    SubscribeResponse:
+      name: SubscribeResponse
+      title: SubscribeResponse
+      summary: '{result:null,id} on success; {code,msg} on error'
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          result: {}
+          id:
+            type: integer
+          code:
+            type: integer
+          msg:
+            type: string
+      examples:
+      - name: example
+        payload:
+          result: null
+          id: 1
+    Ping:
+      name: Ping
+      title: Ping
+      summary: Ping {ping:ms} -> {pong:ms}; send every 5 min or disconnect
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - ping
+        properties:
+          ping:
+            type: integer
+      examples:
+      - name: example
+        payload:
+          ping: 1660900682429
+    Pong:
+      name: Pong
+      title: Pong
+      summary: Pong response
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - pong
+        properties:
+          pong:
+            type: integer
+      examples:
+      - name: example
+        payload:
+          pong: 1660900682429
+    AggregateTradeStreams:
+      name: AggregateTradeStreams
+      title: AggregateTradeStreams
+      summary: Aggregate Trade Streams
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+          E:
+            type: integer
+          s:
+            type: string
+          a:
+            type: integer
+          p:
+            type: string
+          q:
+            type: string
+          f:
+            type: integer
+          l:
+            type: integer
+          T:
+            type: integer
+          m:
+            type: boolean
+          M:
+            type: boolean
+      examples:
+      - name: example
+        payload:
+          e: aggTrade
+          E: 123456789
+          s: BNBBTC
+          a: 12345
+          p: '0.001'
+          q: '100'
+          f: 100
+          l: 105
+          T: 123456785
+          m: true
+          M: true
+    TradeStreams:
+      name: TradeStreams
+      title: TradeStreams
+      summary: Trade Streams
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+          E:
+            type: integer
+          s:
+            type: string
+          t:
+            type: integer
+          p:
+            type: string
+          q:
+            type: string
+          b:
+            type: integer
+          a:
+            type: integer
+          T:
+            type: integer
+          m:
+            type: boolean
+          M:
+            type: boolean
+      examples:
+      - name: example
+        payload:
+          e: trade
+          E: 123456789
+          s: BNBBTC
+          t: 12345
+          p: '0.001'
+          q: '100'
+          b: 88
+          a: 50
+          T: 123456785
+          m: true
+          M: true
+    KlineCandlestickStreams:
+      name: KlineCandlestickStreams
+      title: KlineCandlestickStreams
+      summary: Kline / Candlestick Streams
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+          E:
+            type: integer
+          s:
+            type: string
+          k:
+            type: object
+            additionalProperties: true
+            properties:
+              t:
+                type: integer
+              T:
+                type: integer
+              s:
+                type: string
+              i:
+                type: string
+              f:
+                type: integer
+              L:
+                type: integer
+              o:
+                type: string
+              c:
+                type: string
+              h:
+                type: string
+              l:
+                type: string
+              v:
+                type: string
+              n:
+                type: integer
+              x:
+                type: boolean
+              q:
+                type: string
+              V:
+                type: string
+              Q:
+                type: string
+              B:
+                type: string
+      examples:
+      - name: example
+        payload:
+          e: kline
+          E: 123456789
+          s: BNBBTC
+          k:
+            t: 123400000
+            T: 123460000
+            s: BNBBTC
+            i: 1m
+            f: 100
+            L: 200
+            o: '0.0010'
+            c: '0.0020'
+            h: '0.0025'
+            l: '0.0015'
+            v: '1000'
+            n: 100
+            x: false
+            q: '1.0000'
+            V: '500'
+            Q: '0.500'
+            B: '123456'
+    IndividualSymbolMiniTickerStream:
+      name: IndividualSymbolMiniTickerStream
+      title: IndividualSymbolMiniTickerStream
+      summary: Individual Symbol Mini Ticker Stream
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+          E:
+            type: integer
+          s:
+            type: string
+          c:
+            type: string
+          o:
+            type: string
+          h:
+            type: string
+          l:
+            type: string
+          v:
+            type: string
+          q:
+            type: string
+      examples:
+      - name: example
+        payload:
+          e: 24hrMiniTicker
+          E: 123456789
+          s: BNBBTC
+          c: '0.0025'
+          o: '0.0010'
+          h: '0.0025'
+          l: '0.0010'
+          v: '10000'
+          q: '18'
+    AllMarketMiniTickersStream:
+      name: AllMarketMiniTickersStream
+      title: AllMarketMiniTickersStream
+      summary: All Market Mini Tickers Stream
+      contentType: application/json
+      payload:
+        type: array
+        items:
+          type: object
+          additionalProperties: true
+          properties: {}
+      examples:
+      - name: example
+        payload:
+        - {}
+    IndividualSymbolTickerStream:
+      name: IndividualSymbolTickerStream
+      title: IndividualSymbolTickerStream
+      summary: Individual Symbol Ticker Stream
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+          E:
+            type: integer
+          s:
+            type: string
+          p:
+            type: string
+          P:
+            type: string
+          w:
+            type: string
+          x:
+            type: string
+          c:
+            type: string
+          Q:
+            type: string
+          b:
+            type: string
+          B:
+            type: string
+          a:
+            type: string
+          A:
+            type: string
+          o:
+            type: string
+          h:
+            type: string
+          l:
+            type: string
+          v:
+            type: string
+          q:
+            type: string
+          O:
+            type: integer
+          C:
+            type: integer
+          F:
+            type: integer
+          L:
+            type: integer
+          n:
+            type: integer
+      examples:
+      - name: example
+        payload:
+          e: 24hrTicker
+          E: 123456789
+          s: BNBBTC
+          p: '0.0015'
+          P: '250.00'
+          w: '0.0018'
+          x: '0.0009'
+          c: '0.0025'
+          Q: '10'
+          b: '0.0024'
+          B: '10'
+          a: '0.0026'
+          A: '100'
+          o: '0.0010'
+          h: '0.0025'
+          l: '0.0010'
+          v: '10000'
+          q: '18'
+          O: 0
+          C: 86400000
+          F: 0
+          L: 18150
+          n: 18151
+    AllMarketTickersStream:
+      name: AllMarketTickersStream
+      title: AllMarketTickersStream
+      summary: All Market Tickers Stream
+      contentType: application/json
+      payload:
+        type: array
+        items:
+          type: object
+          additionalProperties: true
+          properties: {}
+      examples:
+      - name: example
+        payload:
+        - {}
+    IndividualSymbolBookTickerStream:
+      name: IndividualSymbolBookTickerStream
+      title: IndividualSymbolBookTickerStream
+      summary: Individual Symbol Book Ticker Stream
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          u:
+            type: integer
+          s:
+            type: string
+          b:
+            type: string
+          B:
+            type: string
+          a:
+            type: string
+          A:
+            type: string
+      examples:
+      - name: example
+        payload:
+          u: 400900217
+          s: BTCPHP
+          b: '25.35190000'
+          B: '31.21000000'
+          a: '25.36520000'
+          A: '40.66000000'
+    AllBookTickersStream:
+      name: AllBookTickersStream
+      title: AllBookTickersStream
+      summary: All Book Tickers Stream
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+    PartialBookDepthStreams:
+      name: PartialBookDepthStreams
+      title: PartialBookDepthStreams
+      summary: Partial Book Depth Streams
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          s:
+            type: string
+          e:
+            type: string
+          E:
+            type: integer
+          lastUpdateId:
+            type: integer
+          bids:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+          asks:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+      examples:
+      - name: example
+        payload:
+          s: XRPPHP
+          e: depth
+          E: 1665484484791
+          lastUpdateId: 160
+          bids:
+          - - '0.0024'
+            - '10'
+          asks:
+          - - '0.0026'
+            - '100'
+    DiffDepthStream:
+      name: DiffDepthStream
+      title: DiffDepthStream
+      summary: Diff. Depth Stream
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+          E:
+            type: integer
+          s:
+            type: string
+          U:
+            type: integer
+          u:
+            type: integer
+          b:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+          a:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+      examples:
+      - name: example
+        payload:
+          e: depthUpdate
+          E: 123456789
+          s: BNBBTC
+          U: 157
+          u: 160
+          b:
+          - - '0.0024'
+            - '10'
+          a:
+          - - '0.0026'
+            - '100'
+    AccountUpdate:
+      name: AccountUpdate
+      title: AccountUpdate
+      summary: Account Update
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            description: 'Event type: outboundAccountPosition'
+          E:
+            type: integer
+            description: Event time (milliseconds)
+          u:
+            type: integer
+            description: Account last update time (milliseconds)
+          B:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+              properties:
+                a:
+                  type: string
+                f:
+                  type: string
+                l:
+                  type: string
+            description: Array of balance objects
+          em:
+            type: string
+            description: Account email — only present when master account is whitelisted and a sub-account balance changed
+      examples:
+      - name: example
+        payload:
+          e: outboundAccountPosition
+          E: 1564034571105
+          u: 1564034571073
+          B:
+          - a: ETH
+            f: '10000.000000'
+            l: '0.000000'
+          em: test@coins.ph
+    BalanceUpdate:
+      name: BalanceUpdate
+      title: BalanceUpdate
+      summary: Balance Update
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            description: 'Event type: balanceUpdate'
+          E:
+            type: integer
+            description: Event time (milliseconds)
+          a:
+            type: string
+            description: Asset symbol
+          d:
+            type: string
+            description: Balance delta — positive means increase, negative means decrease
+          T:
+            type: integer
+            description: Clear time (milliseconds)
+          BS:
+            type: string
+            description: Business type — see values below
+          em:
+            type: string
+            description: Account email — only present when master account is whitelisted and a sub-account balance changed
+          BI:
+            type: string
+            description: Business serial number — only present when master account is whitelisted and a sub-account balance
+              changed
+      examples:
+      - name: example
+        payload:
+          e: balanceUpdate
+          E: 1573200697110
+          a: ETH
+          d: '100.00000000'
+          T: 1573200697068
+          BS: CHAIN_DEPOSIT
+          em: test@coins.ph
+          BI: '123456789'
+    OrderUpdate:
+      name: OrderUpdate
+      title: OrderUpdate
+      summary: Order Update
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          e:
+            type: string
+            description: 'Event type: executionReport'
+          E:
+            type: integer
+            description: Event time (milliseconds)
+          s:
+            type: string
+            description: Symbol
+          c:
+            type: string
+            description: Client order ID
+          S:
+            type: string
+            description: 'Side: BUY or SELL'
+          o:
+            type: string
+            description: 'Order type: LIMIT, MARKET, etc.'
+          f:
+            type: string
+            description: 'Time in force: GTC, IOC, FOK'
+          q:
+            type: string
+            description: Order quantity
+          p:
+            type: string
+            description: Order price
+          P:
+            type: string
+            description: Stop price
+          x:
+            type: string
+            description: Current execution type — see values below
+          X:
+            type: string
+            description: Current order status
+          r:
+            type: string
+            description: Order reject reason (NONE if not rejected)
+          i:
+            type: integer
+            description: Order ID
+          l:
+            type: string
+            description: Last executed quantity
+          z:
+            type: string
+            description: Cumulative filled quantity
+          L:
+            type: string
+            description: Last executed price
+          n:
+            type: string
+            description: Commission amount
+          N:
+            description: Commission asset (null if no commission)
+          T:
+            type: integer
+            description: Transaction time (milliseconds); -1 if not applicable
+          t:
+            type: integer
+            description: Trade ID; -1 if not applicable
+          w:
+            type: boolean
+            description: Whether the order is on the order book
+          m:
+            type: boolean
+            description: Whether this trade is the maker side
+          O:
+            type: integer
+            description: Order creation time (milliseconds)
+          Z:
+            type: string
+            description: Cumulative quote asset transacted quantity
+          Y:
+            type: string
+            description: Last quote asset transacted quantity (lastPrice × lastQty)
+          Q:
+            type: string
+            description: Quote order quantity
+      examples:
+      - name: example
+        payload:
+          e: executionReport
+          E: 1499405658658
+          s: ETHBTC
+          c: '1000087761'
+          S: BUY
+          o: LIMIT
+          f: GTC
+          q: '1.00000000'
+          p: '0.10264410'
+          P: '0.00000000'
+          x: NEW
+          X: NEW
+          r: NONE
+          i: 1241518645726809840
+          l: '0.00000000'
+          z: '0.00000000'
+          L: '0.00000000'
+          n: '0'
+          N: null
+          T: -1
+          t: -1
+          w: true
+          m: false
+          O: 1499405658657
+          Z: '0.00000000'
+          Y: '0.00000000'
+          Q: '0.00000000'

@@ -1,0 +1,3243 @@
+# Provenance: authored conversion of official vendor fragments
+# Source: https://exchange-developer.crypto.com/exchange/v1/llms.txt (ws-channel pages)
+# Collected: 2026-12-23 (Worker A tier1 P0)
+asyncapi: 3.0.0
+info:
+  title: Crypto.com Exchange WebSocket API v1 (authored AsyncAPI)
+  version: 1.0.0
+  description: 'No vendor AsyncAPI file found. Mechanically converted from official per-channel OpenAPI fragments embedded
+    in each ws-channel doc page (x-type: channel). Subscribe: {id,method:''subscribe'',params:{channels:[...]},nonce}. User
+    channels require public/auth first (HMAC-SHA256 sig, same as REST private). GAP: WS user-API command methods (private/*
+    trading over WS, subscribe/unsubscribe/heartbeat) are documented as separate pages and NOT modelled as channels here -
+    see README; payload schemas are vendor fragment schemas, may contain $refs to components merged below.'
+servers:
+  productionMarket:
+    host: stream.crypto.com/exchange/v1/market
+    protocol: wss
+  productionUser:
+    host: stream.crypto.com/exchange/v1/user
+    protocol: wss
+  uatMarket:
+    host: uat-stream.3ona.co/exchange/v1/market
+    protocol: wss
+  uatUser:
+    host: uat-stream.3ona.co/exchange/v1/user
+    protocol: wss
+channels:
+  book_instrument_name_depth:
+    address: book.{instrument_name}.{depth}
+    description: 'Order book (L2). Subscribe with channels e.g. ["book.BTCUSD-PERP.10"] or ["book.BTCUSD-PERP.50"].
+
+      Optional params: book_subscription_type (SNAPSHOT | SNAPSHOT_AND_UPDATE), book_update_frequency (10 | 100 | 500 ms).'
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["book.BTCUSD-PERP.10"]
+                  example:
+                  - book.BTCUSD-PERP.10
+                book_subscription_type:
+                  allOf:
+                  - $ref: '#/components/schemas/BookSubscriptionType'
+                  - description: For book channel only
+                book_update_frequency:
+                  allOf:
+                  - $ref: '#/components/schemas/BookUpdateFrequency'
+                  - description: 10, 100 or 500 ms; for book channel only
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsBookPayload'
+  candlestick_timeframe_instrument_name:
+    address: candlestick.{timeframe}.{instrument_name}
+    description: 'Candlestick (k-line) updates. Subscribe e.g. ["candlestick.1D.BTCUSD-PERP"]. Timeframe: 1m, 5m, 15m, 30m,
+      1h, 2h, 4h, 12h, 1D, 7D, 14D, 1M.'
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["candlestick.1D.BTCUSD-PERP"]
+                  example:
+                  - candlestick.1D.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsCandlestickPayload'
+  estimatedfunding_instrument_name:
+    address: estimatedfunding.{instrument_name}
+    description: 'Estimated funding rate for the next interval. Subscribe e.g. ["estimatedfunding.BTCUSD-PERP"].
+
+      Refers to estimated hourly rate that will be effective at the end of each hour in the next interval.
+
+      Funding intervals are 00:00 - 04:00, 04:00 - 08:00, 08:00 - 12:00, 12:00 - 16:00, 16:00 - 20:00, 20:00 - 00:00 UTC'
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["estimatedfunding.BTCUSD-PERP"]
+                  example:
+                  - estimatedfunding.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsEstimatedFundingPayload'
+  funding_instrument_name:
+    address: funding.{instrument_name}
+    description: Hourly funding rate that will settle at end of current hour. Subscribe e.g. ["funding.BTCUSD-PERP"].
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["funding.BTCUSD-PERP"]
+                  example:
+                  - funding.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsFundingPayload'
+  index_instrument_name:
+    address: index.{instrument_name}
+    description: Index price. Subscribe e.g. ["index.BTCUSD-INDEX"].
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["index.BTCUSD-INDEX"]
+                  example:
+                  - index.BTCUSD-INDEX
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsIndexPayload'
+  mark_instrument_name:
+    address: mark.{instrument_name}
+    description: Mark price (updates ~50ms). Subscribe e.g. ["mark.BTCUSD-PERP"].
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["mark.BTCUSD-PERP"]
+                  example:
+                  - mark.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsMarkPayload'
+  settlement_instrument_name:
+    address: settlement.{instrument_name}
+    description: Settlement prices. Subscribe e.g. ["settlement.BTCUSD-210528"] or wildcard.
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["settlement.BTCUSD-210528"]
+                  example:
+                  - settlement.BTCUSD-210528
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsSettlementPayload'
+  ticker_instrument_name:
+    address: ticker.{instrument_name}
+    description: Ticker updates. Subscribe with channels e.g. ["ticker.BTCUSD-PERP"].
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["ticker.BTCUSD-PERP"]
+                  example:
+                  - ticker.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsTickerPayload'
+  trade_instrument_name:
+    address: trade.{instrument_name}
+    description: Public trades. Subscribe with channels e.g. ["trade.BTCUSD-PERP"]. Returns last 50 trades on subscribe.
+    x-channel-url: wss://stream.crypto.com/exchange/v1/market
+    x-channel-group: marketData
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["trade.BTCUSD-PERP"]
+                  example:
+                  - trade.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsMarketTradePayload'
+  user_advance_order_instrument_name:
+    address: user.advance.order.{instrument_name}
+    description: OTO/OTOCO order updates. Subscribe with channel ["user.advance.order.{instrument_name}"].
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["user.advance.order.BTCUSD-PERP"]
+                  example:
+                  - user.advance.order.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsUserAdvancedOrderPayload'
+  user_order_instrument_name:
+    address: user.order.{instrument_name}
+    description: 'Order updates for the user. Subscribe with channel ["user.order.{instrument_name}"].
+
+      Initial response with same id contains current open orders for the instrument; subsequent messages (id -1) are live
+      updates.'
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["user.order.BTCUSD-PERP"]
+                  example:
+                  - user.order.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsUserOrderPayload'
+  user_trade_instrument_name:
+    address: user.trade.{instrument_name}
+    description: Trade updates for the user. Subscribe with channel ["user.trade.{instrument_name}"].
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+              description: Request id
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  description: e.g. ["user.trade.BTCUSD-PERP"]
+                  example:
+                  - user.trade.BTCUSD-PERP
+            nonce:
+              type: integer
+              description: Current timestamp in milliseconds
+      subscriptionUpdate:
+        payload:
+          $ref: '#/components/schemas/WsUserTradePayload'
+  user_account_risk:
+    address: user.account_risk
+    description: Account risk snapshot on a regular basis. Subscribe with channels \["user.account\_risk"\]. [authored from
+      official page schema list; no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.account_risk
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            account_id:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            instrument_name:
+              type: string
+            total_available_balance:
+              type: string
+              description: decimal (vendor type)
+            total_margin_balance:
+              type: string
+              description: decimal (vendor type)
+            total_initial_margin:
+              type: string
+              description: decimal (vendor type)
+            total_maintenance_margin:
+              type: string
+              description: decimal (vendor type)
+            total_position_cost:
+              type: string
+              description: decimal (vendor type)
+            total_cash_balance:
+              type: string
+              description: decimal (vendor type)
+            total_collateral_value:
+              type: string
+              description: decimal (vendor type)
+            total_session_unrealized_pnl:
+              type: string
+              description: decimal (vendor type)
+            total_session_realized_pnl:
+              type: string
+              description: decimal (vendor type)
+            is_liquidating:
+              type: boolean
+            total_effective_leverage:
+              type: string
+              description: decimal (vendor type)
+            position_limit:
+              type: string
+              description: decimal (vendor type)
+            used_position_limit:
+              type: string
+              description: decimal (vendor type)
+            total_isolated_cash_balance:
+              type: string
+              description: decimal (vendor type)
+            total_position_im:
+              type: string
+              description: decimal (vendor type)
+            total_haircut:
+              type: string
+              description: decimal (vendor type)
+            total_risk_exposure:
+              type: string
+              description: decimal (vendor type)
+            total_borrow:
+              type: string
+              description: decimal (vendor type)
+            margin_score:
+              type: string
+              description: decimal (vendor type)
+            has_risk:
+              type: boolean
+            terminatable:
+              type: boolean
+            credit_limits:
+              type: string
+            balances:
+              type: object
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            market_value:
+              type: string
+              description: decimal (vendor type)
+            collateral_eligible:
+              type: boolean
+            haircut:
+              type: string
+              description: decimal (vendor type)
+            collateral_amount:
+              type: string
+              description: decimal (vendor type)
+            max_withdrawal_balance:
+              type: string
+              description: decimal (vendor type)
+            reserved_qty:
+              type: string
+              description: decimal (vendor type)
+            hourly_interest_rate:
+              type: string
+              description: decimal (vendor type)
+            positions:
+              type: object
+            type:
+              type: string
+            cost:
+              type: string
+            open_position_pnl:
+              type: string
+            open_pos_cost:
+              type: string
+            session_pnl:
+              type: string
+            update_timestamp_ms:
+              type: integer
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+            session_unrealized_pnl:
+              type: string
+            pos_initial_margin:
+              type: string
+            pos_maintenance_margin:
+              type: string
+            mark_price:
+              type: string
+              description: decimal (vendor type)
+            target_leverage:
+              type: string
+              description: decimal (vendor type)
+            leverage:
+              type: string
+              description: decimal (vendor type)
+            liquidation_price:
+              type: string
+              description: decimal (vendor type)
+            isolated_margin_balance:
+              type: string
+              description: decimal (vendor type)
+            effective_leverage:
+              type: string
+              description: decimal (vendor type)
+            isolated_positions:
+              type: object
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_advance_order:
+    address: user.advance.order
+    description: OTO/OTOCO order updates. Subscribe with channel \["user.advance.order"\]. [authored from official page schema
+      list; no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.advance.order
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            account_id:
+              type: string
+            order_id:
+              type: integer
+            client_oid:
+              type: string
+            order_type:
+              type: string
+            time_in_force:
+              type: string
+            side:
+              type: string
+            exec_inst:
+              type: string
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            limit_price:
+              type: string
+              description: decimal (vendor type)
+            order_value:
+              type: string
+              description: decimal (vendor type)
+            maker_fee_rate:
+              type: string
+              description: decimal (vendor type)
+            taker_fee_rate:
+              type: string
+              description: decimal (vendor type)
+            avg_price:
+              type: string
+              description: decimal (vendor type)
+            cumulative_quantity:
+              type: string
+              description: decimal (vendor type)
+            cumulative_value:
+              type: string
+              description: decimal (vendor type)
+            cumulative_fee:
+              type: string
+              description: decimal (vendor type)
+            status:
+              type: string
+            update_user_id:
+              type: string
+            order_date:
+              type: string
+            fee_instrument_name:
+              type: string
+            create_time:
+              type: integer
+            create_time_ns:
+              type: integer
+            update_time:
+              type: integer
+            reason:
+              type: string
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+            list_id:
+              type: integer
+            contingency_type:
+              type: string
+            leg_id:
+              type: string
+            ref_price:
+              type: string
+              description: decimal (vendor type)
+            ref_price_type:
+              type: string
+            attach_order_id:
+              type: integer
+            attach_isolation_id:
+              type: string
+            exchange_order_id:
+              type: string
+            reject_reason:
+              type: string
+            leverage:
+              type: string
+              description: decimal (vendor type)
+            isolated_margin_amount:
+              type: string
+              description: decimal (vendor type)
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_balance:
+    address: user.balance
+    description: Balance updates. Subscribe with channels \["user.balance"\]. [authored from official page schema list; no
+      embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.balance
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            instrument_name:
+              type: string
+            total_available_balance:
+              type: string
+              description: decimal (vendor type)
+            total_margin_balance:
+              type: string
+              description: decimal (vendor type)
+            total_initial_margin:
+              type: string
+              description: decimal (vendor type)
+            total_maintenance_margin:
+              type: string
+              description: decimal (vendor type)
+            total_position_cost:
+              type: string
+              description: decimal (vendor type)
+            total_cash_balance:
+              type: string
+              description: decimal (vendor type)
+            total_collateral_value:
+              type: string
+              description: decimal (vendor type)
+            total_session_unrealized_pnl:
+              type: string
+              description: decimal (vendor type)
+            total_session_realized_pnl:
+              type: string
+              description: decimal (vendor type)
+            is_liquidating:
+              type: boolean
+            total_effective_leverage:
+              type: string
+              description: decimal (vendor type)
+            position_limit:
+              type: string
+              description: decimal (vendor type)
+            used_position_limit:
+              type: string
+              description: decimal (vendor type)
+            total_isolated_cash_balance:
+              type: string
+              description: decimal (vendor type)
+            total_position_im:
+              type: string
+              description: decimal (vendor type)
+            total_haircut:
+              type: string
+              description: decimal (vendor type)
+            total_risk_exposure:
+              type: string
+              description: decimal (vendor type)
+            total_borrow:
+              type: string
+              description: decimal (vendor type)
+            margin_score:
+              type: string
+              description: decimal (vendor type)
+            has_risk:
+              type: boolean
+            terminatable:
+              type: boolean
+            credit_limits:
+              type: string
+            position_balances:
+              type: object
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            market_value:
+              type: string
+              description: decimal (vendor type)
+            collateral_eligible:
+              type: boolean
+            haircut:
+              type: string
+              description: decimal (vendor type)
+            collateral_amount:
+              type: string
+              description: decimal (vendor type)
+            max_withdrawal_balance:
+              type: string
+              description: decimal (vendor type)
+            reserved_qty:
+              type: string
+              description: decimal (vendor type)
+            hourly_interest_rate:
+              type: string
+              description: decimal (vendor type)
+            isolated_positions:
+              type: object
+            isolation_id:
+              type: string
+            leverage:
+              type: string
+              description: decimal (vendor type)
+            isolation_type:
+              type: string
+            account:
+              type: string
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_order:
+    address: user.order
+    description: Order updates for the user. Subscribe with channel \["user.order"\]. Initial response with same id contains
+      current open orders; subsequent messages (id -1) are live updates. [authored from official page schema list; no embedded
+      vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.order
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            account_id:
+              type: string
+            order_id:
+              type: integer
+            client_oid:
+              type: string
+            order_type:
+              type: string
+            time_in_force:
+              type: string
+            side:
+              type: string
+            exec_inst:
+              type: string
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            limit_price:
+              type: string
+              description: decimal (vendor type)
+            order_value:
+              type: string
+              description: decimal (vendor type)
+            maker_fee_rate:
+              type: string
+              description: decimal (vendor type)
+            taker_fee_rate:
+              type: string
+              description: decimal (vendor type)
+            avg_price:
+              type: string
+              description: decimal (vendor type)
+            cumulative_quantity:
+              type: string
+              description: decimal (vendor type)
+            cumulative_value:
+              type: string
+              description: decimal (vendor type)
+            cumulative_fee:
+              type: string
+              description: decimal (vendor type)
+            status:
+              type: string
+            update_user_id:
+              type: string
+            order_date:
+              type: string
+            fee_instrument_name:
+              type: string
+            create_time:
+              type: integer
+            create_time_ns:
+              type: integer
+            update_time:
+              type: integer
+            reason:
+              type: string
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+            list_id:
+              type: integer
+            contingency_type:
+              type: string
+            leg_id:
+              type: string
+            ref_price:
+              type: string
+              description: decimal (vendor type)
+            ref_price_type:
+              type: string
+            attach_order_id:
+              type: integer
+            attach_isolation_id:
+              type: string
+            exchange_order_id:
+              type: string
+            reject_reason:
+              type: string
+            leverage:
+              type: string
+              description: decimal (vendor type)
+            isolated_margin_amount:
+              type: string
+              description: decimal (vendor type)
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_otc_deals:
+    address: user.otc.deals
+    description: OTC deal updates for RFQ takers. Subscribe with channels \["user.otc.deals"\]. Provides deal status updates
+      (ACCEPTED, CONFIRMED, SETTLED, REJECTED). [authored from official page schema list; no embedded vendor fragment on this
+      page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.otc.deals
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            deal_id:
+              type: string
+            cl_deal_id:
+              type: string
+            quote_id:
+              type: string
+            quote_req_id:
+              type: string
+            deal_type:
+              type: string
+            deal_status:
+              type: string
+            reason:
+              type: string
+            update_time_ns:
+              type: string
+            leg_list:
+              type: object
+            instrument_name:
+              type: string
+            price:
+              type: string
+              description: decimal (vendor type)
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            notional:
+              type: string
+              description: decimal (vendor type)
+            executed_quantity:
+              type: string
+              description: decimal (vendor type)
+            executed_notional:
+              type: string
+              description: decimal (vendor type)
+            side:
+              type: string
+            type:
+              type: string
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_otc_qr_quotes:
+    address: user.otc_qr.quotes
+    description: OTC quote updates for RFQ takers. Subscribe with channels \["user.otc\_qr.quotes"\]. Receives quotes with
+      bid/ask prices in response to quote requests. [authored from official page schema list; no embedded vendor fragment
+      on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.otc_qr.quotes
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            quote_id:
+              type: string
+            quote_req_id:
+              type: string
+            cl_quote_req_id:
+              type: string
+            status:
+              type: string
+            reason:
+              type: string
+            response_time_ns:
+              type: string
+            expiry_time_ns:
+              type: string
+            leg_list:
+              type: object
+            instrument_name:
+              type: string
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            notional:
+              type: string
+              description: decimal (vendor type)
+            bid:
+              type: string
+              description: decimal (vendor type)
+            ask:
+              type: string
+              description: decimal (vendor type)
+            type:
+              type: string
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_otc_qr_requests:
+    address: user.otc_qr.requests
+    description: OTC quote request status updates for RFQ takers. Subscribe with channels \["user.otc\_qr.requests"\]. Provides
+      quote\_req\_id after request-quote, then status updates (ACTIVE, REJECTED, COMPLETED). [authored from official page
+      schema list; no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.otc_qr.requests
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            quote_req_id:
+              type: string
+            cl_quote_req_id:
+              type: string
+            status:
+              type: string
+            reason:
+              type: string
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_position_balance:
+    address: user.position_balance
+    description: Position and balance realtime updates. Subscribe with channels \["user.position\_balance"\]. [authored from
+      official page schema list; no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.position_balance
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            balances:
+              type: object
+            instrument_name:
+              type: string
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            update_timestamp_ms:
+              type: integer
+            positions:
+              type: object
+            account_id:
+              type: string
+            type:
+              type: string
+            cost:
+              type: string
+            open_position_pnl:
+              type: string
+            open_pos_cost:
+              type: string
+            session_pnl:
+              type: string
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+            isolated_positions:
+              type: object
+            leverage:
+              type: string
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_positions:
+    address: user.positions
+    description: Position updates. Subscribe with channels \["user.positions"\]. [authored from official page schema list;
+      no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.positions
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            account_id:
+              type: string
+            instrument_name:
+              type: string
+            type:
+              type: string
+            quantity:
+              type: string
+              description: decimal (vendor type)
+            cost:
+              type: string
+            open_position_pnl:
+              type: string
+            open_pos_cost:
+              type: string
+            session_pnl:
+              type: string
+            update_timestamp_ms:
+              type: integer
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+            session_unrealized_pnl:
+              type: string
+            pos_initial_margin:
+              type: string
+            pos_maintenance_margin:
+              type: string
+            market_value:
+              type: string
+            mark_price:
+              type: string
+              description: decimal (vendor type)
+            target_leverage:
+              type: string
+              description: decimal (vendor type)
+            leverage:
+              type: string
+              description: decimal (vendor type)
+            liquidation_price:
+              type: string
+              description: decimal (vendor type)
+            isolated_margin_balance:
+              type: string
+              description: decimal (vendor type)
+            effective_leverage:
+              type: string
+              description: decimal (vendor type)
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_trade:
+    address: user.trade
+    description: Trade updates for the user. Subscribe with channel \["user.trade"\]. [authored from official page schema
+      list; no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.trade
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            account_id:
+              type: string
+            event_date:
+              type: string
+            journal_type:
+              type: string
+            traded_quantity:
+              type: string
+              description: decimal (vendor type)
+            traded_price:
+              type: string
+              description: decimal (vendor type)
+            fees:
+              type: string
+              description: decimal (vendor type)
+            fee_credits:
+              type: string
+              description: decimal (vendor type)
+            order_id:
+              type: integer
+            trade_id:
+              type: integer
+            trade_match_id:
+              type: integer
+            client_oid:
+              type: string
+            taker_side:
+              type: string
+            side:
+              type: string
+            fee_instrument_name:
+              type: string
+            create_time:
+              type: integer
+            create_time_ns:
+              type: integer
+            match_count:
+              type: integer
+            match_index:
+              type: integer
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+            transaction_time:
+              type: integer
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+  user_transactions:
+    address: user.transactions
+    description: Transaction updates for the user. Subscribe with channel \["user.transactions"\]. [authored from official
+      page schema list; no embedded vendor fragment on this page]
+    x-channel-url: wss://stream.crypto.com/exchange/v1/user
+    x-channel-group: user
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          - nonce
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+              enum:
+              - subscribe
+            params:
+              type: object
+              required:
+              - channels
+              properties:
+                channels:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - user.transactions
+            nonce:
+              type: integer
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            id:
+              type: integer
+            method:
+              type: string
+            code:
+              type: integer
+            result:
+              type: object
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: object
+            journal_id:
+              type: integer
+            instrument_name:
+              type: string
+            transaction_qty:
+              type: string
+              description: decimal (vendor type)
+            transaction_cost:
+              type: string
+              description: decimal (vendor type)
+            realized_pnl:
+              type: string
+              description: decimal (vendor type)
+            journal_type:
+              type: string
+            account_id:
+              type: string
+            event_date:
+              type: string
+            order_id:
+              type: integer
+            trade_id:
+              type: integer
+            trade_match_id:
+              type: integer
+            event_timestamp_ms:
+              type: integer
+            event_timestamp_ns:
+              type: integer
+            client_oid:
+              type: string
+            taker_side:
+              type: string
+            side:
+              type: string
+            isolation_id:
+              type: string
+            isolation_type:
+              type: string
+          description: Flattened field list from official page; nesting (result/data[]) simplified - GAP
+operations:
+  subscribe_book_instrument_name_depth:
+    action: send
+    channel:
+      $ref: '#/channels/book_instrument_name_depth'
+    summary: subscribe book.{instrument_name}.{depth}
+  receive_book_instrument_name_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/book_instrument_name_depth'
+    summary: book.{instrument_name}.{depth} updates
+  subscribe_candlestick_timeframe_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/candlestick_timeframe_instrument_name'
+    summary: subscribe candlestick.{timeframe}.{instrument_name}
+  receive_candlestick_timeframe_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/candlestick_timeframe_instrument_name'
+    summary: candlestick.{timeframe}.{instrument_name} updates
+  subscribe_estimatedfunding_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/estimatedfunding_instrument_name'
+    summary: subscribe estimatedfunding.{instrument_name}
+  receive_estimatedfunding_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/estimatedfunding_instrument_name'
+    summary: estimatedfunding.{instrument_name} updates
+  subscribe_funding_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/funding_instrument_name'
+    summary: subscribe funding.{instrument_name}
+  receive_funding_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/funding_instrument_name'
+    summary: funding.{instrument_name} updates
+  subscribe_index_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/index_instrument_name'
+    summary: subscribe index.{instrument_name}
+  receive_index_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/index_instrument_name'
+    summary: index.{instrument_name} updates
+  subscribe_mark_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/mark_instrument_name'
+    summary: subscribe mark.{instrument_name}
+  receive_mark_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/mark_instrument_name'
+    summary: mark.{instrument_name} updates
+  subscribe_settlement_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/settlement_instrument_name'
+    summary: subscribe settlement.{instrument_name}
+  receive_settlement_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/settlement_instrument_name'
+    summary: settlement.{instrument_name} updates
+  subscribe_ticker_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/ticker_instrument_name'
+    summary: subscribe ticker.{instrument_name}
+  receive_ticker_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker_instrument_name'
+    summary: ticker.{instrument_name} updates
+  subscribe_trade_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/trade_instrument_name'
+    summary: subscribe trade.{instrument_name}
+  receive_trade_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/trade_instrument_name'
+    summary: trade.{instrument_name} updates
+  subscribe_user_advance_order_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/user_advance_order_instrument_name'
+    summary: subscribe user.advance.order.{instrument_name}
+  receive_user_advance_order_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/user_advance_order_instrument_name'
+    summary: user.advance.order.{instrument_name} updates
+  subscribe_user_order_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/user_order_instrument_name'
+    summary: subscribe user.order.{instrument_name}
+  receive_user_order_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/user_order_instrument_name'
+    summary: user.order.{instrument_name} updates
+  subscribe_user_trade_instrument_name:
+    action: send
+    channel:
+      $ref: '#/channels/user_trade_instrument_name'
+    summary: subscribe user.trade.{instrument_name}
+  receive_user_trade_instrument_name:
+    action: receive
+    channel:
+      $ref: '#/channels/user_trade_instrument_name'
+    summary: user.trade.{instrument_name} updates
+  subscribe_user_account_risk:
+    action: send
+    channel:
+      $ref: '#/channels/user_account_risk'
+    summary: subscribe user.account_risk
+  receive_user_account_risk:
+    action: receive
+    channel:
+      $ref: '#/channels/user_account_risk'
+    summary: user.account_risk updates
+  subscribe_user_advance_order:
+    action: send
+    channel:
+      $ref: '#/channels/user_advance_order'
+    summary: subscribe user.advance.order
+  receive_user_advance_order:
+    action: receive
+    channel:
+      $ref: '#/channels/user_advance_order'
+    summary: user.advance.order updates
+  subscribe_user_balance:
+    action: send
+    channel:
+      $ref: '#/channels/user_balance'
+    summary: subscribe user.balance
+  receive_user_balance:
+    action: receive
+    channel:
+      $ref: '#/channels/user_balance'
+    summary: user.balance updates
+  subscribe_user_order:
+    action: send
+    channel:
+      $ref: '#/channels/user_order'
+    summary: subscribe user.order
+  receive_user_order:
+    action: receive
+    channel:
+      $ref: '#/channels/user_order'
+    summary: user.order updates
+  subscribe_user_otc_deals:
+    action: send
+    channel:
+      $ref: '#/channels/user_otc_deals'
+    summary: subscribe user.otc.deals
+  receive_user_otc_deals:
+    action: receive
+    channel:
+      $ref: '#/channels/user_otc_deals'
+    summary: user.otc.deals updates
+  subscribe_user_otc_qr_quotes:
+    action: send
+    channel:
+      $ref: '#/channels/user_otc_qr_quotes'
+    summary: subscribe user.otc_qr.quotes
+  receive_user_otc_qr_quotes:
+    action: receive
+    channel:
+      $ref: '#/channels/user_otc_qr_quotes'
+    summary: user.otc_qr.quotes updates
+  subscribe_user_otc_qr_requests:
+    action: send
+    channel:
+      $ref: '#/channels/user_otc_qr_requests'
+    summary: subscribe user.otc_qr.requests
+  receive_user_otc_qr_requests:
+    action: receive
+    channel:
+      $ref: '#/channels/user_otc_qr_requests'
+    summary: user.otc_qr.requests updates
+  subscribe_user_position_balance:
+    action: send
+    channel:
+      $ref: '#/channels/user_position_balance'
+    summary: subscribe user.position_balance
+  receive_user_position_balance:
+    action: receive
+    channel:
+      $ref: '#/channels/user_position_balance'
+    summary: user.position_balance updates
+  subscribe_user_positions:
+    action: send
+    channel:
+      $ref: '#/channels/user_positions'
+    summary: subscribe user.positions
+  receive_user_positions:
+    action: receive
+    channel:
+      $ref: '#/channels/user_positions'
+    summary: user.positions updates
+  subscribe_user_trade:
+    action: send
+    channel:
+      $ref: '#/channels/user_trade'
+    summary: subscribe user.trade
+  receive_user_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/user_trade'
+    summary: user.trade updates
+  subscribe_user_transactions:
+    action: send
+    channel:
+      $ref: '#/channels/user_transactions'
+    summary: subscribe user.transactions
+  receive_user_transactions:
+    action: receive
+    channel:
+      $ref: '#/channels/user_transactions'
+    summary: user.transactions updates
+components:
+  schemas:
+    BookSubscriptionType:
+      type: string
+      enum:
+      - SNAPSHOT
+      - SNAPSHOT_AND_UPDATE
+      description: Book subscription type for order book channel.
+    BookUpdateFrequency:
+      type: string
+      enum:
+      - '10'
+      - '100'
+      - '500'
+      description: Update frequency in ms; for book channel only.
+    WsBookPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            depth:
+              type: string
+              format: int32
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsBookPayloadItem'
+      examples:
+        Example - Snapshot:
+          id: -1
+          method: subscribe
+          code: 0
+          result:
+            instrument_name: BTCUSD-PERP
+            subscription: book.BTCUSD-PERP.10
+            channel: book
+            depth: 10
+            data:
+            - asks:
+              - - '30082.5'
+                - '0.1689'
+                - '1'
+              - - '30083.0'
+                - '0.1288'
+                - '1'
+              - - '30084.5'
+                - '0.0171'
+                - '1'
+              - - '30085.0'
+                - '0.0369'
+                - '2'
+              - - '30086.5'
+                - '0.2664'
+                - '1'
+              - - '30087.0'
+                - '0.8000'
+                - '1'
+              - - '30089.0'
+                - '0.1828'
+                - '1'
+              - - '30089.5'
+                - '0.1828'
+                - '1'
+              - - '30090.0'
+                - '0.1995'
+                - '1'
+              - - '30091.0'
+                - '0.1986'
+                - '2'
+              bids:
+              - - '30079.0'
+                - '0.0505'
+                - '1'
+              - - '30077.5'
+                - '1.0527'
+                - '2'
+              - - '30076.0'
+                - '0.1689'
+                - '1'
+              - - '30075.5'
+                - '0.0171'
+                - '1'
+              - - '30075.0'
+                - '0.1288'
+                - '1'
+              - - '30074.5'
+                - '0.0033'
+                - '1'
+              - - '30073.5'
+                - '0.1675'
+                - '1'
+              - - '30072.5'
+                - '0.3424'
+                - '1'
+              - - '30072.0'
+                - '0.2161'
+                - '2'
+              - - '30071.5'
+                - '0.1829'
+                - '1'
+              t: 1654780033786
+              tt: 1654780033755
+              u: 542048017824
+        Example - Incremental Update:
+          id: -1
+          method: subscribe
+          code: 0
+          result:
+            instrument_name: BTCUSD-PERP
+            subscription: book.BTCUSD-PERP.10
+            channel: book.update
+            depth: 10
+            data:
+            - update:
+                asks:
+                - - '50126.000000'
+                  - '0'
+                  - '0'
+                - - '50180.000000'
+                  - '3.279000'
+                  - '10'
+                bids:
+                - - '50097.000000'
+                  - '0.252000'
+                  - '1'
+              tt: 1647917463003
+              t: 1647917463003
+              u: 7845460002
+              pu: 7845460001
+    WsBookPayloadItem:
+      type: object
+      description: 'One item in WS book channel result.data[] (snapshot or delta).
+
+        Snapshot has asks, bids, t, tt, u; delta has update and pu.
+
+        '
+      properties:
+        asks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsBookSnapshotLevel'
+          description: Ask levels (snapshot).
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsBookSnapshotLevel'
+          description: Bid levels (snapshot).
+        t:
+          type: string
+          format: int64
+          description: Timestamp (snapshot), ms, e.g. "1771761038000".
+        tt:
+          type: string
+          format: int64
+          description: Timestamp (snapshot), ms, e.g. "1771761038000".
+        u:
+          type: string
+          format: int64
+          description: Sequence (snapshot).
+        update:
+          type: object
+          description: Delta; has asks/bids.
+        pu:
+          type: string
+          format: int64
+          description: Previous sequence (delta).
+    WsBookSnapshotLevel:
+      type: array
+      items:
+        type: string
+        format: decimal
+      description: '[0] = Price, [1] = Quantity, [2] = Number of Orders. Known issue: Number of Orders currently returns 0.'
+    WsCandlestickPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            interval:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsCandlestickItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: candlestick.1D.BTCUSD-PERP
+          channel: candlestick
+          interval: 1D
+          data:
+          - o: '51140.500000'
+            h: '51699.000000'
+            l: '49212.000000'
+            c: '51313.500000'
+            v: '867.9432'
+            t: 1612224000000
+    WsCandlestickItem:
+      type: object
+      description: Single candlestick (Open, High, Low, Close, Volume, Start time ms)
+      properties:
+        o:
+          type: string
+          format: decimal
+          description: Open
+        h:
+          type: string
+          format: decimal
+          description: High
+        l:
+          type: string
+          format: decimal
+          description: Low
+        c:
+          type: string
+          format: decimal
+          description: Close
+        v:
+          type: string
+          format: decimal
+          description: Volume
+        t:
+          type: string
+          format: int64
+          description: Start time of candlestick (Unix timestamp, ms), e.g. "1771761038000".
+    WsEstimatedFundingPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPriceTimestampItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: estimated.BTCUSD-PERP
+          channel: estimatedfunding
+          data:
+          - v: '0.00144'
+            t: 1613582880000
+    WsPriceTimestampItem:
+      type: object
+      description: Value with timestamp (used by index, mark, settlement, funding, etc.)
+      properties:
+        v:
+          type: string
+          format: decimal
+          description: Value
+        t:
+          type: string
+          format: int64
+          description: Timestamp (ms), e.g. "1771761038000".
+    WsFundingPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPriceTimestampItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: funding.BTCUSD-PERP
+          channel: funding
+          data:
+          - v: '0.00144'
+            t: 1613582880000
+    WsIndexPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPriceTimestampItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-INDEX
+          subscription: index.BTCUSD-INDEX
+          channel: index
+          data:
+          - v: '51204.52000'
+            t: 1613582703000
+    WsMarkPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPriceTimestampItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: mark.BTCUSD-PERP
+          channel: mark
+          data:
+          - v: '51279.77000'
+            t: 1613582832000
+    WsSettlementPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPriceTimestampItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-210528
+          subscription: settlement.BTCUSD-210528
+          channel: settlement
+          data:
+          - v: '35279.77000'
+            t: 1613582832000
+    WsTickerPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsTickerPayloadItem'
+      example:
+        id: -1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: ticker.BTCUSD-PERP
+          channel: ticker
+          data:
+          - h: '51790.00'
+            l: '47895.50'
+            a: '51174.500000'
+            c: '0.03955106'
+            b: '51170.000000'
+            bs: '0.1000'
+            k: '51180.000000'
+            ks: '0.2000'
+            i: BTCUSD-PERP
+            v: '879.5024'
+            vv: '26370000.12'
+            oi: '12345.12'
+            t: 1613580710768
+    WsTickerPayloadItem:
+      description: One item in WS ticker channel result.data[]. Extends TickerItemBase with bs, ks.
+      allOf:
+      - $ref: '#/components/schemas/WsTickerItemBase'
+      - type: object
+        properties:
+          bs:
+            type: string
+            format: decimal
+            description: Best bid size (WS only).
+          ks:
+            type: string
+            format: decimal
+            description: Best ask size (WS only).
+    WsTickerItemBase:
+      type: object
+      description: 'Ticker row fields shared by REST public/get-tickers result.data[] and WS ticker channel result.data[].
+
+        WS adds bs, ks (best bid/ask size) via TickerPayloadItem.
+
+        '
+      properties:
+        h:
+          type: string
+          format: decimal
+          description: Price of the 24h highest trade
+        l:
+          type: string
+          format: decimal
+          description: Price of the 24h lowest trade, null if there weren't any trades
+        a:
+          type: string
+          format: decimal
+          description: The price of the latest trade, null if there weren't any trades
+        c:
+          type: string
+          format: decimal
+          description: 24-hour price change, null if there weren't any trades
+        b:
+          type: string
+          format: decimal
+          description: The current best bid price, null if there aren't any bids
+        k:
+          type: string
+          format: decimal
+          description: The current best ask price, null if there aren't any asks
+        i:
+          type: string
+          description: Instrument name
+        v:
+          type: string
+          format: decimal
+          description: The total 24h traded volume
+        vv:
+          type: string
+          format: decimal
+          description: The total 24h traded volume value (in USD)
+        oi:
+          type: string
+          format: decimal
+          description: The open interest
+        t:
+          type: string
+          format: int64
+          description: The published timestamp in ms, e.g. "1771761038000".
+    WsMarketTradePayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsMarketTradePayloadItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: trade.BTCUSD-PERP
+          channel: trade
+          data:
+          - d: '2030407068'
+            t: 1613581138462
+            p: '51327.500000'
+            q: '0.000100'
+            s: SELL
+            i: BTCUSD-PERP
+    WsMarketTradePayloadItem:
+      description: One item in WS trade channel result.data[] (public market trades). Same as MarketTradeItemBase.
+      $ref: '#/components/schemas/WsMarketTradeItemBase'
+    WsMarketTradeItemBase:
+      type: object
+      description: 'Public market trade row fields shared by REST public/get-trades result.data[] and WS trade channel result.data[].
+
+        REST adds tn (timestamp nanoseconds) via PublicTradeItem.
+
+        '
+      properties:
+        d:
+          type: string
+          description: Trade ID
+        t:
+          type: string
+          format: int64
+          description: Trade timestamp in milliseconds, e.g. "1771761038000".
+        p:
+          type: string
+          format: decimal
+          description: Trade price
+        q:
+          type: string
+          format: decimal
+          description: Trade quantity
+        s:
+          allOf:
+          - $ref: '#/components/schemas/WsOrderSide'
+          - description: Side (BUY or SELL). Side is the side of the taker order.
+        i:
+          type: string
+          description: Instrument name e.g. BTCUSD-PERP
+        m:
+          type: string
+          format: int64
+          description: Trade match ID
+    WsOrderSide:
+      type: string
+      enum:
+      - BUY
+      - SELL
+      description: BUY or SELL
+    WsUserAdvancedOrderPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPrivateOrder'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD
+          subscription: user.advance.order.BTCUSD
+          channel: user.advance.order
+          data:
+          - account_id: 52e7c00f-1324-5a6z-bfgt-de445bde21a5
+            order_id: '19848525'
+            client_oid: '1613571154900'
+            order_type: LIMIT
+            time_in_force: GOOD_TILL_CANCEL
+            side: BUY
+            exec_inst: []
+            quantity: '0.0100'
+            limit_price: '50000.0'
+            order_value: '500.000000'
+            maker_fee_rate: '0.000250'
+            taker_fee_rate: '0.000400'
+            avg_price: '0.0'
+            cumulative_quantity: '0.0000'
+            cumulative_value: '0.000000'
+            cumulative_fee: '0.000000'
+            status: ACTIVE
+            update_user_id: fd797356-55db-48c2-a44d-157aabf702e8
+            order_date: '2021-02-17'
+            instrument_name: BTCUSD-PERP
+            fee_instrument_name: USD
+            list_id: 6498090546073120000
+            contingency_type: OTOCO
+            leg_id: 1
+            create_time: 1613575617173
+            create_time_ns: '1613575617173123456'
+            update_time: 1613575617173
+          - account_id: 52e7c00f-1324-5a6z-bfgt-de445bde21a5
+            order_id: '19848526'
+            client_oid: '1613571154901'
+            order_type: STOP_LOSS
+            time_in_force: GOOD_TILL_CANCEL
+            side: SELL
+            exec_inst: []
+            quantity: '0.0100'
+            ref_price: '45000.00'
+            ref_price_type: MARK_PRICE
+            maker_fee_rate: '0.000250'
+            taker_fee_rate: '0.000400'
+            avg_price: '0.0'
+            cumulative_quantity: '0.0000'
+            cumulative_value: '0.000000'
+            cumulative_fee: '0.000000'
+            status: ACTIVE
+            update_user_id: fd797356-55db-48c2-a44d-157aabf702e8
+            order_date: '2021-02-17'
+            instrument_name: BTCUSD-PERP
+            fee_instrument_name: USD
+            list_id: 6498090546073120000
+            contingency_type: OTOCO
+            leg_id: 2
+            create_time: 1613575617173
+            create_time_ns: '1613575617173123456'
+            update_time: 1613575617173
+          - account_id: 52e7c00f-1324-5a6z-bfgt-de445bde21a5
+            order_id: '19848526'
+            client_oid: '1613571154901'
+            order_type: TAKE_PROFIT
+            time_in_force: GOOD_TILL_CANCEL
+            side: SELL
+            exec_inst: []
+            quantity: '0.0100'
+            ref_price: '45000.00'
+            ref_price_type: MARK_PRICE
+            maker_fee_rate: '0.000250'
+            taker_fee_rate: '0.000400'
+            avg_price: '0.0'
+            cumulative_quantity: '0.0000'
+            cumulative_value: '0.000000'
+            cumulative_fee: '0.000000'
+            status: ACTIVE
+            update_user_id: fd797356-55db-48c2-a44d-157aabf702e8
+            order_date: '2021-02-17'
+            instrument_name: BTCUSD-PERP
+            fee_instrument_name: USD
+            list_id: 6498090546073120000
+            contingency_type: OTOCO
+            leg_id: 3
+            create_time: 1613575617173
+            create_time_ns: '1613575617173123456'
+            update_time: 1613575617173
+    WsPrivateOrder:
+      type: object
+      description: Order object shared by get-order-detail, get-open-orders, get-order-history and advanced variants. reason
+        optional (detail/history). list_id, contingency_type, leg_id, ref_price, ref_price_type optional (advanced OTO/OTOCO
+        only).
+      properties:
+        account_id:
+          type: string
+          description: Account ID.
+        order_id:
+          type: string
+          format: int64
+          description: Order ID.
+        client_oid:
+          type: string
+          description: Client Order ID.
+        order_type:
+          $ref: '#/components/schemas/WsOrderType'
+        time_in_force:
+          $ref: '#/components/schemas/WsTimeInForce'
+        side:
+          $ref: '#/components/schemas/WsOrderSide'
+        exec_inst:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsExecInstOrderDetail'
+          description: Execution instructions.
+        quantity:
+          type: string
+          format: decimal
+          description: Quantity specified in the order.
+        limit_price:
+          type: string
+          format: decimal
+          description: Limit price specified in the order.
+        order_value:
+          type: string
+          format: decimal
+          description: Order value.
+        maker_fee_rate:
+          type: string
+          format: decimal
+          description: User's maker fee rate.
+        taker_fee_rate:
+          type: string
+          format: decimal
+          description: User's taker fee rate.
+        avg_price:
+          type: string
+          format: decimal
+          description: Average price.
+        cumulative_quantity:
+          type: string
+          format: decimal
+          description: Cumulative executed quantity.
+        cumulative_value:
+          type: string
+          format: decimal
+          description: Cumulative executed value.
+        cumulative_fee:
+          type: string
+          format: decimal
+          description: Cumulative executed fee.
+        status:
+          $ref: '#/components/schemas/WsOrderStatus'
+        update_user_id:
+          type: string
+          description: Updated user.
+        order_date:
+          type: string
+          description: Order creation date.
+        instrument_name:
+          type: string
+          description: E.g. BTCUSD-PERP.
+        fee_instrument_name:
+          type: string
+          description: Currency used for the fees.
+        create_time:
+          type: string
+          format: int64
+          description: Order creation timestamp (ms), e.g. "1771761038000".
+        create_time_ns:
+          type: string
+          format: int64
+          description: Order creation timestamp (nanosecond), e.g. "1771761038000000000".
+        update_time:
+          type: string
+          format: int64
+          description: Order update timestamp (ms), e.g. "1771761038000".
+        reason:
+          type: string
+          description: Rejection reason code; present for get-order-detail and get-order-history.
+        isolation_id:
+          type: string
+          description: isolation_id of the isolated position the order is tied to (derivatives only).
+        isolation_type:
+          type: string
+          enum:
+          - ISOLATED_MARGIN
+          description: ISOLATED_MARGIN when isolation_id > 0 (derivatives only).
+        list_id:
+          type: string
+          format: int64
+          description: OTO/OTOCO/OCO list id; advanced only.
+        contingency_type:
+          $ref: '#/components/schemas/WsContingencyType'
+        leg_id:
+          type: string
+          description: Leg id within OTO/OTOCO/OCO; advanced only.
+        ref_price:
+          type: string
+          format: decimal
+          description: Trigger reference price (trigger legs only).
+        ref_price_type:
+          type: string
+          enum:
+          - MARK_PRICE
+          - INDEX_PRICE
+          - LAST_PRICE
+          description: 'Price source used for ref_price: MARK_PRICE, INDEX_PRICE, or LAST_PRICE (trigger legs only).'
+        attach_order_id:
+          type: string
+          format: int64
+          description: The order ID this trigger is attached to (for SpotAttach / DerivAttach attach-to-order orders).
+        attach_isolation_id:
+          type: string
+          description: 'Position this trigger is attached to (DerivAttach attach-to-position): > 0 = isolation_id of the isolated
+            position; 0 = cross-margin position.'
+        exchange_order_id:
+          type: string
+          description: Order ID assigned by the exchange (present once the leg has been accepted).
+        reject_reason:
+          type: string
+          description: Rejection reason, if the leg was rejected.
+        leverage:
+          type: number
+          description: Leverage specified on the primary leg (derivatives only, when provided).
+        isolated_margin_amount:
+          type: string
+          format: decimal
+          description: Isolated margin amount specified on the primary leg (derivatives only, when provided).
+    WsOrderType:
+      type: string
+      enum:
+      - LIMIT
+      - MARKET
+      - STOP_LOSS
+      - STOP_LIMIT
+      - TAKE_PROFIT
+      - TAKE_PROFIT_LIMIT
+      description: 'Order type:
+
+        - ➖ LIMIT, MARKET
+
+        - ➖ STOP_LOSS, STOP_LIMIT, TAKE_PROFIT, TAKE_PROFIT_LIMIT: Trigger orders
+
+        '
+    WsTimeInForce:
+      type: string
+      enum:
+      - GOOD_TILL_CANCEL
+      - IMMEDIATE_OR_CANCEL
+      - FILL_OR_KILL
+      description: Time in force
+    WsExecInstOrderDetail:
+      type: string
+      enum:
+      - POST_ONLY
+      - REDUCE_ONLY
+      - SMART_POST_ONLY
+      - LIQUIDATION
+      - ISOLATED_MARGIN
+      - MARGIN_ORDER
+      description: Execution instruction as returned in order detail.
+    WsOrderStatus:
+      type: string
+      enum:
+      - PENDING
+      - NEW
+      - ACTIVE
+      - FILLED
+      - CANCELED
+      - REJECTED
+      - EXPIRED
+      description: Order status
+    WsContingencyType:
+      type: string
+      enum:
+      - OCO
+      - OTO
+      - OTOCO
+      - SPOT_ATTACH
+      - DERIV_ATTACH
+      description: 'Contingency type for advanced orders:
+
+        - ➖ OCO: One-Cancels-the-Other
+
+        - ➖ OTO: One-Triggers-the-Other
+
+        - ➖ OTOCO: One-Triggers-a-One-Cancels-the-Other
+
+        - ➖ SPOT_ATTACH: SpotAttach (TP/SL attached to order for spot instruments)
+
+        - ➖ DERIV_ATTACH: DerivAttach (TP/SL attached to order or position for derivative instruments)
+
+        '
+    WsUserOrderPayload:
+      type: object
+      description: Subscription response; id echoes request (or -1 for push), method "subscribe", result contains subscription/channel/data
+        (array of order objects).
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsPrivateOrder'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: user.order.BTCUSD-PERP
+          channel: user.order
+          data:
+          - account_id: 52e7c00f-1324-5a6z-bfgt-de445bde21a5
+            order_id: '19848525'
+            client_oid: '1613571154900'
+            order_type: LIMIT
+            time_in_force: GOOD_TILL_CANCEL
+            side: BUY
+            exec_inst: []
+            quantity: '0.0100'
+            limit_price: '50000.0'
+            order_value: '500.000000'
+            maker_fee_rate: '0.000250'
+            taker_fee_rate: '0.000400'
+            avg_price: '0.0'
+            cumulative_quantity: '0.0000'
+            cumulative_value: '0.000000'
+            cumulative_fee: '0.000000'
+            status: ACTIVE
+            update_user_id: fd797356-55db-48c2-a44d-157aabf702e8
+            order_date: '2021-02-17'
+            instrument_name: BTCUSD-PERP
+            fee_instrument_name: USD
+            create_time: 1613575617173
+            create_time_ns: '1613575617173123456'
+            update_time: 1613575617173
+            transaction_time: 1613575617173
+            transaction_time_ns: '1613570791060827635'
+    WsUserTradePayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: int64
+        method:
+          type: string
+        code:
+          type: string
+          format: int32
+        result:
+          type: object
+          properties:
+            instrument_name:
+              type: string
+            subscription:
+              type: string
+            channel:
+              type: string
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsWsTradeItem'
+      example:
+        id: 1
+        method: subscribe
+        code: 0
+        result:
+          instrument_name: BTCUSD-PERP
+          subscription: user.trade.BTCUSD-PERP
+          channel: user.trade
+          data:
+          - account_id: 52e7c00f-1324-5a6z-bfgt-de445bde21a5
+            event_date: '2021-02-17'
+            journal_type: TRADING
+            traded_quantity: '0.0500'
+            traded_price: '51278.5'
+            fees: '-1.025570'
+            fee_credits: '-0.500000'
+            order_id: '19708564'
+            trade_id: '38554669'
+            trade_match_id: '76423'
+            client_oid: 6ac2421d-5078-4ef6-a9d5-9680602ce123
+            taker_side: MAKER
+            side: BUY
+            instrument_name: BTCUSD-PERP
+            fee_instrument_name: USD
+            create_time: 1613570791060
+            create_time_ns: '1613570791060123456'
+    WsWsTradeItem:
+      description: Trade item for WS user.trade channel; extends core with transaction_time.
+      allOf:
+      - $ref: '#/components/schemas/WsTradeItemBase'
+      - type: object
+        properties:
+          transaction_time:
+            type: string
+            format: int64
+            description: Trade transaction time in nanoseconds.
+    WsTradeItemBase:
+      type: object
+      description: 'Common trade fields shared by WS user.trade and REST private/get-trades result.data[].
+
+        Transaction time is channel-specific: use WsTradeItem (transaction_time) or TradeItem (transact_time_ns).
+
+        '
+      properties:
+        account_id:
+          type: string
+          description: Account ID.
+        event_date:
+          type: string
+          description: Event date.
+        journal_type:
+          type: string
+          description: Journal type would be TRADING.
+        traded_quantity:
+          type: string
+          format: decimal
+          description: Trade quantity.
+        traded_price:
+          type: string
+          format: decimal
+          description: Trade price.
+        fees:
+          type: string
+          format: decimal
+          description: Net trade fees (after fee credits applied, if any). The negative sign means a deduction on balance.
+        fee_credits:
+          type: string
+          format: decimal
+          description: Fee credits used to offset the trade fees. The negative sign means fee credits were consumed.
+        order_id:
+          type: string
+          format: int64
+          description: Order ID.
+        trade_id:
+          type: string
+          format: int64
+          description: Trade ID.
+        trade_match_id:
+          type: string
+          format: int64
+          description: Trade match ID.
+        client_oid:
+          type: string
+          description: Client Order ID.
+        taker_side:
+          allOf:
+          - $ref: '#/components/schemas/WsTakerSide'
+          - description: MAKER or TAKER or empty.
+        side:
+          $ref: '#/components/schemas/WsOrderSide'
+        instrument_name:
+          type: string
+          description: E.g. BTCUSD-PERP.
+        fee_instrument_name:
+          type: string
+          description: E.g. USD.
+        create_time:
+          type: string
+          format: int64
+          description: Create timestamp in milliseconds.
+        create_time_ns:
+          type: string
+          format: int64
+          description: Create timestamp in nanoseconds.
+        match_count:
+          type: string
+          format: int32
+          description: Optional. Number of orders matched; Maker's order always 1; Taker's is the number of orders matched.
+        match_index:
+          type: string
+          format: int32
+          description: Optional. Only for Maker's order; which order entry of the price level was matched; 0-based.
+        isolation_id:
+          type: string
+          description: Isolation ID of the order if under isolated position.
+        isolation_type:
+          $ref: '#/components/schemas/WsIsolationType'
+    WsTakerSide:
+      type: string
+      enum:
+      - MAKER
+      - TAKER
+      description: Maker or taker side of the trade
+    WsIsolationType:
+      type: string
+      enum:
+      - ISOLATED_MARGIN
+      description: Isolation type
+x-provenance:
+  converted_from:
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-book-instrument-name-depth.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-candlestick-timeframe-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-estimatedfunding-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-funding-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-index-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-mark-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-settlement-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-ticker-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-trade-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-advance-order-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-order-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-trade-instrument-name.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-account-risk.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-advance-order.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-balance.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-order.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-otc-deals.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-otc-qr-quotes.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-otc-qr-requests.md (authored, no
+    fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-position-balance.md (authored, no
+    fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-positions.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-trade.md (authored, no fragment)
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-channel-user-transactions.md (authored, no fragment)
+  index: https://exchange-developer.crypto.com/exchange/v1/llms.txt
+  collected: '2026-12-23'
+  ws_command_pages_not_modelled:
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-get-cancel-on-disconnect-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-heartbeat-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-public-auth-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-respond-heartbeat-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-set-cancel-on-disconnect-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-user-subscribe-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-client-commands-user-unsubscribe-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-market-data-client-commands-heartbeat-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-market-data-client-commands-market-data-subscribe-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-market-data-client-commands-market-data-unsubscribe-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-market-data-client-commands-respond-heartbeat-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-amend-order.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-cancel-all-orders.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-cancel-oco.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-cancel-order-list.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-cancel-order.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-cancel-oto.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-cancel-otoco.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-create-oco.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-create-order-list.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-create-order.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-create-oto.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-advanced-create-otoco.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-amend-order.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-batch-order-request.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-cancel-all-orders.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-cancel-order-list.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-cancel-order.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-close-position.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-create-order-dma.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-create-order-list.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-otc-request-deal-rfq.md
+  - https://exchange-developer.crypto.com/exchange/v1/docs/api/websocket/ws-user-api-private-otc-request-quote-rfq.md

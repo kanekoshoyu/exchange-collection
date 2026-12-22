@@ -1,0 +1,218 @@
+# DeepCoin WS — authored expansion (2026-12-23)
+asyncapi: 3.0.0
+info:
+  title: DeepCoin API (spot/margin/swap) WebSocket
+  version: authored-expanded-2026-12-23
+  description: 'AUTHORED EXPANSION 2026-12-23 from official deepcoin.com/docs public WS + changelog (private tables subscription,
+    WS batch orders/cancel/amend). Public subscribe Action 1/2/0, FilterValue, LocalNo, TopicID; ping/pong heartbeat (20s).
+    GAP: payload schemas generic.'
+  x-authored: true
+  x-retrieved: '2026-12-23'
+  x-coverage: expanded-authored-generic-schemas
+servers:
+  spot-public:
+    host: stream.deepcoin.com
+    protocol: wss
+    pathname: /streamlet/trade/public/spot
+    description: '?platform=api (v2: &version=v2)'
+  swap-public:
+    host: stream.deepcoin.com
+    protocol: wss
+    pathname: /streamlet/trade/public/swap
+    description: ?platform=api
+  private:
+    host: stream.deepcoin.com
+    protocol: wss
+    description: Private WS (listenkey/auth per docs); tables Account,AccountDetail,Order,Position,Trade,TriggerOrder; actions
+      batch-orders/batch-cancel-order/batch-amend-orders
+channels:
+  tickers:
+    address: /tickers
+    description: Tickers Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  books:
+    address: /books
+    description: Books Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  trades:
+    address: /trades
+    description: Trades Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  candle:
+    address: /candle
+    description: Candles Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  orders:
+    address: /orders
+    description: Own orders (private) Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  positions:
+    address: /positions
+    description: Own positions (private) Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  account:
+    address: account
+    summary: Private Account table
+    messages:
+      event:
+        name: accountEvent
+        payload:
+          type: object
+          additionalProperties: true
+  account_detail:
+    address: account_detail
+    summary: Private AccountDetail table
+    messages:
+      event:
+        name: account_detailEvent
+        payload:
+          type: object
+          additionalProperties: true
+  trade_private:
+    address: trade_private
+    summary: Private Trade table
+    messages:
+      event:
+        name: trade_privateEvent
+        payload:
+          type: object
+          additionalProperties: true
+  trigger_orders:
+    address: trigger_orders
+    summary: Private TriggerOrder table
+    messages:
+      event:
+        name: trigger_ordersEvent
+        payload:
+          type: object
+          additionalProperties: true
+  batch_orders:
+    address: batch_orders
+    summary: WS batch order placement action
+    messages:
+      event:
+        name: batch_ordersEvent
+        payload:
+          type: object
+          additionalProperties: true
+  batch_cancel_order:
+    address: batch_cancel_order
+    summary: WS batch cancel action
+    messages:
+      event:
+        name: batch_cancel_orderEvent
+        payload:
+          type: object
+          additionalProperties: true
+  batch_amend_orders:
+    address: batch_amend_orders
+    summary: WS batch amend action
+    messages:
+      event:
+        name: batch_amend_ordersEvent
+        payload:
+          type: object
+          additionalProperties: true
+x-provenance:
+  source: Authored from deepcoin.com/docs (changelog, trade/order) - OKX-shaped /deepcoin/* paths
+  auth: ACCESS-KEY/SIGN/PASSPHRASE, HMAC-SHA256 base64 over timestamp(ISO8601 ms)+method+path+body
+  gap: WS hosts, cancel path, copy-trading GAP; no testnet found.
+  collected: '2026-12-23'
+  batch: ccxt-missing-p0p1
+operations:
+  receive_account:
+    action: receive
+    channel:
+      $ref: '#/channels/account'
+    messages:
+    - $ref: '#/channels/account/messages/event'
+  receive_account_detail:
+    action: receive
+    channel:
+      $ref: '#/channels/account_detail'
+    messages:
+    - $ref: '#/channels/account_detail/messages/event'
+  receive_trade_private:
+    action: receive
+    channel:
+      $ref: '#/channels/trade_private'
+    messages:
+    - $ref: '#/channels/trade_private/messages/event'
+  receive_trigger_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/trigger_orders'
+    messages:
+    - $ref: '#/channels/trigger_orders/messages/event'
+  receive_batch_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/batch_orders'
+    messages:
+    - $ref: '#/channels/batch_orders/messages/event'
+  receive_batch_cancel_order:
+    action: receive
+    channel:
+      $ref: '#/channels/batch_cancel_order'
+    messages:
+    - $ref: '#/channels/batch_cancel_order/messages/event'
+  receive_batch_amend_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/batch_amend_orders'
+    messages:
+    - $ref: '#/channels/batch_amend_orders/messages/event'
