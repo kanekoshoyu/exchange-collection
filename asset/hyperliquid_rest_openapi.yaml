@@ -1,313 +1,253 @@
 openapi: 3.0.1
 info:
   title: Hyperliquid API
-  version: 1.0.1
-  description: >
-    Documentation for the Hyperliquid public API 
-
-
-     ## **Rate limits**
-    The following rate limits apply per IP address:
-
-     - All REST requests have a weight limit of 1200 per minute. All documented exchange API requests have a weight of 1. All documented info API requests have a weight of either 2 or 20; these limits can be found in the description for each info request in the Info endpoint section. All explorer API requests have a weight of 40.
-
-     - Maximum of 100 websocket connections
-
-     - Maximum of 1000 websocket subscriptions
-
-     - Maximum of 10 unique users across user-specific websocket subscriptions
-
-    - Maximum of 2000 inbound messages per minute across all websocket
-    connections
-
-     - Use websockets for lowest latency realtime data. See the python SDK for a full-featured example.
-     
-     ## **Address-based L1 Rate limits**
-     
-     The L1 rate limiting logic will allow 1 requests per 1 USDC traded cumulatively since address inception.
-
-     Using an order value of 100 USDC, this only requires a fill rate of 1%.
-
-      Each address starts with an initial buffer of 10000 requests. When rate limited, an address will still be allowed one request every 10 seconds.
-
-    Cancels have cumulative limit min(limit + 100000, limit * 2) where limit is
-    the default limit for other actions. This way, hitting the address-based
-    rate limit will still allow open orders to be canceled. 
-
-
-    Note that this rate limit only applies to L1 actions, not info requests. 
-
-
-    ## **Batched Requests**
-
-    A batched request with n orders (or cancels) is treated as one request for
-    IP based rate limiting, but as n requests for address-based L1 rate
-    limiting.
+  version: 1.1.0
+  description: 'Hyperliquid HyperCore public API. POST /info (unsigned reads, discriminated by body.type), POST /exchange
+    (signed actions, discriminated by action.type), POST /core (TESTNET-ONLY next-gen write endpoint, SLH-DSA post-quantum
+    auth). WebSocket wss://api.hyperliquid.xyz/ws (testnet wss://api.hyperliquid-testnet.xyz/ws) is modelled in hyperliquid_ws_asyncapi.yaml,
+    not as an HTTP path. Rate limits per IP (official, verified 2026-12-22): REST aggregated weight 1200/min; exchange weight
+    1+floor(batch_length/40); info weight 2 for l2Book/allMids/clearinghouseState/orderStatus/spotClearinghouseState/exchangeStatus,
+    60 for userRole, 20 otherwise, plus per-item extras (fills/funding/history per 20 items, candleSnapshot per 60); explorer
+    weight 40 (endpoint not modelled, see README gaps). WebSocket per IP: max 10 connections, 30 new/min, 1000 subscriptions,
+    10 unique users, 2000 inbound msg/min, 100 inflight post. Address-based L1 limit: 1 action per 1 USDC cumulative traded
+    + 10000 initial buffer; when limited 1 req/10s; cancels cumulative cap min(limit+100000, limit*2); actions only, not info.'
+  x-source: hand-maintained from official docs (no official OpenAPI/AsyncAPI published)
+  x-audited: '2026-12-22'
+  x-official-docs: https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api
+  x-auth: 'No API key/header auth. /info unsigned. /exchange body-signed: ECDSA secp256k1, two schemes (sign_l1_action msgpack+EIP-712
+    agent signing vs sign_user_signed_action EIP-712 typed data); nonce=ms timestamp; signature {r,s,v}; optional vaultAddress
+    (subaccount/vault, signed by master), expiresAfter (some actions). API (agent) wallet can trade, cannot withdraw. Lowercase
+    addresses before signing; field order matters for msgpack.'
 servers:
-  - url: https://api.hyperliquid.xyz
-    description: Mainnet URL
-  - url: https://api.hyperliquid-testnet.xyz
-    description: Testnet URL
-  - url: wss://api.hyperliquid.xyz/ws
-    description: Mainnet Websocket URL
-  - url: wss://api.hyperliquid-testnet.xyz/ws
-    description: Testnet Websocket URL
+- url: https://api.hyperliquid.xyz
+  description: Mainnet HyperCore
+- url: https://api.hyperliquid-testnet.xyz
+  description: Testnet HyperCore (/core is testnet-only)
 paths:
   /info:
     post:
       summary: Fetch Information about exchange and users
-      description: >
-        The info endpoint is used to fetch information about the exchange and
-        specific users. The different request bodies result in different
-        corresponding response body schemas.
+      description: 'The info endpoint is used to fetch information about the exchange and specific users. The different request
+        bodies result in different corresponding response body schemas.
+
+        '
       operationId: getInfoOrOrders
       tags:
-        - Info
+      - Info
       requestBody:
         required: true
         content:
           application/json:
             schema:
               oneOf:
-                - $ref: "#/components/schemas/MarketDataRequest"
-                - $ref: "#/components/schemas/OpenOrdersRequest"
-                - $ref: "#/components/schemas/FrontendOpenOrdersRequest"
-                - $ref: "#/components/schemas/UserFillsRequest"
-                - $ref: "#/components/schemas/UserFillsByTimeRequest"
-                - $ref: "#/components/schemas/OrderStatusRequest"
-                - $ref: "#/components/schemas/L2BookRequest"
-                - $ref: "#/components/schemas/CandleSnapshotRequest"
-                - $ref: "#/components/schemas/MetaRequest"
-                - $ref: "#/components/schemas/MetaAndAssetCtxsRequest"
-                - $ref: "#/components/schemas/ClearinghouseStateRequest"
-                - $ref: "#/components/schemas/UserFundingOrLedgerUpdatesRequest"
-                - $ref: "#/components/schemas/FundingHistoryRequest"
-                - $ref: "#/components/schemas/SpotMetaRequest"
-                - $ref: "#/components/schemas/SpotMetaAndAssetCtxsRequest"
-                - $ref: "#/components/schemas/SpotClearinghouseStateRequest"
+              - $ref: '#/components/schemas/MarketDataRequest'
+              - $ref: '#/components/schemas/OpenOrdersRequest'
+              - $ref: '#/components/schemas/FrontendOpenOrdersRequest'
+              - $ref: '#/components/schemas/UserFillsRequest'
+              - $ref: '#/components/schemas/UserFillsByTimeRequest'
+              - $ref: '#/components/schemas/OrderStatusRequest'
+              - $ref: '#/components/schemas/L2BookRequest'
+              - $ref: '#/components/schemas/CandleSnapshotRequest'
+              - $ref: '#/components/schemas/MetaRequest'
+              - $ref: '#/components/schemas/MetaAndAssetCtxsRequest'
+              - $ref: '#/components/schemas/ClearinghouseStateRequest'
+              - $ref: '#/components/schemas/UserFundingOrLedgerUpdatesRequest'
+              - $ref: '#/components/schemas/FundingHistoryRequest'
+              - $ref: '#/components/schemas/SpotMetaRequest'
+              - $ref: '#/components/schemas/SpotMetaAndAssetCtxsRequest'
+              - $ref: '#/components/schemas/SpotClearinghouseStateRequest'
       responses:
-        "200":
+        '200':
           description: OK
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: "#/components/schemas/MarketDataResponse"
-                  - $ref: "#/components/schemas/OpenOrdersResponse"
-                  - $ref: "#/components/schemas/FrontendOpenOrdersResponse"
-                  - $ref: "#/components/schemas/UserFillsResponse"
-                  - $ref: "#/components/schemas/UserFillsByTimeResponse"
-                  - $ref: "#/components/schemas/OrderStatusResponse"
-                  - $ref: "#/components/schemas/L2BookResponse"
-                  - $ref: "#/components/schemas/CandleSnapshotResponse"
-                  - $ref: "#/components/schemas/MetaResponse"
-                  - $ref: "#/components/schemas/MetaAndAssetCtxsResponse"
-                  - $ref: "#/components/schemas/ClearinghouseStateResponse"
-                  - $ref: "#/components/schemas/UserFundingOrLedgerUpdatesResponse"
-                  - $ref: "#/components/schemas/FundingHistoryResponse"
-                  - $ref: "#/components/schemas/SpotMetaResponse"
-                  - $ref: "#/components/schemas/SpotMetaAndAssetCtxsResponse"
-                  - $ref: "#/components/schemas/SpotClearinghouseStateResponse"
-        "400":
+                - $ref: '#/components/schemas/MarketDataResponse'
+                - $ref: '#/components/schemas/OpenOrdersResponse'
+                - $ref: '#/components/schemas/FrontendOpenOrdersResponse'
+                - $ref: '#/components/schemas/UserFillsResponse'
+                - $ref: '#/components/schemas/UserFillsByTimeResponse'
+                - $ref: '#/components/schemas/OrderStatusResponse'
+                - $ref: '#/components/schemas/L2BookResponse'
+                - $ref: '#/components/schemas/CandleSnapshotResponse'
+                - $ref: '#/components/schemas/MetaResponse'
+                - $ref: '#/components/schemas/MetaAndAssetCtxsResponse'
+                - $ref: '#/components/schemas/ClearinghouseStateResponse'
+                - $ref: '#/components/schemas/UserFundingOrLedgerUpdatesResponse'
+                - $ref: '#/components/schemas/FundingHistoryResponse'
+                - $ref: '#/components/schemas/SpotMetaResponse'
+                - $ref: '#/components/schemas/SpotMetaAndAssetCtxsResponse'
+                - $ref: '#/components/schemas/SpotClearinghouseStateResponse'
+        '400':
           description: Error
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "402":
+                $ref: '#/components/schemas/Error'
+        '402':
           description: Error
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "404":
+                $ref: '#/components/schemas/Error'
+        '404':
           description: Not Found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "422":
+                $ref: '#/components/schemas/Error'
+        '422':
           description: Unprocessable Entity
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "500":
+                $ref: '#/components/schemas/Error'
+        '500':
           description: Internel server error
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: "#/components/schemas/Error"
-                  - $ref: "#/components/schemas/422Error"
-                  - $ref: "#/components/schemas/errorMessage"
+                - $ref: '#/components/schemas/Error'
+                - $ref: '#/components/schemas/422Error'
+                - $ref: '#/components/schemas/errorMessage'
+      x-rate-limit-weight: see info.description
   /exchange:
     post:
       summary: Place an order
-      description: >
-        This endpoint allows you to place an order on the exchange. You can
-        choose between limit and trigger orders, set time-in-force options, and
-        more.
+      description: 'This endpoint allows you to place an order on the exchange. You can choose between limit and trigger orders,
+        set time-in-force options, and more.
 
         See the Python SDK for detailed examples of order field usage.
+
+        '
       tags:
-        - Exchange
+      - Exchange
       requestBody:
         required: true
         content:
           application/json:
             schema:
               oneOf:
-                - $ref: "#/components/schemas/PlaceOrderRequest"
-                - $ref: "#/components/schemas/CancelOrderRequest"
-                - $ref: "#/components/schemas/CancelOrderByCloidRequest"
-                - $ref: "#/components/schemas/ScheduleCancelRequest"
-                - $ref: "#/components/schemas/ModifyOrderRequest"
-                - $ref: "#/components/schemas/BatchModifyOrderRequest"
-                - $ref: "#/components/schemas/UpdateLeverageRequest"
-                - $ref: "#/components/schemas/UpdateIsolatedMarginRequest"
-                - $ref: "#/components/schemas/L1SpotTransferRequest"
-                - $ref: "#/components/schemas/InitiateWithdrawalRequest"
-                - $ref: "#/components/schemas/SpotToPerpTransferRequest"
-                - $ref: "#/components/schemas/VaultTransferRequest"
+              - $ref: '#/components/schemas/PlaceOrderRequest'
+              - $ref: '#/components/schemas/CancelOrderRequest'
+              - $ref: '#/components/schemas/CancelOrderByCloidRequest'
+              - $ref: '#/components/schemas/ScheduleCancelRequest'
+              - $ref: '#/components/schemas/ModifyOrderRequest'
+              - $ref: '#/components/schemas/BatchModifyOrderRequest'
+              - $ref: '#/components/schemas/UpdateLeverageRequest'
+              - $ref: '#/components/schemas/UpdateIsolatedMarginRequest'
+              - $ref: '#/components/schemas/L1SpotTransferRequest'
+              - $ref: '#/components/schemas/InitiateWithdrawalRequest'
+              - $ref: '#/components/schemas/SpotToPerpTransferRequest'
+              - $ref: '#/components/schemas/VaultTransferRequest'
       responses:
-        "200":
+        '200':
           description: Successful order placement or error response.
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: "#/components/schemas/PlaceOrderRestingResponse"
-                  - $ref: "#/components/schemas/PlaceOrderErrorResponse"
-                  - $ref: "#/components/schemas/PlaceOrderFilledResponse"
-                  - $ref: "#/components/schemas/CancelOrderSuccessResponse"
-                  - $ref: "#/components/schemas/CancelOrderErrorResponse"
-                  - $ref: "#/components/schemas/CancelOrderByCloidSuccessResponse"
-                  - $ref: "#/components/schemas/CancelOrderByCloidErrorResponse"
-                  - $ref: "#/components/schemas/ScheduleCancelResponse"
-                  - $ref: "#/components/schemas/ErrorResponse"
-                  - $ref: "#/components/schemas/ModifyOrderResponse"
-                  - $ref: "#/components/schemas/ModifyOrderErrorResponse"
-                  - $ref: "#/components/schemas/BatchModifyOrderResponse"
-                  - $ref: "#/components/schemas/BatchModifyOrderErrorResponse"
-                  - $ref: "#/components/schemas/UpdateLeverageResponse"
-                  - $ref: "#/components/schemas/UpdateLeverageErrorResponse"
-                  - $ref: "#/components/schemas/UpdateIsolatedMarginResponse"
-                  - $ref: "#/components/schemas/UpdateIsolatedMarginErrorResponse"
-                  - $ref: "#/components/schemas/L1SpotTransferResponse"
-                  - $ref: "#/components/schemas/L1SpotTransferErrorResponse"
-                  - $ref: "#/components/schemas/InitiateWithdrawalResponse"
-                  - $ref: "#/components/schemas/InitiateWithdrawalErrorResponse"
-                  - $ref: "#/components/schemas/SpotToPerpTransferResponse"
-                  - $ref: "#/components/schemas/SpotToPerpTransferErrorResponse"
-                  - $ref: "#/components/schemas/VaultTransferResponse"
-                  - $ref: "#/components/schemas/VaultTransferErrorResponse"
-        "400":
+                - $ref: '#/components/schemas/PlaceOrderRestingResponse'
+                - $ref: '#/components/schemas/PlaceOrderErrorResponse'
+                - $ref: '#/components/schemas/PlaceOrderFilledResponse'
+                - $ref: '#/components/schemas/CancelOrderSuccessResponse'
+                - $ref: '#/components/schemas/CancelOrderErrorResponse'
+                - $ref: '#/components/schemas/CancelOrderByCloidSuccessResponse'
+                - $ref: '#/components/schemas/CancelOrderByCloidErrorResponse'
+                - $ref: '#/components/schemas/ScheduleCancelResponse'
+                - $ref: '#/components/schemas/ErrorResponse'
+                - $ref: '#/components/schemas/ModifyOrderResponse'
+                - $ref: '#/components/schemas/ModifyOrderErrorResponse'
+                - $ref: '#/components/schemas/BatchModifyOrderResponse'
+                - $ref: '#/components/schemas/BatchModifyOrderErrorResponse'
+                - $ref: '#/components/schemas/UpdateLeverageResponse'
+                - $ref: '#/components/schemas/UpdateLeverageErrorResponse'
+                - $ref: '#/components/schemas/UpdateIsolatedMarginResponse'
+                - $ref: '#/components/schemas/UpdateIsolatedMarginErrorResponse'
+                - $ref: '#/components/schemas/L1SpotTransferResponse'
+                - $ref: '#/components/schemas/L1SpotTransferErrorResponse'
+                - $ref: '#/components/schemas/InitiateWithdrawalResponse'
+                - $ref: '#/components/schemas/InitiateWithdrawalErrorResponse'
+                - $ref: '#/components/schemas/SpotToPerpTransferResponse'
+                - $ref: '#/components/schemas/SpotToPerpTransferErrorResponse'
+                - $ref: '#/components/schemas/VaultTransferResponse'
+                - $ref: '#/components/schemas/VaultTransferErrorResponse'
+        '400':
           description: Error
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "402":
+                $ref: '#/components/schemas/Error'
+        '402':
           description: Error
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "404":
+                $ref: '#/components/schemas/Error'
+        '404':
           description: Not Found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "422":
+                $ref: '#/components/schemas/Error'
+        '422':
           description: Unprocessable Entity
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "500":
+                $ref: '#/components/schemas/Error'
+        '500':
           description: Internel server error
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: "#/components/schemas/Error"
-                  - $ref: "#/components/schemas/422Error"
-                  - $ref: "#/components/schemas/errorMessage"
-  /ws:
+                - $ref: '#/components/schemas/Error'
+                - $ref: '#/components/schemas/422Error'
+                - $ref: '#/components/schemas/errorMessage'
+      x-rate-limit-weight: see info.description
+  /core:
     post:
+      summary: Signed actions (testnet-only, next-gen write endpoint)
+      description: Currently testnet-only per official docs. Supports user-configurable post-quantum signatures (SLH-DSA-SHA2-128s,
+        FIPS 205) in addition to ECDSA. Multi-sig action not accepted. See protocols.yaml.
+      operationId: postCoreAction
       tags:
-        - Websocket
-      summary: WebSocket API for real-time data streaming
-      description: >
-        The WebSocket API allows for real-time data streaming and serves as an
-        alternative to HTTP requests on the Hyperliquid exchange.
-
-        - **Mainnet URL:** `wss://api.hyperliquid.xyz/ws`
-
-        - **Testnet URL:** `wss://api.hyperliquid-testnet.xyz/ws`
+      - Core
+      x-testnet-only: true
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              oneOf:
-                - $ref: "#/components/schemas/WebSocketSubscriptionRequest"
-                - $ref: "#/components/schemas/WebSocketPostSubscription"
-                - $ref: "#/components/schemas/OrderSignedRequest"
+              $ref: '#/components/schemas/CoreSignedAction'
       responses:
-        "200":
-          description: WebSocket connection established
+        '200':
+          description: OK
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: "#/components/schemas/WebSocketMessage"
-                  - $ref: "#/components/schemas/WebSocketResponse"
-                  - $ref: "#/components/schemas/WebSocketSubscriptionResponse"
-                  - $ref: "#/components/schemas/WebSocketPostResponse"
-                  - $ref: "#/components/schemas/OrderSignedResponse"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "402":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          description: Internel server error
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: "#/components/schemas/Error"
-                  - $ref: "#/components/schemas/422Error"
-                  - $ref: "#/components/schemas/errorMessage"
+                type: object
+                properties:
+                  status: &id001
+                    type: string
+                  response:
+                    type: object
+                    properties:
+                      type: *id001
+                required:
+                - status
+        '400':
+          description: Bad request / signature rejected (message string, no error code)
 components:
   schemas:
     MarketDataRequest:
       type: object
       description: Retrieve mids for all actively traded coins
       required:
-        - type
+      - type
       properties:
         type:
           type: string
@@ -317,8 +257,8 @@ components:
       type: object
       description: Retrieve a user's open orders
       required:
-        - type
-        - user
+      - type
+      - user
       properties:
         type:
           type: string
@@ -327,13 +267,13 @@ components:
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
     FrontendOpenOrdersRequest:
       type: object
       description: Retrieve a user's open orders with additional frontend info
       required:
-        - type
-        - user
+      - type
+      - user
       properties:
         type:
           type: string
@@ -342,18 +282,18 @@ components:
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
       additionalProperties: false
     MarketDataResponse:
       type: object
       properties:
         APE:
           type: string
-          example: "4.33245"
+          example: '4.33245'
           description: APE market data value.
         ARB:
           type: string
-          example: "1.21695"
+          example: '1.21695'
           description: ARB market data value.
     OpenOrdersResponse:
       type: array
@@ -366,7 +306,7 @@ components:
             description: The cryptocurrency coin.
           limitPx:
             type: string
-            example: "29792.0"
+            example: '29792.0'
             description: The limit price for the order.
           oid:
             type: integer
@@ -378,7 +318,7 @@ components:
             description: The side of the order (e.g., Buy or Sell).
           sz:
             type: string
-            example: "0.0"
+            example: '0.0'
             description: The size of the order.
           timestamp:
             type: integer
@@ -403,7 +343,7 @@ components:
             description: Whether the order is a trigger order.
           limitPx:
             type: string
-            example: "29792.0"
+            example: '29792.0'
             description: The limit price for the order.
           oid:
             type: integer
@@ -415,7 +355,7 @@ components:
             description: The type of the order.
           origSz:
             type: string
-            example: "5.0"
+            example: '5.0'
             description: The original size of the order.
           reduceOnly:
             type: boolean
@@ -427,7 +367,7 @@ components:
             description: The side of the order (e.g., Buy or Sell).
           sz:
             type: string
-            example: "5.0"
+            example: '5.0'
             description: The size of the order.
           timestamp:
             type: integer
@@ -439,15 +379,15 @@ components:
             description: The trigger condition for the order.
           triggerPx:
             type: string
-            example: "0.0"
+            example: '0.0'
             description: The trigger price for the order.
             additionalProperties: false
     UserFillsRequest:
       type: object
       description: Retrieve a user's fills
       required:
-        - type
-        - user
+      - type
+      - user
       properties:
         type:
           type: string
@@ -455,7 +395,7 @@ components:
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
     UserFillsResponse:
       type: array
       items:
@@ -463,7 +403,7 @@ components:
         properties:
           closedPnl:
             type: string
-            example: "0.0"
+            example: '0.0'
             description: The closed PnL for the fill.
           coin:
             type: string
@@ -479,7 +419,7 @@ components:
             description: The direction of the order (e.g., Open Long).
           hash:
             type: string
-            example: "0xa166e3fa63c25663024b03f2e0da011a00307e4017465df020210d3d432e7cb8"
+            example: '0xa166e3fa63c25663024b03f2e0da011a00307e4017465df020210d3d432e7cb8'
             description: The transaction hash.
           oid:
             type: integer
@@ -487,7 +427,7 @@ components:
             description: The order ID.
           px:
             type: string
-            example: "18.435"
+            example: '18.435'
             description: The price at which the fill occurred.
           side:
             type: string
@@ -495,11 +435,11 @@ components:
             description: The side of the order (e.g., Buy or Sell).
           startPosition:
             type: string
-            example: "26.86"
+            example: '26.86'
             description: The starting position of the order.
           sz:
             type: string
-            example: "93.53"
+            example: '93.53'
             description: The size of the fill.
           time:
             type: integer
@@ -508,9 +448,9 @@ components:
     UserFillsByTimeRequest:
       type: object
       required:
-        - type
-        - user
-        - startTime
+      - type
+      - user
+      - startTime
       description: Retrieve a user's fills by time
       properties:
         type:
@@ -520,7 +460,7 @@ components:
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
         startTime:
           type: integer
           description: Start time in milliseconds, inclusive.
@@ -536,7 +476,7 @@ components:
         properties:
           closedPnl:
             type: string
-            example: "0.0"
+            example: '0.0'
             description: The closed PnL for the fill.
           coin:
             type: string
@@ -552,7 +492,7 @@ components:
             description: The direction of the order (e.g., Open Long).
           hash:
             type: string
-            example: "0xa166e3fa63c25663024b03f2e0da011a00307e4017465df020210d3d432e7cb8"
+            example: '0xa166e3fa63c25663024b03f2e0da011a00307e4017465df020210d3d432e7cb8'
             description: The transaction hash.
           oid:
             type: integer
@@ -560,7 +500,7 @@ components:
             description: The order ID.
           px:
             type: string
-            example: "18.435"
+            example: '18.435'
             description: The price at which the fill occurred.
           side:
             type: string
@@ -568,11 +508,11 @@ components:
             description: The side of the order (e.g., Buy or Sell).
           startPosition:
             type: string
-            example: "26.86"
+            example: '26.86'
             description: The starting position of the order.
           sz:
             type: string
-            example: "93.53"
+            example: '93.53'
             description: The size of the fill.
           time:
             type: integer
@@ -581,13 +521,13 @@ components:
     UserRateLimitRequest:
       type: object
       required:
-        - user
-        - type
+      - user
+      - type
       properties:
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
         type:
           type: string
           description: Request type to check user rate limits.
@@ -596,25 +536,23 @@ components:
     OrderStatusRequest:
       type: object
       required:
-        - user
-        - type
-        - oid
+      - user
+      - type
+      - oid
       description: Query order status by oid or cloid
       properties:
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
         type:
           type: string
           description: Request type to query order status.
           example: orderStatus
         oid:
           type: string
-          description: >-
-            Either a u64 representing the order id or a 16-byte hex string
-            representing the client order id.
-          example: "12345678901234567890123456789012"
+          description: Either a u64 representing the order id or a 16-byte hex string representing the client order id.
+          example: '12345678901234567890123456789012'
       additionalProperties: false
     OrderStatusResponse:
       type: object
@@ -622,7 +560,7 @@ components:
         orderId:
           type: string
           description: The ID of the order.
-          example: "12345678901234567890123456789012"
+          example: '12345678901234567890123456789012'
         status:
           type: string
           description: The current status of the order.
@@ -634,8 +572,8 @@ components:
     L2BookRequest:
       type: object
       required:
-        - type
-        - coin
+      - type
+      - coin
       description: L2 Book snapshot
       properties:
         type:
@@ -657,40 +595,40 @@ components:
             px:
               type: string
               description: The price level.
-              example: "19900"
+              example: '19900'
             sz:
               type: string
               description: The size of the order at this price level.
-              example: "1"
-            "n":
+              example: '1'
+            n:
               type: integer
               description: The order rank or identifier.
               example: 1
       description: Level 2 order book, with separate arrays for bid and ask sides.
       example:
-        - - px: "19900"
-            sz: "1"
-            "n": 1
-          - px: "19800"
-            sz: "2"
-            "n": 2
-          - px: "19700"
-            sz: "3"
-            "n": 3
-        - - px: "20100"
-            sz: "1"
-            "n": 1
-          - px: "20200"
-            sz: "2"
-            "n": 2
-          - px: "20300"
-            sz: "3"
-            "n": 3
+      - - px: '19900'
+          sz: '1'
+          n: 1
+        - px: '19800'
+          sz: '2'
+          n: 2
+        - px: '19700'
+          sz: '3'
+          n: 3
+      - - px: '20100'
+          sz: '1'
+          n: 1
+        - px: '20200'
+          sz: '2'
+          n: 2
+        - px: '20300'
+          sz: '3'
+          n: 3
     CandleSnapshotRequest:
       type: object
       required:
-        - type
-        - req
+      - type
+      - req
       description: Candle snapshot
       properties:
         type:
@@ -700,10 +638,10 @@ components:
         req:
           type: object
           required:
-            - coin
-            - interval
-            - startTime
-            - endTime
+          - coin
+          - interval
+          - startTime
+          - endTime
           properties:
             coin:
               type: string
@@ -736,11 +674,11 @@ components:
             c:
               type: string
               description: The closing price of the candle.
-              example: "29258.0"
+              example: '29258.0'
             h:
               type: string
               description: The highest price during the candle interval.
-              example: "29309.0"
+              example: '29309.0'
             i:
               type: string
               description: The interval for the candle.
@@ -748,15 +686,15 @@ components:
             l:
               type: string
               description: The lowest price during the candle interval.
-              example: "29250.0"
-            "n":
+              example: '29250.0'
+            n:
               type: integer
               description: The number of trades during the candle interval.
               example: 189
             o:
               type: string
               description: The opening price of the candle.
-              example: "29295.0"
+              example: '29295.0'
             s:
               type: string
               description: The cryptocurrency coin symbol.
@@ -768,23 +706,23 @@ components:
             v:
               type: string
               description: The volume of trades during the candle interval.
-              example: "0.98639"
+              example: '0.98639'
       description: An array of candle snapshots for the specified parameters.
       example:
-        - T: 1681924499999
-          c: "29258.0"
-          h: "29309.0"
-          i: 15m
-          l: "29250.0"
-          "n": 189
-          o: "29295.0"
-          s: BTC
-          t: 1681923600000
-          v: "0.98639"
+      - T: 1681924499999
+        c: '29258.0'
+        h: '29309.0'
+        i: 15m
+        l: '29250.0'
+        n: 189
+        o: '29295.0'
+        s: BTC
+        t: 1681923600000
+        v: '0.98639'
     MetaRequest:
       type: object
       required:
-        - type
+      - type
       properties:
         type:
           type: string
@@ -818,25 +756,23 @@ components:
       description: Retrieve perpetuals metadata
       example:
         universe:
-          - name: BTC
-            szDecimals: 5
-            maxLeverage: 50
-            onlyIsolated: false
-          - name: ETH
-            szDecimals: 4
-            maxLeverage: 50
-            onlyIsolated: false
-          - name: HPOS
-            szDecimals: 0
-            maxLeverage: 3
-            onlyIsolated: true
+        - name: BTC
+          szDecimals: 5
+          maxLeverage: 50
+          onlyIsolated: false
+        - name: ETH
+          szDecimals: 4
+          maxLeverage: 50
+          onlyIsolated: false
+        - name: HPOS
+          szDecimals: 0
+          maxLeverage: 3
+          onlyIsolated: true
     MetaAndAssetCtxsRequest:
       type: object
       required:
-        - type
-      description: >-
-        Retrieve perpetuals asset contexts (includes mark price, current
-        funding, open interest, etc)
+      - type
+      description: Retrieve perpetuals asset contexts (includes mark price, current funding, open interest, etc)
       properties:
         type:
           type: string
@@ -876,93 +812,93 @@ components:
               dayNtlVlm:
                 type: string
                 description: The daily notional volume.
-                example: "1169046.29406"
+                example: '1169046.29406'
               funding:
                 type: string
                 description: The funding rate.
-                example: "0.0000125"
+                example: '0.0000125'
               impactPxs:
                 type: array
                 description: Impact prices for the asset.
                 items:
                   type: string
-                  example: "14.3047"
+                  example: '14.3047'
               markPx:
                 type: string
                 description: The mark price of the asset.
-                example: "14.3161"
+                example: '14.3161'
               midPx:
                 type: string
                 description: The mid price of the asset.
-                example: "14.314"
+                example: '14.314'
               openInterest:
                 type: string
                 description: The open interest for the asset.
-                example: "688.11"
+                example: '688.11'
               oraclePx:
                 type: string
                 description: The oracle price of the asset.
-                example: "14.32"
+                example: '14.32'
               premium:
                 type: string
                 description: The premium of the asset.
-                example: "0.00031774"
+                example: '0.00031774'
               prevDayPx:
                 type: string
                 description: The previous day's price of the asset.
-                example: "15.322"
+                example: '15.322'
       required:
-        - universe
-        - assetContexts
+      - universe
+      - assetContexts
       description: Metadata and asset context information.
       example:
         universe:
-          - name: BTC
-            szDecimals: 5
-            maxLeverage: 50
-            onlyIsolated: false
-          - name: ETH
-            szDecimals: 4
-            maxLeverage: 50
-            onlyIsolated: false
-          - name: HPOS
-            szDecimals: 0
-            maxLeverage: 3
-            onlyIsolated: true
+        - name: BTC
+          szDecimals: 5
+          maxLeverage: 50
+          onlyIsolated: false
+        - name: ETH
+          szDecimals: 4
+          maxLeverage: 50
+          onlyIsolated: false
+        - name: HPOS
+          szDecimals: 0
+          maxLeverage: 3
+          onlyIsolated: true
         assetContexts:
-          - dayNtlVlm: "1169046.29406"
-            funding: "0.0000125"
-            impactPxs:
-              - "14.3047"
-              - "14.3444"
-            markPx: "14.3161"
-            midPx: "14.314"
-            openInterest: "688.11"
-            oraclePx: "14.32"
-            premium: "0.00031774"
-            prevDayPx: "15.322"
-          - dayNtlVlm: "1426126.295175"
-            funding: "0.0000125"
-            impactPxs:
-              - "6.0386"
-              - "6.0562"
-            markPx: "6.0436"
-            midPx: "6.0431"
-            openInterest: "1882.55"
-            oraclePx: "6.0457"
-            premium: "0.00028119"
-            prevDayPx: "6.3611"
-          - dayNtlVlm: "809774.565507"
-            funding: "0.0000125"
-            impactPxs:
-              - "8.4505"
-              - "8.4722"
-            markPx: "8.4542"
-            midPx: "8.4557"
-            openInterest: "2912.05"
-            oraclePx: "8.4585"
-            premium: "0.00033694"
-            prevDayPx: "8.8097"
+        - dayNtlVlm: '1169046.29406'
+          funding: '0.0000125'
+          impactPxs:
+          - '14.3047'
+          - '14.3444'
+          markPx: '14.3161'
+          midPx: '14.314'
+          openInterest: '688.11'
+          oraclePx: '14.32'
+          premium: '0.00031774'
+          prevDayPx: '15.322'
+        - dayNtlVlm: '1426126.295175'
+          funding: '0.0000125'
+          impactPxs:
+          - '6.0386'
+          - '6.0562'
+          markPx: '6.0436'
+          midPx: '6.0431'
+          openInterest: '1882.55'
+          oraclePx: '6.0457'
+          premium: '0.00028119'
+          prevDayPx: '6.3611'
+        - dayNtlVlm: '809774.565507'
+          funding: '0.0000125'
+          impactPxs:
+          - '8.4505'
+          - '8.4722'
+          markPx: '8.4542'
+          midPx: '8.4557'
+          openInterest: '2912.05'
+          oraclePx: '8.4585'
+          premium: '0.00033694'
+          prevDayPx: '8.8097'
     ClearinghouseStateRequest:
       type: object
       description: Retrieve user's perpetuals account summary
@@ -974,10 +910,10 @@ components:
         user:
           type: string
           description: Onchain address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
       required:
-        - type
-        - user
+      - type
+      - user
     ClearinghouseStateResponse:
       type: object
       properties:
@@ -1001,19 +937,19 @@ components:
                       allTime:
                         type: string
                         description: All-time cumulative funding.
-                        example: "514.085417"
+                        example: '514.085417'
                       sinceChange:
                         type: string
                         description: Cumulative funding since the last change.
-                        example: "0.0"
+                        example: '0.0'
                       sinceOpen:
                         type: string
                         description: Cumulative funding since the position was opened.
-                        example: "0.0"
+                        example: '0.0'
                   entryPx:
                     type: string
                     description: The entry price for the position.
-                    example: "2986.3"
+                    example: '2986.3'
                   leverage:
                     type: object
                     description: Leverage details for the position.
@@ -1021,7 +957,7 @@ components:
                       rawUsd:
                         type: string
                         description: The raw USD amount.
-                        example: "-95.059824"
+                        example: '-95.059824'
                       type:
                         type: string
                         description: The type of leverage, e.g., isolated or cross.
@@ -1033,11 +969,11 @@ components:
                   liquidationPx:
                     type: string
                     description: The liquidation price for the position.
-                    example: "2866.26936529"
+                    example: '2866.26936529'
                   marginUsed:
                     type: string
                     description: The amount of margin used.
-                    example: "4.967826"
+                    example: '4.967826'
                   maxLeverage:
                     type: integer
                     description: The maximum leverage allowed.
@@ -1045,19 +981,19 @@ components:
                   positionValue:
                     type: string
                     description: The value of the position.
-                    example: "100.02765"
+                    example: '100.02765'
                   returnOnEquity:
                     type: string
                     description: The return on equity for the position.
-                    example: "-0.0026789"
+                    example: '-0.0026789'
                   szi:
                     type: string
                     description: The size of the position.
-                    example: "0.0335"
+                    example: '0.0335'
                   unrealizedPnl:
                     type: string
                     description: The unrealized profit and loss for the position.
-                    example: "-0.0134"
+                    example: '-0.0134'
               type:
                 type: string
                 description: The type of position, e.g., one-way or hedge.
@@ -1065,7 +1001,7 @@ components:
         crossMaintenanceMarginUsed:
           type: string
           description: The amount of cross maintenance margin used.
-          example: "0.0"
+          example: '0.0'
         crossMarginSummary:
           type: object
           description: Summary of the cross margin account.
@@ -1073,19 +1009,19 @@ components:
             accountValue:
               type: string
               description: The total account value.
-              example: "13104.514502"
+              example: '13104.514502'
             totalMarginUsed:
               type: string
               description: The total margin used.
-              example: "0.0"
+              example: '0.0'
             totalNtlPos:
               type: string
               description: The total notional position.
-              example: "0.0"
+              example: '0.0'
             totalRawUsd:
               type: string
               description: The total raw USD value.
-              example: "13104.514502"
+              example: '13104.514502'
         marginSummary:
           type: object
           description: Summary of the margin account.
@@ -1093,19 +1029,19 @@ components:
             accountValue:
               type: string
               description: The total account value.
-              example: "13109.482328"
+              example: '13109.482328'
             totalMarginUsed:
               type: string
               description: The total margin used.
-              example: "4.967826"
+              example: '4.967826'
             totalNtlPos:
               type: string
               description: The total notional position.
-              example: "100.02765"
+              example: '100.02765'
             totalRawUsd:
               type: string
               description: The total raw USD value.
-              example: "13009.454678"
+              example: '13009.454678'
         time:
           type: integer
           description: The timestamp of the data.
@@ -1113,7 +1049,7 @@ components:
         withdrawable:
           type: string
           description: The amount of funds that can be withdrawn.
-          example: "13104.514502"
+          example: '13104.514502'
     UserFundingOrLedgerUpdatesRequest:
       type: object
       description: Retrieve a user's funding history or non-funding ledger updates
@@ -1122,13 +1058,13 @@ components:
           type: string
           description: The type of ledger updates to retrieve.
           enum:
-            - userFunding
-            - userNonFundingLedgerUpdates
+          - userFunding
+          - userNonFundingLedgerUpdates
           example: userFunding
         user:
           type: string
           description: Address in 42-character hexadecimal format.
-          example: "0x0000000000000000000000000000000000000000"
+          example: '0x0000000000000000000000000000000000000000'
         startTime:
           type: integer
           description: Start time in milliseconds, inclusive.
@@ -1138,9 +1074,9 @@ components:
           description: End time in milliseconds, inclusive. Defaults to current time.
           example: 1681308654710
       required:
-        - type
-        - user
-        - startTime
+      - type
+      - user
+      - startTime
     UserFundingOrLedgerUpdatesResponse:
       type: array
       description: Array of ledger update entries.
@@ -1158,11 +1094,11 @@ components:
               fundingRate:
                 type: string
                 description: The rate of funding applicable.
-                example: "0.0000417"
+                example: '0.0000417'
               szi:
                 type: string
                 description: The size of the position affected.
-                example: "49.1477"
+                example: '49.1477'
               type:
                 type: string
                 description: The type of ledger update, e.g., funding or non-funding.
@@ -1170,11 +1106,11 @@ components:
               usdc:
                 type: string
                 description: The change in USDC balance.
-                example: "-3.625312"
+                example: '-3.625312'
           hash:
             type: string
             description: The transaction hash.
-            example: "0xa166e3fa63c25663024b03f2e0da011a00307e4017465df020210d3d432e7cb8"
+            example: '0xa166e3fa63c25663024b03f2e0da011a00307e4017465df020210d3d432e7cb8'
           time:
             type: integer
             description: The timestamp of the update.
@@ -1186,7 +1122,7 @@ components:
           type: string
           description: The type of data to retrieve.
           enum:
-            - fundingHistory
+          - fundingHistory
           example: fundingHistory
         coin:
           type: string
@@ -1201,9 +1137,9 @@ components:
           description: End time in milliseconds, inclusive. Defaults to current time.
           example: 1681308654710
       required:
-        - type
-        - coin
-        - startTime
+      - type
+      - coin
+      - startTime
       description: Retrieve historical funding rates
     FundingHistoryResponse:
       type: array
@@ -1218,34 +1154,37 @@ components:
           fundingRate:
             type: string
             description: The rate of funding applicable at the time.
-            example: "-0.00022196"
+            example: '-0.00022196'
           premium:
             type: string
             description: The premium associated with the funding.
-            example: "-0.00052196"
+            example: '-0.00052196'
           time:
             type: integer
             description: The timestamp of the funding rate update.
             example: 1683849600076
     SpotMetaRequest:
       type: object
-      description: |
-        ### Request Schema
+      description: '### Request Schema
+
         This request schema is used to retrieve spot metadata.
+
+        '
       properties:
         type:
           type: string
           enum:
-            - spotMeta
-          description: |
-            The type of request. Use "spotMeta" to retrieve spot metadata.
+          - spotMeta
+          description: 'The type of request. Use "spotMeta" to retrieve spot metadata.
+
+            '
     SpotMetaResponse:
       type: object
-      description: >
-        ### Response Schema
+      description: '### Response Schema
 
-        This response schema contains spot metadata, including token details and
-        trading pairs.
+        This response schema contains spot metadata, including token details and trading pairs.
+
+        '
       properties:
         tokens:
           type: array
@@ -1287,104 +1226,108 @@ components:
                 type: boolean
     SpotMetaAndAssetCtxsRequest:
       type: object
-      description: |
-        ### Request Schema
+      description: '### Request Schema
+
         This request schema is used to retrieve spot asset contexts.
+
+        '
       properties:
         type:
           type: string
-          description: >
-            The type of request. Use "spotMetaAndAssetCtxs" to retrieve spot
-            asset contexts.
+          description: 'The type of request. Use "spotMetaAndAssetCtxs" to retrieve spot asset contexts.
+
+            '
     SpotMetaAndAssetCtxsResponse:
       type: array
-      description: >
-        ### Response Schema
+      description: '### Response Schema
 
-        This response schema includes metadata about tokens and asset contexts,
-        including trading pairs and market data.
+        This response schema includes metadata about tokens and asset contexts, including trading pairs and market data.
+
+        '
       items:
         oneOf:
-          - type: object
+        - type: object
+          properties:
+            tokens:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  szDecimals:
+                    type: integer
+                  weiDecimals:
+                    type: integer
+                  index:
+                    type: integer
+                  tokenId:
+                    type: string
+                  isCanonical:
+                    type: boolean
+                  evmContract:
+                    type: string
+                    nullable: true
+                  fullName:
+                    type: string
+                    nullable: true
+            universe:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  tokens:
+                    type: array
+                    items:
+                      type: integer
+                  index:
+                    type: integer
+                  isCanonical:
+                    type: boolean
+        - type: array
+          items:
+            type: object
             properties:
-              tokens:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    name:
-                      type: string
-                    szDecimals:
-                      type: integer
-                    weiDecimals:
-                      type: integer
-                    index:
-                      type: integer
-                    tokenId:
-                      type: string
-                    isCanonical:
-                      type: boolean
-                    evmContract:
-                      type: string
-                      nullable: true
-                    fullName:
-                      type: string
-                      nullable: true
-              universe:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    name:
-                      type: string
-                    tokens:
-                      type: array
-                      items:
-                        type: integer
-                    index:
-                      type: integer
-                    isCanonical:
-                      type: boolean
-          - type: array
-            items:
-              type: object
-              properties:
-                dayNtlVlm:
-                  type: string
-                markPx:
-                  type: string
-                midPx:
-                  type: string
-                prevDayPx:
-                  type: string
+              dayNtlVlm:
+                type: string
+              markPx:
+                type: string
+              midPx:
+                type: string
+              prevDayPx:
+                type: string
     SpotClearinghouseStateRequest:
       type: object
-      description: |
-        ### Request Schema
-        This schema is used to retrieve a user's token balances.
+      description: '### Request Schema
+
+        This schema is used to retrieve a user''s token balances.
+
+        '
       properties:
         type:
           type: string
           enum:
-            - spotClearinghouseState
-          description: >
-            The type of request. Use "spotClearinghouseState" to retrieve the
-            user's token balances.
+          - spotClearinghouseState
+          description: 'The type of request. Use "spotClearinghouseState" to retrieve the user''s token balances.
+
+            '
         user:
           type: string
-          description: >
-            The onchain address in a 42-character hexadecimal format, e.g.,
-            0x0000000000000000000000000000000000000000.
+          description: 'The onchain address in a 42-character hexadecimal format, e.g., 0x0000000000000000000000000000000000000000.
+
+            '
       required:
-        - type
-        - user
+      - type
+      - user
     SpotClearinghouseStateResponse:
       type: object
-      description: >
-        ### Response Schema
+      description: '### Response Schema
 
-        This schema defines the structure of the response that contains the
-        user's token balances.
+        This schema defines the structure of the response that contains the user''s token balances.
+
+        '
       properties:
         balances:
           type: array
@@ -1408,11 +1351,11 @@ components:
                 description: The notional value at entry for the token.
     PlaceOrderRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for placing an order. You can specify various order
-        types, conditions, and settings.
+        The request body for placing an order. You can specify various order types, conditions, and settings.
+
+        '
       properties:
         action:
           type: object
@@ -1421,7 +1364,7 @@ components:
             type:
               type: string
               enum:
-                - order
+              - order
               description: Must be "order".
             orders:
               type: array
@@ -1454,14 +1397,18 @@ components:
                           tif:
                             type: string
                             enum:
-                              - Alo
-                              - Ioc
-                              - Gtc
-                            description: |
-                              Time-in-force for limit orders:
+                            - Alo
+                            - Ioc
+                            - Gtc
+                            description: 'Time-in-force for limit orders:
+
                               - **ALO**: Add liquidity only (post only)
+
                               - **IOC**: Immediate or cancel
+
                               - **GTC**: Good til canceled
+
+                              '
                       trigger:
                         type: object
                         description: Trigger order details.
@@ -1475,22 +1422,22 @@ components:
                           tpsl:
                             type: string
                             enum:
-                              - tp
-                              - sl
-                            description: >-
-                              Indicates if the order is a take profit (tp) or
-                              stop loss (sl).
+                            - tp
+                            - sl
+                            description: Indicates if the order is a take profit (tp) or stop loss (sl).
                   c:
                     type: string
-                    description: |
-                      Optional client order ID (cloid), a 128-bit hex string.
+                    description: 'Optional client order ID (cloid), a 128-bit hex string.
+
                       Example: 0x1234567890abcdef1234567890abcdef.
+
+                      '
             grouping:
               type: string
               enum:
-                - na
-                - normalTpsl
-                - positionTpsl
+              - na
+              - normalTpsl
+              - positionTpsl
               description: Specifies the grouping type for the order.
         nonce:
           type: number
@@ -1500,15 +1447,15 @@ components:
           description: Contains signature details.
         vaultAddress:
           type: string
-          description: >
-            Onchain address in 42-character hexadecimal format, required if
-            trading on behalf of a vault.
+          description: 'Onchain address in 42-character hexadecimal format, required if trading on behalf of a vault.
 
             Example: 0x0000000000000000000000000000000000000000.
+
+            '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     PlaceOrderRestingResponse:
       type: object
       description: Response when the order is placed and resting.
@@ -1586,11 +1533,11 @@ components:
                             example: 1891.4
     CancelOrderRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for canceling orders. You can specify one or more
-        orders to cancel using their order IDs (oid).
+        The request body for canceling orders. You can specify one or more orders to cancel using their order IDs (oid).
+
+        '
       properties:
         action:
           type: object
@@ -1599,7 +1546,7 @@ components:
             type:
               type: string
               enum:
-                - cancel
+              - cancel
               description: Must be "cancel".
             cancels:
               type: array
@@ -1620,15 +1567,15 @@ components:
           description: Contains signature details.
         vaultAddress:
           type: string
-          description: >
-            Onchain address in 42-character hexadecimal format, required if
-            trading on behalf of a vault.
+          description: 'Onchain address in 42-character hexadecimal format, required if trading on behalf of a vault.
 
             Example: 0x0000000000000000000000000000000000000000.
+
+            '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     CancelOrderSuccessResponse:
       type: object
       description: Response when the order(s) are successfully canceled.
@@ -1665,12 +1612,12 @@ components:
               description: Description of the error.
     CancelOrderByCloidRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for canceling orders by Client Order ID (cloid). You
-        can specify one or more orders to cancel using their cloID and the
-        associated asset.
+        The request body for canceling orders by Client Order ID (cloid). You can specify one or more orders to cancel using
+        their cloID and the associated asset.
+
+        '
       properties:
         action:
           type: object
@@ -1679,7 +1626,7 @@ components:
             type:
               type: string
               enum:
-                - cancelByCloid
+              - cancelByCloid
               description: Must be "cancelByCloid".
             cancels:
               type: array
@@ -1691,9 +1638,7 @@ components:
                     description: The asset associated with the order.
                   cloid:
                     type: string
-                    description: >-
-                      The Client Order ID (cloid) to identify the order to
-                      cancel.
+                    description: The Client Order ID (cloid) to identify the order to cancel.
         nonce:
           type: number
           description: Recommended to use the current timestamp in milliseconds.
@@ -1702,15 +1647,15 @@ components:
           description: Contains signature details.
         vaultAddress:
           type: string
-          description: >
-            Onchain address in 42-character hexadecimal format, required if
-            trading on behalf of a vault.
+          description: 'Onchain address in 42-character hexadecimal format, required if trading on behalf of a vault.
 
             Example: 0x0000000000000000000000000000000000000000.
+
+            '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     CancelOrderByCloidSuccessResponse:
       type: object
       description: Response when the order(s) are successfully canceled by cloid.
@@ -1747,11 +1692,12 @@ components:
               description: Description of the error.
     ScheduleCancelRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for scheduling a cancel-all operation. Setting `time`
-        to `null` will remove any outstanding scheduled cancel operation.
+        The request body for scheduling a cancel-all operation. Setting `time` to `null` will remove any outstanding scheduled
+        cancel operation.
+
+        '
       properties:
         type:
           type: string
@@ -1761,18 +1707,20 @@ components:
           type: integer
           format: int64
           nullable: true
-          description: >
-            The time (in Unix milliseconds) at which the cancel-all operation
-            should occur. Setting this to `null` will remove any outstanding
-            scheduled cancel operation.
+          description: 'The time (in Unix milliseconds) at which the cancel-all operation should occur. Setting this to `null`
+            will remove any outstanding scheduled cancel operation.
+
+            '
       required:
-        - type
-        - time
+      - type
+      - time
     ScheduleCancelResponse:
       type: object
-      description: |
-        ### Response Schema
+      description: '### Response Schema
+
         The response body indicating the status of the schedule cancel request.
+
+        '
       properties:
         status:
           type: string
@@ -1793,11 +1741,11 @@ components:
                   description: Status of the scheduling (e.g., "scheduled" or "canceled").
     ErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the scheduling
-        request.
+        The response body for an error encountered during the scheduling request.
+
+        '
       properties:
         status:
           type: string
@@ -1811,9 +1759,11 @@ components:
               description: Description of the error.
     ModifyOrderRequest:
       type: object
-      description: |
-        ### Request Schema
+      description: '### Request Schema
+
         The request body for modifying an existing order.
+
+        '
       properties:
         action:
           type: object
@@ -1847,44 +1797,42 @@ components:
                   type: object
                   description: Order type details.
                   oneOf:
-                    - type: object
-                      description: Limit order type with time-in-force options.
-                      properties:
-                        limit:
-                          type: object
-                          properties:
-                            tif:
-                              type: string
-                              enum:
-                                - Alo
-                                - Ioc
-                                - Gtc
-                              description: Time-in-force options for limit orders.
-                    - type: object
-                      description: Trigger order type with market option.
-                      properties:
-                        trigger:
-                          type: object
-                          properties:
-                            isMarket:
-                              type: boolean
-                              description: Whether the order is a market order.
-                            triggerPx:
-                              type: string
-                              description: Trigger price for the order.
-                            tpsl:
-                              type: string
-                              enum:
-                                - tp
-                                - sl
-                              description: >-
-                                Type of trigger, take-profit (tp) or stop-loss
-                                (sl).
+                  - type: object
+                    description: Limit order type with time-in-force options.
+                    properties:
+                      limit:
+                        type: object
+                        properties:
+                          tif:
+                            type: string
+                            enum:
+                            - Alo
+                            - Ioc
+                            - Gtc
+                            description: Time-in-force options for limit orders.
+                  - type: object
+                    description: Trigger order type with market option.
+                    properties:
+                      trigger:
+                        type: object
+                        properties:
+                          isMarket:
+                            type: boolean
+                            description: Whether the order is a market order.
+                          triggerPx:
+                            type: string
+                            description: Trigger price for the order.
+                          tpsl:
+                            type: string
+                            enum:
+                            - tp
+                            - sl
+                            description: Type of trigger, take-profit (tp) or stop-loss (sl).
                 c:
                   type: string
                   nullable: true
                   description: Client order ID (optional).
-                  example: "0x1234567890abcdef1234567890abcdef"
+                  example: '0x1234567890abcdef1234567890abcdef'
         nonce:
           type: integer
           description: Recommended to use the current timestamp in milliseconds.
@@ -1893,20 +1841,22 @@ components:
           properties:
             vaultAddress:
               type: string
-              description: >
-                If trading on behalf of a vault, its Onchain address in
-                42-character hexadecimal format.
+              description: 'If trading on behalf of a vault, its Onchain address in 42-character hexadecimal format.
 
                 Example: 0x0000000000000000000000000000000000000000
+
+                '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     ModifyOrderResponse:
       type: object
-      description: |
-        ### Response Schema
+      description: '### Response Schema
+
         The response body indicating the status of the modify order request.
+
+        '
       properties:
         status:
           type: string
@@ -1924,16 +1874,14 @@ components:
                 status:
                   type: string
                   example: modified
-                  description: >-
-                    Status of the order modification (e.g., "modified" or
-                    "failed").
+                  description: Status of the order modification (e.g., "modified" or "failed").
     ModifyOrderErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the modify order
-        request.
+        The response body for an error encountered during the modify order request.
+
+        '
       properties:
         status:
           type: string
@@ -1950,14 +1898,14 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the modify order
-                    request.
+                  description: Description of the error encountered during the modify order request.
     BatchModifyOrderRequest:
       type: object
-      description: |
-        ### Request Schema
+      description: '### Request Schema
+
         The request body for modifying multiple existing orders.
+
+        '
       properties:
         action:
           type: object
@@ -1996,44 +1944,42 @@ components:
                         type: object
                         description: Order type details.
                         oneOf:
-                          - type: object
-                            description: Limit order type with time-in-force options.
-                            properties:
-                              limit:
-                                type: object
-                                properties:
-                                  tif:
-                                    type: string
-                                    enum:
-                                      - Alo
-                                      - Ioc
-                                      - Gtc
-                                    description: Time-in-force options for limit orders.
-                          - type: object
-                            description: Trigger order type with market option.
-                            properties:
-                              trigger:
-                                type: object
-                                properties:
-                                  isMarket:
-                                    type: boolean
-                                    description: Whether the order is a market order.
-                                  triggerPx:
-                                    type: string
-                                    description: Trigger price for the order.
-                                  tpsl:
-                                    type: string
-                                    enum:
-                                      - tp
-                                      - sl
-                                    description: >-
-                                      Type of trigger, take-profit (tp) or
-                                      stop-loss (sl).
+                        - type: object
+                          description: Limit order type with time-in-force options.
+                          properties:
+                            limit:
+                              type: object
+                              properties:
+                                tif:
+                                  type: string
+                                  enum:
+                                  - Alo
+                                  - Ioc
+                                  - Gtc
+                                  description: Time-in-force options for limit orders.
+                        - type: object
+                          description: Trigger order type with market option.
+                          properties:
+                            trigger:
+                              type: object
+                              properties:
+                                isMarket:
+                                  type: boolean
+                                  description: Whether the order is a market order.
+                                triggerPx:
+                                  type: string
+                                  description: Trigger price for the order.
+                                tpsl:
+                                  type: string
+                                  enum:
+                                  - tp
+                                  - sl
+                                  description: Type of trigger, take-profit (tp) or stop-loss (sl).
                       c:
                         type: string
                         nullable: true
                         description: Client order ID (optional).
-                        example: "0x1234567890abcdef1234567890abcdef"
+                        example: '0x1234567890abcdef1234567890abcdef'
         nonce:
           type: integer
           description: Recommended to use the current timestamp in milliseconds.
@@ -2042,22 +1988,22 @@ components:
           properties:
             vaultAddress:
               type: string
-              description: >
-                If trading on behalf of a vault, its Onchain address in
-                42-character hexadecimal format.
+              description: 'If trading on behalf of a vault, its Onchain address in 42-character hexadecimal format.
 
                 Example: 0x0000000000000000000000000000000000000000
+
+                '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     BatchModifyOrderResponse:
       type: object
-      description: >
-        ### Response Schema
+      description: '### Response Schema
 
-        The response body indicating the status of the batch modify order
-        request.
+        The response body indicating the status of the batch modify order request.
+
+        '
       properties:
         status:
           type: string
@@ -2083,16 +2029,14 @@ components:
                       status:
                         type: string
                         example: modified
-                        description: >-
-                          Status of each order modification (e.g., "modified" or
-                          "failed").
+                        description: Status of each order modification (e.g., "modified" or "failed").
     BatchModifyOrderErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the batch modify order
-        request.
+        The response body for an error encountered during the batch modify order request.
+
+        '
       properties:
         status:
           type: string
@@ -2109,14 +2053,14 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the batch modify
-                    order request.
+                  description: Description of the error encountered during the batch modify order request.
     UpdateLeverageRequest:
       type: object
-      description: |
-        ### Request Schema
+      description: '### Request Schema
+
         The request body for updating cross or isolated leverage on a coin.
+
+        '
       properties:
         action:
           type: object
@@ -2130,14 +2074,10 @@ components:
               description: Index of the coin for which leverage is being updated.
             isCross:
               type: boolean
-              description: >-
-                Whether to update cross-leverage. Set to `true` for cross,
-                `false` for isolated.
+              description: Whether to update cross-leverage. Set to `true` for cross, `false` for isolated.
             leverage:
               type: integer
-              description: >-
-                New leverage value, subject to leverage constraints on that
-                coin.
+              description: New leverage value, subject to leverage constraints on that coin.
         nonce:
           type: integer
           description: Recommended to use the current timestamp in milliseconds.
@@ -2146,20 +2086,22 @@ components:
           properties:
             vaultAddress:
               type: string
-              description: >
-                If trading on behalf of a vault, its Onchain address in
-                42-character hexadecimal format.
+              description: 'If trading on behalf of a vault, its Onchain address in 42-character hexadecimal format.
 
                 Example: 0x0000000000000000000000000000000000000000
+
+                '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     UpdateLeverageResponse:
       type: object
-      description: |
-        ### Successful Response Schema
+      description: '### Successful Response Schema
+
         The response body indicating the status of the update leverage request.
+
+        '
       properties:
         status:
           type: string
@@ -2174,11 +2116,11 @@ components:
               description: Indicates the response type for a successful operation.
     UpdateLeverageErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the update leverage
-        request.
+        The response body for an error encountered during the update leverage request.
+
+        '
       properties:
         status:
           type: string
@@ -2195,16 +2137,14 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the update
-                    leverage request.
+                  description: Description of the error encountered during the update leverage request.
     UpdateIsolatedMarginRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for adding or removing margin from an isolated
-        position.
+        The request body for adding or removing margin from an isolated position.
+
+        '
       properties:
         action:
           type: object
@@ -2232,22 +2172,22 @@ components:
           properties:
             vaultAddress:
               type: string
-              description: >
-                If trading on behalf of a vault, its Onchain address in
-                42-character hexadecimal format.
+              description: 'If trading on behalf of a vault, its Onchain address in 42-character hexadecimal format.
 
                 Example: 0x0000000000000000000000000000000000000000
+
+                '
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     UpdateIsolatedMarginResponse:
       type: object
-      description: >
-        ### Successful Response Schema
+      description: '### Successful Response Schema
 
-        The response body indicating the status of the update isolated margin
-        request.
+        The response body indicating the status of the update isolated margin request.
+
+        '
       properties:
         status:
           type: string
@@ -2262,11 +2202,11 @@ components:
               description: Indicates the response type for a successful operation.
     UpdateIsolatedMarginErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the update isolated
-        margin request.
+        The response body for an error encountered during the update isolated margin request.
+
+        '
       properties:
         status:
           type: string
@@ -2283,16 +2223,14 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the update
-                    isolated margin request
+                  description: Description of the error encountered during the update isolated margin request
     L1SpotTransferRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for sending spot assets to another address without
-        touching the EVM bridge.
+        The request body for sending spot assets to another address without touching the EVM bridge.
+
+        '
       properties:
         action:
           type: object
@@ -2307,29 +2245,23 @@ components:
               description: The Hyperliquid chain to use, set to "Mainnet" or "Testnet".
             signatureChainId:
               type: string
-              example: "0xa4b1"
-              description: >-
-                The ID of the chain used when signing in hexadecimal format
-                (e.g., "0xa4b1" for Arbitrum).
+              example: '0xa4b1'
+              description: The ID of the chain used when signing in hexadecimal format (e.g., "0xa4b1" for Arbitrum).
             destination:
               type: string
-              example: "0x0000000000000000000000000000000000000000"
-              description: >-
-                The address to send spot assets to in 42-character hexadecimal
-                format.
+              example: '0x0000000000000000000000000000000000000000'
+              description: The address to send spot assets to in 42-character hexadecimal format.
             token:
               type: string
               example: PURR:0xc4bf3f870c0e9465323c0b6ed28096c2
               description: The token name and ID, formatted as "tokenName:tokenId".
             amount:
               type: string
-              example: "0.01"
+              example: '0.01'
               description: The amount of the token to send as a string.
             time:
               type: integer
-              description: >-
-                Current timestamp in milliseconds as a number, should match
-                nonce.
+              description: Current timestamp in milliseconds as a number, should match nonce.
         nonce:
           type: integer
           description: Recommended to use the current timestamp in milliseconds.
@@ -2337,14 +2269,16 @@ components:
           type: object
           description: Signature of the request.
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     L1SpotTransferResponse:
       type: object
-      description: |
-        ### Successful Response Schema
+      description: '### Successful Response Schema
+
         The response body indicating the status of the L1 spot transfer request.
+
+        '
       properties:
         status:
           type: string
@@ -2359,11 +2293,11 @@ components:
               description: Indicates the response type for a successful operation.
     L1SpotTransferErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the L1 spot transfer
-        request.
+        The response body for an error encountered during the L1 spot transfer request.
+
+        '
       properties:
         status:
           type: string
@@ -2380,17 +2314,15 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the L1 spot
-                    transfer request.
+                  description: Description of the error encountered during the L1 spot transfer request.
     InitiateWithdrawalRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for initiating a withdrawal flow. This request will
-        trigger the L1 validators to sign and send the withdrawal request to the
-        bridge contract.
+        The request body for initiating a withdrawal flow. This request will trigger the L1 validators to sign and send the
+        withdrawal request to the bridge contract.
+
+        '
       properties:
         action:
           type: object
@@ -2405,40 +2337,36 @@ components:
               description: The Hyperliquid chain to use, set to "Mainnet" or "Testnet".
             signatureChainId:
               type: string
-              example: "0xa4b1"
-              description: >-
-                The ID of the chain used when signing in hexadecimal format
-                (e.g., "0xa4b1" for Arbitrum).
+              example: '0xa4b1'
+              description: The ID of the chain used when signing in hexadecimal format (e.g., "0xa4b1" for Arbitrum).
             amount:
               type: string
-              example: "1"
+              example: '1'
               description: The amount of USD to withdraw as a string.
             time:
               type: integer
-              description: >-
-                Current timestamp in milliseconds as a number, should match
-                nonce.
+              description: Current timestamp in milliseconds as a number, should match nonce.
             destination:
               type: string
-              example: "0x0000000000000000000000000000000000000000"
+              example: '0x0000000000000000000000000000000000000000'
               description: The address to withdraw to in 42-character hexadecimal format.
         nonce:
           type: integer
-          description: >-
-            Recommended to use the current timestamp in milliseconds, must match
-            the nonce in the action object.
+          description: Recommended to use the current timestamp in milliseconds, must match the nonce in the action object.
         signature:
           type: object
           description: Signature of the request.
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     InitiateWithdrawalResponse:
       type: object
-      description: |
-        ### Successful Response Schema
+      description: '### Successful Response Schema
+
         The response body indicating the status of the withdrawal request.
+
+        '
       properties:
         status:
           type: string
@@ -2453,11 +2381,11 @@ components:
               description: Indicates the response type for a successful operation.
     InitiateWithdrawalErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the withdrawal
-        request.
+        The response body for an error encountered during the withdrawal request.
+
+        '
       properties:
         status:
           type: string
@@ -2474,16 +2402,15 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the withdrawal
-                    request
+                  description: Description of the error encountered during the withdrawal request
     SpotToPerpTransferRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for transferring USDC between the spot wallet and the
-        perpetual wallet. The transfer can be from spot to perp or vice versa.
+        The request body for transferring USDC between the spot wallet and the perpetual wallet. The transfer can be from
+        spot to perp or vice versa.
+
+        '
       properties:
         action:
           type: object
@@ -2498,34 +2425,30 @@ components:
                 usdc:
                   type: integer
                   example: 1000000
-                  description: >-
-                    The amount of raw USDC to send, represented as an integer
-                    (e.g., for 1 USDC, use 1e6).
+                  description: The amount of raw USDC to send, represented as an integer (e.g., for 1 USDC, use 1e6).
                 toPerp:
                   type: boolean
                   example: true
-                  description: >-
-                    If true, transfer from spot to perp wallet; if false,
-                    transfer from perp to spot wallet.
+                  description: If true, transfer from spot to perp wallet; if false, transfer from perp to spot wallet.
           required:
-            - classTransfer
+          - classTransfer
         nonce:
           type: integer
-          description: >-
-            Recommended to use the current timestamp in milliseconds, must match
-            the nonce in the action object.
+          description: Recommended to use the current timestamp in milliseconds, must match the nonce in the action object.
         signature:
           type: object
           description: Signature of the request.
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     SpotToPerpTransferResponse:
       type: object
-      description: |
-        ### Successful Response Schema
+      description: '### Successful Response Schema
+
         The response body indicating the status of the transfer request.
+
+        '
       properties:
         status:
           type: string
@@ -2540,9 +2463,11 @@ components:
               description: Indicates the response type for a successful operation.
     SpotToPerpTransferErrorResponse:
       type: object
-      description: |
-        ### Error Response Schema
+      description: '### Error Response Schema
+
         The response body for an error encountered during the transfer request.
+
+        '
       properties:
         status:
           type: string
@@ -2559,17 +2484,15 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the transfer
-                    request.
+                  description: Description of the error encountered during the transfer request.
     VaultTransferRequest:
       type: object
-      description: >
-        ### Request Schema
+      description: '### Request Schema
 
-        The request body for depositing into or withdrawing from a vault. The
-        `isDeposit` flag indicates whether the operation is a deposit or a
-        withdrawal.
+        The request body for depositing into or withdrawing from a vault. The `isDeposit` flag indicates whether the operation
+        is a deposit or a withdrawal.
+
+        '
       properties:
         action:
           type: object
@@ -2580,22 +2503,21 @@ components:
               description: Must be "vaultTransfer".
             vaultAddress:
               type: string
-              example: "0x0000000000000000000000000000000000000000"
+              example: '0x0000000000000000000000000000000000000000'
               description: Address of the vault in 42-character hexadecimal format.
             isDeposit:
               type: boolean
               example: true
-              description: >-
-                If true, the request is for depositing funds into the vault. If
-                false, the request is for withdrawing funds from the vault.
+              description: If true, the request is for depositing funds into the vault. If false, the request is for withdrawing
+                funds from the vault.
             usd:
               type: number
               example: 100
               description: Amount of USD to deposit or withdraw.
           required:
-            - vaultAddress
-            - isDeposit
-            - usd
+          - vaultAddress
+          - isDeposit
+          - usd
         nonce:
           type: number
           description: Recommended to use the current timestamp in milliseconds.
@@ -2603,14 +2525,16 @@ components:
           type: object
           description: Signature of the request.
       required:
-        - action
-        - nonce
-        - signature
+      - action
+      - nonce
+      - signature
     VaultTransferResponse:
       type: object
-      description: |
-        ### Successful Response Schema
+      description: '### Successful Response Schema
+
         The response body indicating the status of the vault transfer request.
+
+        '
       properties:
         status:
           type: string
@@ -2625,11 +2549,11 @@ components:
               description: Indicates the response type for a successful operation.
     VaultTransferErrorResponse:
       type: object
-      description: >
-        ### Error Response Schema
+      description: '### Error Response Schema
 
-        The response body for an error encountered during the vault transfer
-        request.
+        The response body for an error encountered during the vault transfer request.
+
+        '
       properties:
         status:
           type: string
@@ -2646,9 +2570,7 @@ components:
               properties:
                 error:
                   type: string
-                  description: >-
-                    Description of the error encountered during the vault
-                    transfer request
+                  description: Description of the error encountered during the vault transfer request
     WebSocketMessage:
       type: object
       properties:
@@ -2663,12 +2585,10 @@ components:
               description: The type of data subscription (e.g., "trades", "orderBook").
             coin:
               type: string
-              description: >-
-                The cryptocurrency for which data is being subscribed (e.g.,
-                "SOL").
+              description: The cryptocurrency for which data is being subscribed (e.g., "SOL").
       required:
-        - method
-        - subscription
+      - method
+      - subscription
     WebSocketResponse:
       type: object
       properties:
@@ -2689,12 +2609,10 @@ components:
                   description: The type of data subscription (e.g., "trades", "orderBook").
                 coin:
                   type: string
-                  description: >-
-                    The cryptocurrency for which data is being subscribed (e.g.,
-                    "SOL").
+                  description: The cryptocurrency for which data is being subscribed (e.g., "SOL").
       required:
-        - channel
-        - data
+      - channel
+      - data
     WebSocketSubscriptionRequest:
       type: object
       properties:
@@ -2708,17 +2626,33 @@ components:
               type: string
               description: The type of subscription.
               enum:
-                - allMids
-                - notification
-                - webData2
-                - candle
-                - l2Book
-                - trades
-                - orderUpdates
-                - userEvents
-                - userFills
-                - userFundings
-                - userNonFundingLedgerUpdates
+              - notification
+              - webData3
+              - twapStates
+              - clearinghouseState
+              - openOrders
+              - candle
+              - l2Book
+              - trades
+              - orderUpdates
+              - userEvents
+              - userFills
+              - userFundings
+              - userNonFundingLedgerUpdates
+              - activeAssetCtx
+              - activeAssetData
+              - userTwapSliceFills
+              - userTwapHistory
+              - bbo
+              - spotState
+              - allDexsClearinghouseState
+              - outcomeMetaUpdates
+              - fastAssetCtxs
+              - l2
+              - pac
+              - sac
+              - allMids
+              - allDexsAssetCtxs
             user:
               type: string
               description: Address of the user. Optional based on subscription type.
@@ -2750,17 +2684,33 @@ components:
                   type: string
                   description: The type of subscription.
                   enum:
-                    - allMids
-                    - notification
-                    - webData2
-                    - candle
-                    - l2Book
-                    - trades
-                    - orderUpdates
-                    - userEvents
-                    - userFills
-                    - userFundings
-                    - userNonFundingLedgerUpdates
+                  - notification
+                  - webData3
+                  - twapStates
+                  - clearinghouseState
+                  - openOrders
+                  - candle
+                  - l2Book
+                  - trades
+                  - orderUpdates
+                  - userEvents
+                  - userFills
+                  - userFundings
+                  - userNonFundingLedgerUpdates
+                  - activeAssetCtx
+                  - activeAssetData
+                  - userTwapSliceFills
+                  - userTwapHistory
+                  - bbo
+                  - spotState
+                  - allDexsClearinghouseState
+                  - outcomeMetaUpdates
+                  - fastAssetCtxs
+                  - l2
+                  - pac
+                  - sac
+                  - allMids
+                  - allDexsAssetCtxs
                 user:
                   type: string
                   description: Address of the user. Optional based on subscription type.
@@ -2776,17 +2726,17 @@ components:
             responseData:
               type: object
               oneOf:
-                - $ref: "#/components/schemas/AllMids"
-                - $ref: "#/components/schemas/Notification"
-                - $ref: "#/components/schemas/WebData2"
-                - $ref: "#/components/schemas/Candle"
-                - $ref: "#/components/schemas/WsBook"
-                - $ref: "#/components/schemas/WsTrade"
-                - $ref: "#/components/schemas/WsOrder"
-                - $ref: "#/components/schemas/WsUserEvent"
-                - $ref: "#/components/schemas/WsUserFill"
-                - $ref: "#/components/schemas/WsUserFunding"
-                - $ref: "#/components/schemas/WsUserNonFundingLedgerUpdate"
+              - $ref: '#/components/schemas/AllMids'
+              - $ref: '#/components/schemas/Notification'
+              - $ref: '#/components/schemas/WebData3'
+              - $ref: '#/components/schemas/Candle'
+              - $ref: '#/components/schemas/WsBook'
+              - $ref: '#/components/schemas/WsTrade'
+              - $ref: '#/components/schemas/WsOrder'
+              - $ref: '#/components/schemas/WsUserEvent'
+              - $ref: '#/components/schemas/WsUserFill'
+              - $ref: '#/components/schemas/WsUserFunding'
+              - $ref: '#/components/schemas/WsUserNonFundingLedgerUpdate'
     AllMids:
       type: object
       properties:
@@ -2799,13 +2749,6 @@ components:
       properties:
         notification:
           type: string
-    WebData2:
-      type: object
-      properties:
-        exampleProperty1:
-          type: string
-        exampleProperty2:
-          type: integer
     Candle:
       type: array
       items:
@@ -2838,7 +2781,7 @@ components:
           v:
             type: number
             description: Volume (base unit)
-          "n":
+          n:
             type: number
             description: Number of trades
     WsBook:
@@ -2851,7 +2794,7 @@ components:
           items:
             type: array
             items:
-              $ref: "#/components/schemas/WsLevel"
+              $ref: '#/components/schemas/WsLevel'
         time:
           type: number
     WsLevel:
@@ -2861,7 +2804,7 @@ components:
           type: string
         sz:
           type: string
-        "n":
+        n:
           type: number
     WsTrade:
       type: object
@@ -2884,12 +2827,10 @@ components:
       type: object
       properties:
         order:
-          $ref: "#/components/schemas/WsBasicOrder"
+          $ref: '#/components/schemas/WsBasicOrder'
         status:
           type: string
-          description: >-
-            Possible values open, filled, canceled, triggered, rejected,
-            marginCanceled
+          description: Possible values open, filled, canceled, triggered, rejected, marginCanceled
         statusTimestamp:
           type: number
     WsBasicOrder:
@@ -2916,10 +2857,10 @@ components:
       type: array
       items:
         oneOf:
-          - $ref: "#/components/schemas/WsUserFill"
-          - $ref: "#/components/schemas/WsUserFunding"
-          - $ref: "#/components/schemas/WsLiquidation"
-          - $ref: "#/components/schemas/WsNonUserCancel"
+        - $ref: '#/components/schemas/WsUserFill'
+        - $ref: '#/components/schemas/WsUserFunding'
+        - $ref: '#/components/schemas/WsLiquidation'
+        - $ref: '#/components/schemas/WsNonUserCancel'
     WsUserFill:
       type: object
       properties:
@@ -3011,15 +2952,15 @@ components:
               type: string
               description: The type of request.
               enum:
-                - info
-                - action
+              - info
+              - action
               example: info
             payload:
               type: object
               description: The payload of the request, varying by request type.
               oneOf:
-                - $ref: "#/components/schemas/InfoPayload"
-                - $ref: "#/components/schemas/ActionPayload"
+              - $ref: '#/components/schemas/InfoPayload'
+              - $ref: '#/components/schemas/ActionPayload'
     InfoPayload:
       type: object
       properties:
@@ -3031,7 +2972,7 @@ components:
           type: string
           format: date-time
           description: The timestamp of the info event.
-          example: "2024-08-11T12:00:00Z"
+          example: '2024-08-11T12:00:00Z'
     ActionPayload:
       type: object
       properties:
@@ -3096,7 +3037,7 @@ components:
                           items:
                             type: array
                             items:
-                              $ref: "#/components/schemas/WsLevel"
+                              $ref: '#/components/schemas/WsLevel'
     OrderSignedRequest:
       type: object
       properties:
@@ -3142,11 +3083,11 @@ components:
                           p:
                             type: string
                             description: Price of the order.
-                            example: "1100"
+                            example: '1100'
                           s:
                             type: string
                             description: Size of the order.
-                            example: "0.2"
+                            example: '0.2'
                           r:
                             type: boolean
                             description: Order attribute 'r'.
@@ -3175,15 +3116,15 @@ components:
                     r:
                       type: string
                       description: Signature part 'r'.
-                      example: ...
+                      example: '...'
                     s:
                       type: string
                       description: Signature part 's'.
-                      example: ...
+                      example: '...'
                     v:
                       type: string
                       description: Signature part 'v'.
-                      example: ...
+                      example: '...'
                 vaultAddress:
                   type: string
                   description: The vault address in hexadecimal format.
@@ -3249,18 +3190,158 @@ components:
           type: string
           example: Tick
           enum:
-            - Tick
-            - MinTradeNtl
-            - Margin
-            - ReduceOnly
-            - BadAloPx
-            - IocCancel
-            - BadTriggerPx
-            - MarketOrderNoLiquidity
-            - MissingOrder
+          - Tick
+          - MinTradeNtl
+          - Margin
+          - ReduceOnly
+          - BadAloPx
+          - IocCancel
+          - BadTriggerPx
+          - MarketOrderNoLiquidity
+          - MissingOrder
         error_string:
           type: string
           example: Price must be divisible by tick size.
     errorMessage:
       type: string
       example: something went wrong
+    WebData3:
+      type: object
+      properties:
+        exampleProperty1:
+          type: string
+        exampleProperty2:
+          type: integer
+    Signature:
+      type: object
+      properties:
+        r: *id001
+        s: *id001
+        v:
+          type: integer
+      required:
+      - r
+      - s
+      - v
+      description: ECDSA signature; v 27 or 28
+    InfoRequestType:
+      type: string
+      description: "Discriminator for POST /info body.type. Types verified on official info/perpetuals/spot pages 2026-12-22;\
+        \ list may grow (HIP-3/HIP-4) \u2014 treat unknown types as pass-through, do not hard-fail."
+      enum:
+      - allMids
+      - openOrders
+      - frontendOpenOrders
+      - userFills
+      - userFillsByTime
+      - userRateLimit
+      - orderStatus
+      - l2Book
+      - candleSnapshot
+      - maxBuilderFee
+      - historicalOrders
+      - userTwapSliceFills
+      - subAccounts
+      - vaultDetails
+      - userVaultEquities
+      - userRole
+      - portfolio
+      - referral
+      - userFees
+      - delegations
+      - delegatorSummary
+      - delegatorHistory
+      - delegatorRewards
+      - userDexAbstraction
+      - userAbstraction
+      - userAuthState
+      - meta
+      - metaAndAssetCtxs
+      - clearinghouseState
+      - userFunding
+      - userNonFundingLedgerUpdates
+      - fundingHistory
+      - spotMeta
+      - spotMetaAndAssetCtxs
+      - spotClearinghouseState
+      - exchangeStatus
+      - recentTrades
+      - nonUserFundingUpdates
+      - twapHistory
+      - userTwapSliceFillsByTime
+      - validatorStats
+      - blockList
+    ExchangeActionType:
+      type: string
+      description: "Discriminator for POST /exchange action.type. Only actions with full schemas in this file are enumerated;\
+        \ official exchange page has more (transfers, staking, vault, HIP-3/4 deployer, approveAgent/BuilderFee) \u2014 see\
+        \ README gaps, do not treat as exhaustive."
+      enum:
+      - order
+      - cancel
+      - cancelByCloid
+      - scheduleCancel
+      - modify
+      - batchModify
+      - updateLeverage
+      - updateIsolatedMargin
+    CoreSignedAction:
+      type: object
+      properties:
+        a:
+          type: object
+          properties:
+            type: *id001
+          required:
+          - type
+          description: action, as on /exchange; multi-sig not accepted
+        k:
+          type: string
+          enum:
+          - m
+          - s
+          - v
+          description: userKind master/sub-account/vault
+        u: &id002
+          type: string
+          pattern: ^0x[0-9a-fA-F]{40}$
+          description: 42-char hex address; lowercase before signing
+        n:
+          type: number
+          description: nonce, ms timestamp recommended
+        e:
+          type: number
+          description: expiresAfter ms; every /core action accepts it
+        A:
+          type: object
+          properties:
+            '1':
+              type: object
+              properties:
+                S: *id002
+                e:
+                  $ref: '#/components/schemas/Signature'
+                s:
+                  type: object
+                  properties:
+                    p: *id001
+                    s: *id001
+                  required:
+                  - p
+                  - s
+                  description: slhAuth {p:slhPubKey 32B hex, s:slhSignature 7856B base64}; required iff signer has SLH-DSA
+                    key
+                  nullable: true
+              required:
+              - S
+              - e
+          required:
+          - '1'
+      required:
+      - a
+      - k
+      - u
+      - n
+      - A
+      description: Keys are wire names (a/k/u/n/e/A). Signed payload = msgpack map c=Testnet,k,u,a,n[,e] in order; ECDSA signs
+        keccak256(0x19||'Hyperliquid'||payload) raw secp256k1; SLH-DSA signs payload, context 'Hyperliquid'.
