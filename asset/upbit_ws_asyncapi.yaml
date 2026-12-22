@@ -1,0 +1,774 @@
+# Provenance: authored from official docs
+# Source: https://global-docs.upbit.com/reference/websocket-guide.md + per-type pages (x-provenance)
+# Collected: 2026-12-23 (Worker A tier1 P0)
+asyncapi: 3.0.0
+info:
+  title: Upbit Global WebSocket API (authored AsyncAPI)
+  version: 1.2.2
+  description: 'No vendor AsyncAPI found. Authored mechanically from official reference tables (request + subscription data
+    specification). GAP: field types simplified (Double->number, List->array<string> unless noted); nested object/array element
+    schemas not fully modelled; SIMPLE format abbreviations in x-abbreviation; candle unit values (1s,1m,...) see source page.
+    Private types (announcement/myOrder/myAsset) need JWT auth header on connect. Korea hosts not included.'
+servers:
+  sgPublic:
+    host: sg-api.upbit.com/websocket/v1
+    protocol: wss
+  sgPrivate:
+    host: sg-api.upbit.com/websocket/v1/private
+    protocol: wss
+  idPublic:
+    host: api.upbit.co.id/websocket/v1
+    protocol: wss
+  idPrivate:
+    host: id-api.upbit.com/websocket/v1/private
+    protocol: wss
+    description: Per api-overview; announcement page lists api.upbit.co.id/websocket/v1/private instead - GAP/conflict flagged
+  thPublic:
+    host: th-api.upbit.com/websocket/v1
+    protocol: wss
+  thPrivate:
+    host: th-api.upbit.com/websocket/v1/private
+    protocol: wss
+channels:
+  ticker:
+    address: ticker
+    description: Public Upbit WebSocket type 'ticker'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `ticker` to receive ticker data.
+              x-required: true
+            codes:
+              type: array
+              items:
+                type: string
+              description: List of trading pairs to receive.&#xD;<br />Must be requested in uppercase.
+              x-required: true
+            is_only_snapshot:
+              type: boolean
+              description: Provide snapshot data only
+            is_only_realtime:
+              type: boolean
+              description: Provide real-time data only
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data Types
+              x-abbreviation: ty
+            code:
+              type: string
+              description: Trading pair code
+              x-abbreviation: cd
+            opening_price:
+              type: number
+              description: Opening price
+              x-abbreviation: op
+            high_price:
+              type: number
+              description: High price
+              x-abbreviation: hp
+            low_price:
+              type: number
+              description: Low price
+              x-abbreviation: lp
+            trade_price:
+              type: number
+              description: Current price
+              x-abbreviation: tp
+            prev_closing_price:
+              type: number
+              description: Previous day closing price
+              x-abbreviation: pcp
+            change:
+              type: string
+              description: Price change direction compared to previous day closing
+              x-abbreviation: c
+            change_price:
+              type: number
+              description: Absolute price change compared to previous day
+              x-abbreviation: cp
+            signed_change_price:
+              type: number
+              description: Signed price change compared to previous day
+              x-abbreviation: scp
+            change_rate:
+              type: number
+              description: Absolute rate of change compared to previous day
+              x-abbreviation: cr
+            signed_change_rate:
+              type: number
+              description: Signed rate of change compared to previous day
+              x-abbreviation: scr
+            trade_volume:
+              type: number
+              description: Most recent trade volume
+              x-abbreviation: tv
+            acc_trade_volume:
+              type: number
+              description: Accumulated trade volume (from UTC 0)
+              x-abbreviation: atv
+            acc_trade_volume_24h:
+              type: number
+              description: Accumulated trade volume over last 24 hours
+              x-abbreviation: atv24h
+            acc_trade_price:
+              type: number
+              description: Accumulated trade value (from UTC 0)
+              x-abbreviation: atp
+            acc_trade_price_24h:
+              type: number
+              description: Accumulated trade value over last 24 hours
+              x-abbreviation: atp24h
+            trade_date:
+              type: string
+              description: Latest trade date (UTC)
+              x-abbreviation: tdt
+            trade_time:
+              type: string
+              description: Latest trade time (UTC)
+              x-abbreviation: ttm
+            trade_timestamp:
+              type: integer
+              description: Trade timestamp (ms)
+              x-abbreviation: ttms
+            ask_bid:
+              type: string
+              description: Buy/Sell distinction
+              x-abbreviation: ab
+            acc_ask_volume:
+              type: number
+              description: Accumulated sell volume
+              x-abbreviation: aav
+            acc_bid_volume:
+              type: number
+              description: Accumulated buy volume
+              x-abbreviation: abv
+            highest_52_week_price:
+              type: number
+              description: 52-week highest price
+              x-abbreviation: h52wp
+            highest_52_week_date:
+              type: string
+              description: 52-week highest price date
+              x-abbreviation: h52wdt
+            lowest_52_week_price:
+              type: number
+              description: 52-week lowest price
+              x-abbreviation: l52wp
+            lowest_52_week_date:
+              type: string
+              description: 52-week lowest price date
+              x-abbreviation: l52wdt
+            market_state:
+              type: string
+              description: Trading status
+              x-abbreviation: ms
+            is_trading_suspended:
+              type: boolean
+              description: Trading suspension status (Deprecated - recommended to ignore)
+              x-abbreviation: its
+            delisting_date:
+              type: string
+              description: Trading end date
+              x-abbreviation: dd
+            market_warning:
+              type: string
+              description: Market warning status (Deprecated - recommended to ignore)
+              x-abbreviation: mw
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+  trade:
+    address: trade
+    description: Public Upbit WebSocket type 'trade'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `trade` to receive trade data.
+              x-required: true
+            codes:
+              type: array
+              items:
+                type: string
+              description: List of trading pairs to receive.<br />Must be requested in uppercase.
+              x-required: true
+            is_only_snapshot:
+              type: boolean
+              description: Provide snapshot data only
+            is_only_realtime:
+              type: boolean
+              description: Provide real-time data only
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data Types
+              x-abbreviation: ty
+            code:
+              type: string
+              description: Trading pair code
+              x-abbreviation: cd
+            trade_price:
+              type: number
+              description: Current trade price
+              x-abbreviation: tp
+            trade_volume:
+              type: number
+              description: Most recent trade volume
+              x-abbreviation: tv
+            ask_bid:
+              type: string
+              description: Buy/Sell distinction
+              x-abbreviation: ab
+            prev_closing_price:
+              type: number
+              description: Previous day closing price
+              x-abbreviation: pcp
+            change:
+              type: string
+              description: Direction of price change compared to previous day closing price
+              x-abbreviation: c
+            change_price:
+              type: number
+              description: Absolute price change compared to previous day
+              x-abbreviation: cp
+            trade_date:
+              type: string
+              description: Trade date (UTC)
+              x-abbreviation: td
+            trade_time:
+              type: string
+              description: Trade time (UTC)
+              x-abbreviation: ttm
+            trade_timestamp:
+              type: integer
+              description: Trade timestamp (ms)
+              x-abbreviation: ttms
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            sequential_id:
+              type: integer
+              description: Trade number (unique)
+              x-abbreviation: sid
+            best_ask_price:
+              type: number
+              description: Best ask price
+              x-abbreviation: bap
+            best_ask_size:
+              type: number
+              description: Best ask size
+              x-abbreviation: bas
+            best_bid_price:
+              type: number
+              description: Best bid price
+              x-abbreviation: bbp
+            best_bid_size:
+              type: number
+              description: Best bid size
+              x-abbreviation: bbs
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+  orderbook:
+    address: orderbook
+    description: Public Upbit WebSocket type 'orderbook'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `orderbook` to receive orderbook data.
+              x-required: true
+            codes:
+              type: array
+              items:
+                type: string
+              description: List of trading pairs to receive.<br />Must be requested in uppercase.
+              x-required: true
+            is_only_snapshot:
+              type: boolean
+              description: Provide snapshot data only
+            is_only_realtime:
+              type: boolean
+              description: Provide real-time data only
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Type
+              x-abbreviation: ty
+            code:
+              type: string
+              description: Trading pair code
+              x-abbreviation: cd
+            total_ask_size:
+              type: number
+              description: Total ask size
+              x-abbreviation: tas
+            total_bid_size:
+              type: number
+              description: Total bid size
+              x-abbreviation: tbs
+            orderbook_units:
+              type: object
+              description: Orderbook units
+              x-abbreviation: obu
+            orderbook_units.ask_price:
+              type: number
+              description: The lowest sell (ask) price in the orderbook
+              x-abbreviation: obu.ap
+            orderbook_units.bid_price:
+              type: number
+              description: The highest buy (bid) price in the orderbook
+              x-abbreviation: obu.bp
+            orderbook_units.ask_size:
+              type: number
+              description: Sell (ask) quantity at the corresponding ask price
+              x-abbreviation: obu.as
+            orderbook_units.bid_size:
+              type: number
+              description: Buy (bid) quantity at the corresponding bid price
+              x-abbreviation: obu.bs
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+  candle_unit:
+    address: candle.{unit}
+    description: Public Upbit WebSocket type 'candle.{unit}'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `candle.`{unit} to receive candle data.
+              x-required: true
+            codes:
+              type: array
+              items:
+                type: string
+              description: List of trading pairs to receive.<br />Must be requested in uppercase.
+              x-required: true
+            is_only_snapshot:
+              type: boolean
+              description: Provide snapshot data only
+            is_only_realtime:
+              type: boolean
+              description: Provide real-time data only
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Type
+              x-abbreviation: ty
+            code:
+              type: string
+              description: Pair code (e.g., SGD-BTC)
+              x-abbreviation: cd
+            candle_date_time_utc:
+              type: string
+              description: 'Candle base time (UTC)<br />Format: `yyyy-MM-dd''T''HH:mm:ss'
+              x-abbreviation: cdttmu
+            opening_price:
+              type: number
+              description: Opening price
+              x-abbreviation: op
+            high_price:
+              type: number
+              description: High price
+              x-abbreviation: hp
+            low_price:
+              type: number
+              description: Low price
+              x-abbreviation: lp
+            trade_price:
+              type: number
+              description: Closing price
+              x-abbreviation: tp
+            candle_acc_trade_volume:
+              type: number
+              description: Accumulated trade volume
+              x-abbreviation: catv
+            candle_acc_trade_price:
+              type: number
+              description: Accumulated trade amount
+              x-abbreviation: catp
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+  announcement:
+    address: announcement
+    description: Private Upbit WebSocket type 'announcement'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `announcement` to receive announcement data.
+              x-required: true
+            categories:
+              type: array
+              items:
+                type: string
+              description: List of announcement categories to receive. If omitted, announcements from all supported categories
+                are received. If the request includes an unsupported value, an `INVALID_PARAM` error is returned.
+            include_body:
+              type: boolean
+              description: 'Whether to include the announcement body. If set to `true`, the `body` field is included in the
+                subscription data. <span style="color: #D14343;">If the body data is too large, it may be returned as `null`.</span>'
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type
+              x-abbreviation: ty
+            event_type:
+              type: string
+              description: Announcement event type
+              x-abbreviation: et
+            uuid:
+              type: string
+              description: Unique identifier of the announcement
+              x-abbreviation: uid
+            title:
+              type: string
+              description: Announcement title
+              x-abbreviation: tt
+            category:
+              type: string
+              description: Announcement category
+              x-abbreviation: cat
+            url:
+              type: string
+              description: URL of the announcement detail page
+              x-abbreviation: url
+            first_listed_at:
+              type: string
+              description: Initial publication time
+              x-abbreviation: flat
+            listed_at:
+              type: string
+              description: Latest publication time. Updated when the announcement is updated.
+              x-abbreviation: lat
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+            body:
+              type: string
+              description: Announcement body in Markdown format. Included only when `include_body` is set to `true` in the
+                request.
+              x-abbreviation: bd
+  myOrder:
+    address: myOrder
+    description: Private Upbit WebSocket type 'myOrder'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `myOrder` to receive data.
+              x-required: true
+            codes:
+              type: array
+              items:
+                type: string
+              description: List of trading pairs to receive.<br />Must be requested in uppercase.
+              x-required: true
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type
+              x-abbreviation: ty
+            code:
+              type: string
+              description: Pair code (e.g., SGD-BTC)
+              x-abbreviation: cd
+            uuid:
+              type: string
+              description: Unique identifier (UUID) for the order.
+              x-abbreviation: uid
+            ask_bid:
+              type: string
+              description: Buy/Sell classification
+              x-abbreviation: ab
+            order_type:
+              type: string
+              description: Order type
+              x-abbreviation: ot
+            state:
+              type: string
+              description: Order state
+              x-abbreviation: s
+            trade_uuid:
+              type: string
+              description: Unique identifier (UUID) for the trade
+              x-abbreviation: tuid
+            price:
+              type: number
+              description: Order price or trade price (when state is "trade")
+              x-abbreviation: p
+            avg_price:
+              type: number
+              description: Average trade price
+              x-abbreviation: ap
+            volume:
+              type: number
+              description: Order volume or trade volume (when state is trade)
+              x-abbreviation: v
+            remaining_volume:
+              type: number
+              description: Remaining order volume after trade
+              x-abbreviation: rv
+            executed_volume:
+              type: number
+              description: Executed volume
+              x-abbreviation: ev
+            trades_count:
+              type: integer
+              description: Number of trades on this order
+              x-abbreviation: tc
+            reserved_fee:
+              type: number
+              description: Reserved fee amount
+              x-abbreviation: rsf
+            remaining_fee:
+              type: number
+              description: Remaining fee amount
+              x-abbreviation: rmf
+            paid_fee:
+              type: number
+              description: Fee amount paid at the time of execution.
+              x-abbreviation: pf
+            locked:
+              type: number
+              description: Funds locked for the order
+              x-abbreviation: l
+            executed_funds:
+              type: number
+              description: Amount executed
+              x-abbreviation: ef
+            time_in_force:
+              type: string
+              description: IOC, FOK, POST ONLY order conditions
+              x-abbreviation: tif
+            trade_fee:
+              type: number
+              description: Fee incurred upon trade<br />(state:trade(null if state is not trade)
+              x-abbreviation: tf
+            is_maker:
+              type: boolean
+              description: 'Maker/taker status of the order involved in the trade<br />(state: `trade`(null if state is not
+                trade)'
+              x-abbreviation: im
+            identifier:
+              type: string
+              description: Client-specified order identifier
+              x-abbreviation: id
+            smp_type:
+              type: string
+              description: Self-match prevention type (prevents matching between maker and taker orders from the same user)
+              x-abbreviation: smpt
+            prevented_volume:
+              type: number
+              description: Order quantity canceled due to self-match prevention
+              x-abbreviation: pv
+            prevented_locked:
+              type: number
+              description: 'Amount canceled due to self-match prevention<br />(For buy orders: canceled amount in funds<br
+                />For sell orders: canceled amount in volume)'
+              x-abbreviation: pl
+            trade_timestamp:
+              type: integer
+              description: Trade timestamp (ms)
+              x-abbreviation: ttms
+            order_timestamp:
+              type: integer
+              description: Order timestamp (ms)
+              x-abbreviation: otms
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+  myAsset:
+    address: myAsset
+    description: Private Upbit WebSocket type 'myAsset'. Request is one element of JSON array [{ticket},{type,...},{format}]
+      per websocket-guide.
+    messages:
+      subscribeRequest:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type to receive. Set to `myAsset` to receive data.
+              x-required: true
+      subscriptionUpdate:
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: Data type
+              x-abbreviation: ty
+            asset_uuid:
+              type: string
+              description: Unique identifier of the asset
+              x-abbreviation: astuid
+            assets:
+              type: object
+              description: List of assets
+              x-abbreviation: ast
+            assets.currency:
+              type: string
+              description: Currency code
+              x-abbreviation: ast.cu
+            assets.balance:
+              type: number
+              description: Available quantity for orders
+              x-abbreviation: ast.b
+            assets.locked:
+              type: number
+              description: Quantity locked in active orders
+              x-abbreviation: ast.l
+            asset_timestamp:
+              type: integer
+              description: Asset timestamp (ms)
+              x-abbreviation: asttms
+            timestamp:
+              type: integer
+              description: Timestamp (ms)
+              x-abbreviation: tms
+            stream_type:
+              type: string
+              description: Stream type
+              x-abbreviation: st
+operations:
+  subscribe_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/ticker'
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+  subscribe_trade:
+    action: send
+    channel:
+      $ref: '#/channels/trade'
+  receive_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+  subscribe_orderbook:
+    action: send
+    channel:
+      $ref: '#/channels/orderbook'
+  receive_orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+  subscribe_candle_unit:
+    action: send
+    channel:
+      $ref: '#/channels/candle_unit'
+  receive_candle_unit:
+    action: receive
+    channel:
+      $ref: '#/channels/candle_unit'
+  subscribe_announcement:
+    action: send
+    channel:
+      $ref: '#/channels/announcement'
+  receive_announcement:
+    action: receive
+    channel:
+      $ref: '#/channels/announcement'
+  subscribe_myOrder:
+    action: send
+    channel:
+      $ref: '#/channels/myOrder'
+  receive_myOrder:
+    action: receive
+    channel:
+      $ref: '#/channels/myOrder'
+  subscribe_myAsset:
+    action: send
+    channel:
+      $ref: '#/channels/myAsset'
+  receive_myAsset:
+    action: receive
+    channel:
+      $ref: '#/channels/myAsset'
+x-provenance:
+  authored_from:
+  - https://global-docs.upbit.com/reference/websocket-ticker.md
+  - https://global-docs.upbit.com/reference/websocket-trade.md
+  - https://global-docs.upbit.com/reference/websocket-orderbook.md
+  - https://global-docs.upbit.com/reference/websocket-candle.md
+  - https://global-docs.upbit.com/reference/websocket-announcement.md
+  - https://global-docs.upbit.com/reference/websocket-myorder.md
+  - https://global-docs.upbit.com/reference/websocket-myasset.md
+  - https://global-docs.upbit.com/reference/websocket-guide.md
+  collected: '2026-12-23'

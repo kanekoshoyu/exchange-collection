@@ -1,0 +1,41 @@
+# Authored AsyncAPI 3.0 from official docs (no official AsyncAPI found). Payloads envelope-typed where docs do not give full field schemas.
+asyncapi: 3.0.0
+info:
+  title: Veranta (formerly Avantis) Pair Data Socket.IO (authored)
+  version: 1.0.0
+  description: 'Authored 2026-12-23 from https://sdk.veranta.xyz/data/socket-io.md and prices-and-streams.md; no official
+    AsyncAPI found. This is Socket.IO v4/Engine.IO v4 (not raw WS): connect origin, path /socket.io standalone or /data/socket.io
+    gateway, transports websocket then polling, namespace /. No auth, emit nothing, listen RES:DATA deep-diff; bootstrap GET
+    /v2/trading snapshot on every (re)connect and deep-merge. Other streams NOT modelled as WS channels: Lazer price SSE,
+    Pyth Hermes WS (third-party), Pusher order events (needs deployment Pusher key), batched-market SSE lifecycle. Deprecated
+    ExecutionConfirmedInFlashblock excluded (never emitted since Base Denim 2026-11-05).'
+  x-collected: '2026-12-23'
+servers:
+  mainnet:
+    host: data.veranta.xyz
+    protocol: wss
+    description: Standalone; gateway prod-api.veranta.xyz path /data/socket.io
+  testnet:
+    host: testnet-data.veranta.xyz
+    protocol: wss
+    description: Standalone; gateway staging-api.veranta.xyz path /data/socket.io
+channels:
+  pair_data:
+    address: RES:DATA
+    description: 'Socket.IO event: deep diff of pair catalog (pairInfos/groupInfo/totalOi...), ~1s incremental'
+    messages:
+      res_data:
+        $ref: '#/components/messages/res_data'
+operations:
+  receive_pair_data:
+    action: receive
+    channel:
+      $ref: '#/channels/pair_data'
+components:
+  messages:
+    res_data:
+      name: RES:DATA
+      payload:
+        type: object
+        additionalProperties: true
+        description: Deep diff; pairInfos keys are string pair indices; human units
