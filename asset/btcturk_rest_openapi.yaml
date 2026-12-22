@@ -1,0 +1,624 @@
+# BtcTurk REST — authored from docs.btcturk.com; expanded 2026-12-23
+openapi: 3.0.3
+info:
+  title: BtcTurk (Kripto, TR) REST API (authored)
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from official docs at docs.btcturk.com (no official OpenAPI found; recent-changes page
+    ends 2024-05-06). Spot only. This is the TR venue (api.btcturk.com), not BtcTurk Global (api.global.btcturk.com, separate
+    docs). Auth headers X-PCK/X-Stamp/X-Signature; signature = base64 HMAC-SHA256(publicKey+timestampMs, base64-decoded secret).
+    Envelope {data,success,message,code}. Response payloads not fully typed. Expanded 2026-12-23: DELETE /api/v1/order + GET
+    /api/v1/trades per official rate-limits endpoint table. BtcTurk Global is a separate venue/docs and not merged.'
+servers:
+- url: https://api.btcturk.com
+- url: https://graph-api.btcturk.com
+  description: OHLC/kline only
+paths:
+  /api/v2/server/exchangeinfo:
+    get:
+      summary: Get exchange info
+      operationId: GetExchangeInfo
+      x-source: https://docs.btcturk.com/docs/public-endpoints/exchange-info/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      security: []
+  /api/v2/ticker:
+    get:
+      summary: Get tickers
+      operationId: GetTickers
+      x-source: https://docs.btcturk.com/docs/public-endpoints/ticker/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: pairSymbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: e.g. BTCTRY; omit for all pairs
+      security: []
+  /api/v2/ticker/currency:
+    get:
+      summary: Get tickers by currency
+      operationId: GetTickersByCurrency
+      x-source: https://docs.btcturk.com/docs/public-endpoints/ticker/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: USDT, TRY etc. (query, despite docs calling it a path parameter)
+      security: []
+  /api/v2/orderbook:
+    get:
+      summary: Get order book
+      operationId: GetOrderBook
+      x-source: https://docs.btcturk.com/docs/public-endpoints/orderbook/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: pairSymbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: default 100 per text / 25 per table — docs conflict
+      security: []
+  /api/v2/trades:
+    get:
+      summary: Get recent trades
+      operationId: GetRecentTrades
+      x-source: https://docs.btcturk.com/docs/public-endpoints/trades/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: pairSymbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: last
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: max 50, default 50
+      security: []
+  /api/v1/exchanges:
+    get:
+      summary: Get crypto exchanges for deposit declarations
+      operationId: GetCryptoExchangesForDepositDeclarations
+      x-source: https://docs.btcturk.com/docs/public-endpoints/get-crypto-exchanges/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: Listed as public; rate-limit table scopes it by account.
+      security: []
+  /v1/ohlcs:
+    get:
+      summary: Get OHLC data
+      operationId: GetOhlcData
+      x-source: https://docs.btcturk.com/docs/public-endpoints/ohcl-data/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: pair
+        in: query
+        required: false
+        schema:
+          type: string
+        description: BTC_TRY per table, BTCUSDT in examples
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: unix seconds
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: unix seconds
+      security: []
+      servers:
+      - url: https://graph-api.btcturk.com
+  /v1/klines/history:
+    get:
+      summary: Get kline history
+      operationId: GetKlineHistory
+      x-source: https://docs.btcturk.com/docs/public-endpoints/get-kline-data/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: resolution
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: minutes 1/15/30/60/240, also day/week/year per docs
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: unix seconds
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: unix seconds
+      security: []
+      servers:
+      - url: https://graph-api.btcturk.com
+  /api/v1/users/balances:
+    get:
+      summary: Get account balances
+      operationId: GetAccountBalances
+      x-source: https://docs.btcturk.com/docs/private-endpoints/account-balance/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      security: &id001
+      - btcturkApiKey: []
+        btcturkStamp: []
+        btcturkSignature: []
+  /api/v1/users/transactions/trade:
+    get:
+      summary: Get user trade transactions
+      operationId: GetUserTradeTransactions
+      x-source: https://docs.btcturk.com/docs/private-endpoints/user-transactions/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: must be sent alone
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'array: buy|sell'
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'array: btc, try, ...'
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: ms; default last 30d
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: ms
+      - name: pairSymbol
+        in: query
+        required: false
+        schema:
+          type: string
+      security: *id001
+  /api/v1/users/transactions/fiat:
+    get:
+      summary: Get user fiat transactions
+      operationId: GetUserFiatTransactions
+      x-source: https://docs.btcturk.com/docs/private-endpoints/get-fiat-transactions/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'array: deposit|withdrawal'
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: array
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: ms; default last 30d
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: ms
+      security: *id001
+  /api/v1/users/transactions/crypto:
+    get:
+      summary: Get user crypto transactions
+      operationId: GetUserCryptoTransactions
+      x-source: https://docs.btcturk.com/docs/private-endpoints/get-crypto-transactions/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'array: deposit|withdrawal'
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: array
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: ms; default last 30d
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: ms
+      security: *id001
+  /api/v1/openOrders:
+    get:
+      summary: Get open orders
+      operationId: GetOpenOrders
+      x-source: https://docs.btcturk.com/docs/private-endpoints/open-orders/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: pairSymbol
+        in: query
+        required: false
+        schema:
+          type: string
+      security: *id001
+  /api/v1/allOrders:
+    get:
+      summary: Get all orders
+      operationId: GetAllOrders
+      x-source: https://docs.btcturk.com/docs/private-endpoints/all-orders/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: orders >= this id
+      - name: pairSymbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: startTime
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: endTime
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: default 100, max 1000 (typed string in docs)
+      security: *id001
+  /api/v1/order/{orderId}:
+    get:
+      summary: Get single order
+      operationId: GetSingleOrder
+      x-source: https://docs.btcturk.com/docs/private-endpoints/get-single-order/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: integer
+      security: *id001
+  /api/v1/order:
+    post:
+      summary: Submit order
+      operationId: SubmitOrder
+      x-source: https://docs.btcturk.com/docs/private-endpoints/submit-order/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: number
+                price:
+                  type: number
+                  description: Named in text/errors; missing from docs parameter table
+                stopPrice:
+                  type: number
+                newOrderClientId:
+                  type: string
+                orderMethod:
+                  type: string
+                  enum:
+                  - limit
+                  - market
+                  - stoplimit
+                  - stopmarket
+                orderType:
+                  type: string
+                  enum:
+                  - buy
+                  - sell
+                pairSymbol:
+                  type: string
+              required:
+              - quantity
+              - orderMethod
+              - orderType
+              - pairSymbol
+      security: *id001
+    delete:
+      summary: Cancel order
+      operationId: CancelOrder
+      x-source: https://docs.btcturk.com/docs/private-endpoints/cancel-order/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: 200 = request received; finalisation via WS channel 452.
+      parameters:
+      - name: id
+        in: query
+        required: true
+        schema:
+          type: integer
+      security: *id001
+  /api/v1/crypto-deposit-declarations:
+    get:
+      summary: List crypto deposit declarations
+      operationId: ListCryptoDepositDeclarations
+      x-source: https://docs.btcturk.com/docs/private-endpoints/crypto-deposit-declarations/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: Docs heading says GET .../confirm but request example is GET /api/v1/crypto-deposit-declarations; example
+        used.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'repeated: Confirmed|Pending'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 1..100
+      security: *id001
+  /api/v1/crypto-deposit-declarations/confirm:
+    post:
+      summary: Confirm crypto deposit declaration
+      operationId: ConfirmCryptoDepositDeclaration
+      x-source: https://docs.btcturk.com/docs/private-endpoints/crypto-deposit-declarations/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cryptoDepositDeclarationId:
+                  type: integer
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                isSelfSender:
+                  type: boolean
+                description:
+                  type: string
+                  description: 20-100 chars
+                exchangeId:
+                  type: integer
+                  nullable: true
+                exchangeOtherName:
+                  type: string
+                  nullable: true
+                addressType:
+                  type: string
+                  enum:
+                  - Exchange
+                  - IndividualWallet
+              required:
+              - cryptoDepositDeclarationId
+              - isSelfSender
+              - description
+              - addressType
+      security: *id001
+  /api/v1/trades:
+    get:
+      summary: Get trades
+      operationId: get_trades
+      x-source: https://docs.btcturk.com/docs/private-endpoints/rate-limits/
+      responses:
+        '200':
+          description: Success (envelope)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+components:
+  securitySchemes:
+    btcturkApiKey:
+      type: apiKey
+      in: header
+      name: X-PCK
+    btcturkStamp:
+      type: apiKey
+      in: header
+      name: X-Stamp
+      description: Current timestamp ms
+    btcturkSignature:
+      type: apiKey
+      in: header
+      name: X-Signature

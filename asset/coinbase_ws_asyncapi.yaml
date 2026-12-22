@@ -1,1870 +1,1427 @@
+# Source: official Coinbase Advanced Trade AsyncAPI (JSON), fetched 2026-12-22
+# https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/advanced-trade-asyncapi.json
+# Official download SHA-256 d60f9b4cc07112566d0439f13d10fb985f8303cdd805fefd58ba7169df1f866f (57210 bytes, JSON)
+# Enrichment 2026-12-22: x-coinbase-ws-notes root extension (auth/rate/depth/gaps).
+# Converted JSON->YAML for collection convention; only change: private server
+# advanced-trade-ws-user.coinbase.com added + channel server bindings (see README).
 asyncapi: 3.0.0
 info:
-  title: Coinbase Websocket API
-  version: 2.0.0
-  description: >-
-    WebSocket endpoints are available for real-time data streaming and as an
-    alternative to HTTP request sending on the Coinbase exchange.
+  title: Coinbase Advanced Trade WebSocket
+  version: 1.0.0
+  description: 'Subscribe to channels for real-time market data and (with a JWT) a user''s
+
+    orders, positions, and futures balances.
+
+
+    Most channels close within 60-90 seconds if no updates are sent. Subscribe to
+
+    the `heartbeats` channel alongside others to keep all subscriptions open.
+
+
+    Only the `user` channel accepts `-USDC` product IDs. Other channels return the
+
+    same data as the matching `-USD` product. `USDT-USDC` and `EURC-USDC` are
+
+    available on every channel.
+
+    '
 servers:
-  Market Data Production:
-    host: ws-feed.exchange.coinbase.com
-    protocol: wss
-    description: Coinbase Market data Production API
-  Market Data Sandbox:
-    host: ws-feed-public.sandbox.exchange.coinbase.com
-    protocol: wss
-    description: Coinbase Market data Sandbox API
-  Direct Market Procution API:
-    host: ws-direct.exchange.coinbase.com
-    protocol: wss
-    description: Coinbase Direct Market data Production API
-  Direct Market Sandbox API:
-    host: ws-direct.sandbox.exchange.coinbase.com
-    protocol: wss
-    description: Coinbase Direct Market data Sandbox API
-  Advanced Trade Market:
+  production:
     host: advanced-trade-ws.coinbase.com
     protocol: wss
-    description: Advanced Trade market data endpoint
-  Advanced Trade Order:
+    description: Advanced Trade WebSocket API
+  production_user:
     host: advanced-trade-ws-user.coinbase.com
     protocol: wss
-    description: Advanced Trade user order data endpoint
+    description: 'Advanced Trade WebSocket API (private/user channels; JWT required). Added 2026-12-22:
+      official AsyncAPI lists only the public host, official docs give this private host for user streams.'
+defaultContentType: application/json
 channels:
-  level2:
-    address: level2
+  heartbeats:
+    address: heartbeats
+    title: Heartbeats
+    description: 'Real-time server pings (every second) to keep all connections open. Each
+
+      message carries a heartbeat_counter so clients can detect missed messages.
+
+      No products or authentication required.
+
+      '
     messages:
-      publish.message:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeHeartbeats'
+      heartbeat:
+        name: heartbeat
+        title: Heartbeat message
         payload:
-          $ref: "#/components/schemas/PublishData"
-      subscribe.message:
-        $ref: "#/components/messages/SubscribeMessage"
-    description: Subscribe to the level2 order book updates for specific product IDs.
-  heartbeat:
-    address: heartbeat
+          $ref: '#/components/schemas/HeartbeatEnvelope'
+    servers:
+    - $ref: '#/servers/production'
+  candles:
+    address: candles
+    title: Candles
+    description: 'Real-time updates on product candles, grouped into five-minute buckets,
+
+      with updates every second.
+
+      '
     messages:
-      publish.message:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeCandles'
+      candles:
+        name: candles
+        title: Candles message
         payload:
-          $ref: "#/components/schemas/PublishData"
-      subscribe.message:
-        $ref: "#/components/messages/SubscribeMessage"
-    description: Subscribe to heartbeat updates for specific product IDs.
+          $ref: '#/components/schemas/CandlesEnvelope'
+    servers:
+    - $ref: '#/servers/production'
+  status:
+    address: status
+    title: Product status
+    description: 'Sends all products and currencies on a preset interval. Provide the
+
+      product_ids you want status for.
+
+      '
+    messages:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeStatus'
+      status:
+        name: status
+        title: Status message
+        payload:
+          $ref: '#/components/schemas/StatusEnvelope'
+    servers:
+    - $ref: '#/servers/production'
   ticker:
     address: ticker
+    title: Ticker
+    description: 'Real-time price updates every time a match happens. Batches updates during
+
+      cascading matches to reduce bandwidth.
+
+      '
     messages:
-      publish.message:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeTicker'
+      ticker:
+        name: ticker
+        title: Ticker message
         payload:
-          $ref: "#/components/schemas/PublishData"
-      subscribe.message:
-        $ref: "#/components/messages/SubscribeMessage"
-    description: Subscribe to ticker price updates for specific product IDs.
+          $ref: '#/components/schemas/TickerEnvelope'
+    servers:
+    - $ref: '#/servers/production'
+  ticker_batch:
+    address: ticker_batch
+    title: Ticker (batched)
+    description: 'Latest price updates every 5000 milliseconds (5 seconds) when there is a
+
+      change. Same schema as the ticker channel except the envelope channel is
+
+      ticker_batch and best bid / best ask fields are not provided.
+
+      '
+    messages:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeTickerBatch'
+      ticker_batch:
+        name: ticker_batch
+        title: Ticker batch message
+        payload:
+          $ref: '#/components/schemas/TickerBatchEnvelope'
+    servers:
+    - $ref: '#/servers/production'
+  level2:
+    address: level2
+    title: Level 2 order book
+    description: 'Guarantees delivery of all updates and is the easiest way to keep an order
+
+      book snapshot in sync. Subscribe with channel level2; received messages
+
+      carry channel l2_data. new_quantity is the updated size at a price level
+
+      (not a delta); a value of "0" means the level can be removed.
+
+      '
+    messages:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeLevel2'
+      l2_data:
+        name: l2_data
+        title: Level 2 message
+        payload:
+          $ref: '#/components/schemas/L2Envelope'
+    servers:
+    - $ref: '#/servers/production'
+  market_trades:
+    address: market_trades
+    title: Market trades
+    description: 'Real-time trades for the subscribed products. Updates are collected over
+
+      the last 250 ms and sent together, so an update may contain one or many
+
+      trades.
+
+      '
+    messages:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeMarketTrades'
+      market_trades:
+        name: market_trades
+        title: Market trades message
+        payload:
+          $ref: '#/components/schemas/MarketTradesEnvelope'
+    servers:
+    - $ref: '#/servers/production'
+  user:
+    address: user
+    title: User orders and positions
+    description: 'Authenticated. Sends updates on a user''s open orders and current
+
+      positions, including all subsequent updates. This is the only channel that
+
+      accepts `-USDC` product IDs.
+
+
+      One connection per user. `product_ids` is optional; omit it for all products.
+
+      To add products, unsubscribe and open a new connection with the expanded list.
+
+
+      Open orders arrive in the snapshot batched by 50. The first message with fewer
+
+      than 50 orders is the last of that snapshot.
+
+      '
+    messages:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeUser'
+      user:
+        name: user
+        title: User message
+        payload:
+          $ref: '#/components/schemas/UserEnvelope'
+    servers:
+    - $ref: '#/servers/production_user'
+  futures_balance_summary:
+    address: futures_balance_summary
+    title: Futures balance summary
+    description: 'Authenticated. Sends updates on all of a user''s US futures balances,
+
+      including subsequent updates. No products required.
+
+      '
+    messages:
+      subscribe_request:
+        $ref: '#/components/messages/SubscribeFuturesBalanceSummary'
+      futures_balance_summary:
+        name: futures_balance_summary
+        title: Futures balance summary message
+        payload:
+          $ref: '#/components/schemas/FCMEnvelope'
+    servers:
+    - $ref: '#/servers/production_user'
 operations:
-  level2.publish:
+  heartbeatsSubscribe:
     action: receive
     channel:
-      $ref: "#/channels/level2"
-    summary: Responses for Subscriptions
+      $ref: '#/channels/heartbeats'
+    title: Subscribe to heartbeats
+    summary: Client sends a subscribe or unsubscribe request for the heartbeats channel.
     messages:
-      - $ref: "#/channels/level2/messages/publish.message"
-  level2.subscribe:
+    - $ref: '#/channels/heartbeats/messages/subscribe_request'
+  heartbeatsStream:
     action: send
     channel:
-      $ref: "#/channels/level2"
-    summary: Subscribe to heartbeat updates.
+      $ref: '#/channels/heartbeats'
+    title: Heartbeat stream
+    summary: Server streams heartbeat messages to subscribed clients.
     messages:
-      - $ref: "#/channels/level2/messages/subscribe.message"
-  heartbeat.publish:
+    - $ref: '#/channels/heartbeats/messages/heartbeat'
+  candlesSubscribe:
     action: receive
     channel:
-      $ref: "#/channels/heartbeat"
-    summary: Responses for Subscriptions
+      $ref: '#/channels/candles'
+    title: Subscribe to candles
+    summary: Client sends a subscribe or unsubscribe request for the candles channel.
     messages:
-      - $ref: "#/channels/heartbeat/messages/publish.message"
-  heartbeat.subscribe:
+    - $ref: '#/channels/candles/messages/subscribe_request'
+  candlesStream:
     action: send
     channel:
-      $ref: "#/channels/heartbeat"
-    summary: Subscribe to heartbeat updates.
+      $ref: '#/channels/candles'
+    title: Candles stream
+    summary: Server streams candle updates to subscribed clients.
     messages:
-      - $ref: "#/channels/heartbeat/messages/subscribe.message"
-  ticker.publish:
+    - $ref: '#/channels/candles/messages/candles'
+  statusSubscribe:
     action: receive
     channel:
-      $ref: "#/channels/ticker"
-    summary: Responses for Subscriptions
+      $ref: '#/channels/status'
+    title: Subscribe to status
+    summary: Client sends a subscribe or unsubscribe request for the status channel.
     messages:
-      - $ref: "#/channels/ticker/messages/publish.message"
-  ticker.subscribe:
+    - $ref: '#/channels/status/messages/subscribe_request'
+  statusStream:
     action: send
     channel:
-      $ref: "#/channels/ticker"
-    summary: Subscribe to heartbeat updates.
+      $ref: '#/channels/status'
+    title: Status stream
+    summary: Server streams product status updates to subscribed clients.
     messages:
-      - $ref: "#/channels/ticker/messages/subscribe.message"
+    - $ref: '#/channels/status/messages/status'
+  tickerSubscribe:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    title: Subscribe to ticker
+    summary: Client sends a subscribe or unsubscribe request for the ticker channel.
+    messages:
+    - $ref: '#/channels/ticker/messages/subscribe_request'
+  tickerStream:
+    action: send
+    channel:
+      $ref: '#/channels/ticker'
+    title: Ticker stream
+    summary: Server streams ticker updates to subscribed clients.
+    messages:
+    - $ref: '#/channels/ticker/messages/ticker'
+  tickerBatchSubscribe:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker_batch'
+    title: Subscribe to batched ticker
+    summary: Client sends a subscribe or unsubscribe request for the ticker_batch channel.
+    messages:
+    - $ref: '#/channels/ticker_batch/messages/subscribe_request'
+  tickerBatchStream:
+    action: send
+    channel:
+      $ref: '#/channels/ticker_batch'
+    title: Batched ticker stream
+    summary: Server streams batched ticker updates to subscribed clients.
+    messages:
+    - $ref: '#/channels/ticker_batch/messages/ticker_batch'
+  level2Subscribe:
+    action: receive
+    channel:
+      $ref: '#/channels/level2'
+    title: Subscribe to level2
+    summary: Client sends a subscribe or unsubscribe request for the level2 channel.
+    messages:
+    - $ref: '#/channels/level2/messages/subscribe_request'
+  level2Stream:
+    action: send
+    channel:
+      $ref: '#/channels/level2'
+    title: Level 2 stream
+    summary: Server streams order book updates (channel l2_data) to subscribed clients.
+    messages:
+    - $ref: '#/channels/level2/messages/l2_data'
+  marketTradesSubscribe:
+    action: receive
+    channel:
+      $ref: '#/channels/market_trades'
+    title: Subscribe to market trades
+    summary: Client sends a subscribe or unsubscribe request for the market_trades channel.
+    messages:
+    - $ref: '#/channels/market_trades/messages/subscribe_request'
+  marketTradesStream:
+    action: send
+    channel:
+      $ref: '#/channels/market_trades'
+    title: Market trades stream
+    summary: Server streams market trades to subscribed clients.
+    messages:
+    - $ref: '#/channels/market_trades/messages/market_trades'
+  userSubscribe:
+    action: receive
+    channel:
+      $ref: '#/channels/user'
+    title: Subscribe to user updates
+    summary: Client sends an authenticated subscribe or unsubscribe request for the user channel. A JWT
+      is required.
+    messages:
+    - $ref: '#/channels/user/messages/subscribe_request'
+  userStream:
+    action: send
+    channel:
+      $ref: '#/channels/user'
+    title: User stream
+    summary: Server streams the user's order and position updates to the subscribed client.
+    messages:
+    - $ref: '#/channels/user/messages/user'
+  futuresBalanceSummarySubscribe:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_balance_summary'
+    title: Subscribe to futures balance summary
+    summary: Client sends an authenticated subscribe or unsubscribe request for the futures_balance_summary
+      channel. A JWT is required.
+    messages:
+    - $ref: '#/channels/futures_balance_summary/messages/subscribe_request'
+  futuresBalanceSummaryStream:
+    action: send
+    channel:
+      $ref: '#/channels/futures_balance_summary'
+    title: Futures balance summary stream
+    summary: Server streams the user's US futures balance updates to the subscribed client.
+    messages:
+    - $ref: '#/channels/futures_balance_summary/messages/futures_balance_summary'
 components:
   messages:
-    SubscribeMessage:
-      description: Message sent by the client to subscribe to channels.
-      contentType: application/json
+    SubscribeHeartbeats:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the heartbeats channel.
       payload:
-        $ref: "#/components/schemas/SubscriptionArray"
-    SubscriptionResponse:
-      description: Message received in response to a successful subscription.
-      contentType: application/json
-      payload:
-        $ref: "#/components/schemas/SubscriptionResponsePayload"
-  schemas:
-    PublishData:
-      oneOf:
-        - $ref: "#/components/messages/SubscriptionResponse"
-        - $ref: "#/components/schemas/HeartbeatPayload"
-        - $ref: "#/components/schemas/StatusPayload"
-        - $ref: "#/components/schemas/AuctionPayload"
-        - $ref: "#/components/schemas/RfqMatchesPayload"
-        - $ref: "#/components/schemas/TickerMessage"
-        - $ref: "#/components/schemas/LimitOrderMessage"
-        - $ref: "#/components/schemas/MarketOrderMessage"
-        - $ref: "#/components/schemas/OpenOrderMessage"
-        - $ref: "#/components/schemas/DoneOrders"
-        - $ref: "#/components/schemas/MatchTakerMessage"
-        - $ref: "#/components/schemas/MatchMakerMessage"
-        - $ref: "#/components/schemas/STPOrderMessage"
-        - $ref: "#/components/schemas/StopOrderMessage"
-        - $ref: "#/components/schemas/OrderBookSnapshot"
-        - $ref: "#/components/schemas/OrderBookUpdate"
-        - $ref: "#/components/schemas/MultipleArray"
-        - $ref: "#/components/schemas/BalancePayload"
-        - $ref: "#/components/schemas/TradeHeartbeat"
-        - $ref: "#/components/schemas/TradeCandles"
-        - $ref: "#/components/schemas/TradeMarkets"
-        - $ref: "#/components/schemas/TradeStatus"
-        - $ref: "#/components/schemas/TradeTicker"
-        - $ref: "#/components/schemas/TradeL2Data"
-        - $ref: "#/components/schemas/UserData"
-        - $ref: "#/components/schemas/FutureBalanceSummary"
-    SubscriptionArray:
-      oneOf:
-        - $ref: "#/components/schemas/SubscriptionPayload"
-        - $ref: "#/components/schemas/TradeSubscriptionPayload"
-    SubscriptionPayload:
-      type: object
-      properties:
-        name:
-          type: string
-          example: rfq_matches
-        type:
-          $ref: "#/components/schemas/subscriptionEnum"
-        product_ids:
-          type: array
-          items:
-            type: string
-          description: The product IDs to subscribe to.
-          example:
-            - ETH-USD
-            - ETH-EUR
-        channels:
-          type: array
-          items:
-            $ref: "#/components/schemas/ChannelOrProductIds"
-    ChannelOrProductIds:
-      type: object
-      oneOf:
-        - $ref: "#/components/schemas/ChannelEnum"
-        - $ref: "#/components/schemas/ProductIds"
-    subscriptionEnum:
-      type: string
-      enum:
-        - subscribe
-        - unsubscribed
-      example: subscribe
-    ChannelEnum:
-      type: string
-      enum:
-        - level2
-        - heartbeat
-        - status
-        - aution
-        - ticker
-        - matches
-        - rfq-_matches
-        - ticker_batch
-        - full
-    TradeSubscriptionPayload:
-      type: object
-      required:
+        type: object
+        additionalProperties: false
+        required:
         - type
+        - channel
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: heartbeats
+          jwt:
+            type: string
+            description: CDP JWT. Optional; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: heartbeats
+    SubscribeCandles:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the candles channel.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
+        - channel
         - product_ids
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: candles
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to subscribe to, for example BTC-USD.
+          jwt:
+            type: string
+            description: CDP JWT. Optional here; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: candles
+          product_ids:
+          - BTC-USD
+    SubscribeStatus:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the status channel.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
+        - channel
+        - product_ids
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: status
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to subscribe to, for example BTC-USD.
+          jwt:
+            type: string
+            description: CDP JWT. Optional here; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: status
+          product_ids:
+          - BTC-USD
+    SubscribeTicker:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the ticker channel.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
+        - channel
+        - product_ids
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: ticker
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to subscribe to, for example BTC-USD.
+          jwt:
+            type: string
+            description: CDP JWT. Optional here; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: ticker
+          product_ids:
+          - BTC-USD
+    SubscribeTickerBatch:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the ticker_batch channel.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
+        - channel
+        - product_ids
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: ticker_batch
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to subscribe to, for example BTC-USD.
+          jwt:
+            type: string
+            description: CDP JWT. Optional here; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: ticker_batch
+          product_ids:
+          - BTC-USD
+    SubscribeLevel2:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the level2 channel.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
+        - channel
+        - product_ids
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: level2
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to subscribe to, for example BTC-USD.
+          jwt:
+            type: string
+            description: CDP JWT. Optional here; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: level2
+          product_ids:
+          - BTC-USD
+    SubscribeMarketTrades:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe or unsubscribe to the market_trades channel.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
+        - channel
+        - product_ids
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: market_trades
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to subscribe to, for example BTC-USD.
+          jwt:
+            type: string
+            description: CDP JWT. Optional here; recommended for connection reliability.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: market_trades
+          product_ids:
+          - BTC-USD
+    SubscribeUser:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe to the user channel. A JWT is required to receive data.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+        - type
         - channel
         - jwt
-      properties:
-        type:
-          $ref: "#/components/schemas/subscriptionEnum"
-          description: Specifies the type of message.
-          example: subscribe
-        product_ids:
-          type: array
-          items:
+        properties:
+          type:
             type: string
-          description: Array of product IDs to subscribe to.
-          example:
-            - ETH-USD
-            - ETH-EUR
-        channel:
-          $ref: "#/components/schemas/TradeChannelEnum"
-        jwt:
-          type: string
-          description: JWT token for authentication.
-          example: exampleJWT
-    TradeChannelEnum:
-      type: string
-      enum:
-        - level2
-        - heartbeats
-        - candles
-        - market_trades
-        - status
-        - ticker
-        - ticker_batch
-        - l2_data
-        - user
-        - futures_balance_summary
-      description: Channel for level 2 order book data.
-      example: level2
-    ProductIds:
-      type: object
-      properties:
-        name:
-          type: string
-          example: ticker
-        product_ids:
-          type: array
-          items:
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
             type: string
-          example:
-            - ETH-BTC
-            - ETH-USD
-    SubscriptionResponsePayload:
-      type: object
-      properties:
-        type:
-          type: string
-          example: subscriptions
-        channels:
-          type: array
-          items:
-            oneOf:
-              - $ref: "#/components/schemas/ChannelEnum"
-              - $ref: "#/components/schemas/ProductIds"
-    HeartbeatPayload:
-      type: object
-      properties:
-        type:
-          type: string
-          description: The type of the message.
-          example: heartbeat
-        sequence:
-          type: integer
-          description: Sequence number of the message.
-          example: 90
-        last_trade_id:
-          type: integer
-          description: The last trade ID.
-          example: 20
-        product_id:
-          type: string
-          description: The product ID associated with this heartbeat.
-          example: BTC-USD
-        time:
-          type: string
-          format: date-time
-          description: The timestamp of the heartbeat message.
-          example: "2014-11-07T08:19:28.464459Z"
-    StatusPayload:
-      type: object
-      properties:
-        type:
-          type: string
-          example: status
-        products:
-          type: array
-          items:
-            $ref: "#/components/schemas/ProductData"
-        currencies:
-          type: array
-          items:
-            $ref: "#/components/schemas/CurrencyData"
-      required:
+            default: user
+          product_ids:
+            type: array
+            items:
+              type: string
+            description: Products to include. Omit to receive all products. To add products later, unsubscribe
+              and open a new connection with the expanded list.
+          jwt:
+            type: string
+            description: CDP JWT. Required to receive data on this channel.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: user
+          product_ids:
+          - BTC-USD
+          jwt: <JWT>
+    SubscribeFuturesBalanceSummary:
+      name: subscribe_request
+      title: Subscription request
+      summary: Subscribe to the futures_balance_summary channel. A JWT is required to receive data.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
         - type
-        - products
-        - currencies
-    ProductData:
-      type: object
-      properties:
-        id:
-          type: string
-        base_currency:
-          type: string
-        quote_currency:
-          type: string
-        base_increment:
-          type: string
-        quote_increment:
-          type: string
-        display_name:
-          type: string
-        status:
-          type: string
-        status_message:
-          type: string
-        min_market_funds:
-          type: string
-        post_only:
-          type: boolean
-        limit_only:
-          type: boolean
-        cancel_only:
-          type: boolean
-        fx_stablecoin:
-          type: boolean
-      required:
-        - id
-        - base_currency
-        - quote_currency
-        - base_increment
-        - quote_increment
-        - display_name
-        - status
-        - min_market_funds
-        - post_only
-        - limit_only
-        - cancel_only
-        - fx_stablecoin
-    CurrencyData:
-      type: object
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        display_name:
-          type: string
-        min_size:
-          type: string
-        status:
-          type: string
-        status_message:
-          type: string
-        max_precision:
-          type: string
-        convertible_to:
-          type: array
-          items:
+        - channel
+        - jwt
+        properties:
+          type:
             type: string
-        details:
-          type: object
-        default_network:
-          type: string
-        supported_networks:
-          type: array
-          items:
-            $ref: "#/components/schemas/NetworkData"
-      required:
-        - id
-        - name
-        - display_name
-        - min_size
-        - status
-        - max_precision
-        - convertible_to
-        - details
-        - default_network
-        - supported_networks
-    NetworkData:
+            enum:
+            - subscribe
+            - unsubscribe
+            default: subscribe
+          channel:
+            type: string
+            default: futures_balance_summary
+          jwt:
+            type: string
+            description: CDP JWT. Required to receive data on this channel.
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          channel: futures_balance_summary
+          jwt: <JWT>
+  schemas:
+    HeartbeatEnvelope:
       type: object
       properties:
-        id:
+        channel:
           type: string
-        name:
-          type: string
-        status:
-          type: string
-        contract_address:
-          type: string
-        crypto_address_link:
-          type: string
-        crypto_transaction_link:
-          type: string
-        min_withdrawal_amount:
-          type: number
-        max_withdrawal_amount:
-          type: number
-        network_confirmations:
-          type: integer
-        processing_time_seconds:
-          type: integer
-        destination_tag_regex:
-          type: string
-      required:
-        - id
-        - name
-        - status
-        - crypto_address_link
-        - crypto_transaction_link
-        - min_withdrawal_amount
-        - max_withdrawal_amount
-        - network_confirmations
-        - processing_time_seconds
-    AuctionPayload:
-      type: object
-      properties:
-        type:
-          type: string
-          example: auction
-        product_id:
-          type: string
-        sequence:
-          type: integer
-        auction_state:
-          type: string
-        best_bid_price:
-          type: string
-        best_bid_size:
-          type: string
-        best_ask_price:
-          type: string
-        best_ask_size:
-          type: string
-        open_price:
-          type: string
-        open_size:
-          type: string
-        can_open:
-          type: string
-          example: yes or no
+          description: The channel that produced this message.
+          const: heartbeats
         timestamp:
           type: string
           format: date-time
-      required:
-        - type
-        - product_id
-        - sequence
-        - auction_state
-        - best_bid_price
-        - best_bid_size
-        - best_ask_price
-        - best_ask_size
-        - open_price
-        - open_size
-        - can_open
-        - timestamp
-    RfqMatchesPayload:
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              current_time:
+                type: string
+              heartbeat_counter:
+                type: integer
+                description: Increments each heartbeat; verifies no messages were missed.
+    CandlesEnvelope:
       type: object
       properties:
-        type:
+        channel:
           type: string
-          example: rfq_match
-        maker_order_id:
-          type: string
-        taker_order_id:
-          type: string
-        time:
+          description: The channel that produced this message.
+          const: candles
+        timestamp:
           type: string
           format: date-time
-        trade_id:
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
           type: integer
-        product_id:
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              candles:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Candle'
+    StatusEnvelope:
+      type: object
+      properties:
+        channel:
           type: string
-        size:
+          description: The channel that produced this message.
+          const: status
+        timestamp:
           type: string
-        price:
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              products:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductStatus'
+    TickerEnvelope:
+      type: object
+      properties:
+        channel:
           type: string
-        side:
+          description: The channel that produced this message.
+          const: ticker
+        timestamp:
           type: string
-          example: buy or sell
-      required:
-        - type
-        - maker_order_id
-        - taker_order_id
-        - time
-        - trade_id
-        - product_id
-        - size
-        - price
-        - side
-    TickerMessage:
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              tickers:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticker'
+    TickerBatchEnvelope:
+      type: object
+      properties:
+        channel:
+          type: string
+          description: The channel that produced this message.
+          const: ticker_batch
+        timestamp:
+          type: string
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              tickers:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TickerBatch'
+    L2Envelope:
+      type: object
+      properties:
+        channel:
+          type: string
+          description: The channel that produced this message.
+          const: l2_data
+        timestamp:
+          type: string
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              product_id:
+                type: string
+              updates:
+                type: array
+                items:
+                  $ref: '#/components/schemas/L2Update'
+    MarketTradesEnvelope:
+      type: object
+      properties:
+        channel:
+          type: string
+          description: The channel that produced this message.
+          const: market_trades
+        timestamp:
+          type: string
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              trades:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketTrade'
+    UserEnvelope:
+      type: object
+      properties:
+        channel:
+          type: string
+          description: The channel that produced this message.
+          const: user
+        timestamp:
+          type: string
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              orders:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+              positions:
+                $ref: '#/components/schemas/Positions'
+    FCMEnvelope:
+      type: object
+      properties:
+        channel:
+          type: string
+          description: The channel that produced this message.
+          const: futures_balance_summary
+        timestamp:
+          type: string
+          format: date-time
+          description: Server time the message was sent (RFC 3339).
+        sequence_num:
+          type: integer
+          description: Per-connection message sequence number; use it to detect dropped or out-of-order
+            messages.
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - snapshot
+                - update
+              fcm_balance_summary:
+                $ref: '#/components/schemas/FCMBalanceSummary'
+    Ticker:
       type: object
       properties:
         type:
           type: string
-          example: ticker
-        sequence:
-          type: integer
         product_id:
           type: string
         price:
           type: string
-        open_24h:
+          description: Current price of the product.
+        volume_24_h:
           type: string
-        volume_24h:
+          description: 24-hour traded volume in base units.
+        low_24_h:
           type: string
-        low_24h:
+        high_24_h:
           type: string
-        high_24h:
+        low_52_w:
           type: string
-        volume_30d:
+        high_52_w:
+          type: string
+        price_percent_chg_24_h:
           type: string
         best_bid:
           type: string
-        best_bid_size:
-          type: string
         best_ask:
           type: string
-        best_ask_size:
+        best_bid_quantity:
           type: string
-        side:
+        best_ask_quantity:
           type: string
-          example: buy or sell
-        time:
-          type: string
-          format: date-time
-        trade_id:
-          type: integer
-        last_size:
-          type: string
-      required:
-        - type
-        - sequence
-        - product_id
-        - price
-        - open_24h
-        - volume_24h
-        - low_24h
-        - high_24h
-        - volume_30d
-        - best_bid
-        - best_bid_size
-        - best_ask
-        - best_ask_size
-        - side
-        - time
-        - trade_id
-        - last_s
-    LimitOrderMessage:
+    TickerBatch:
       type: object
+      description: Same as Ticker but without best bid/ask fields.
       properties:
         type:
           type: string
-          example: received
-        time:
-          type: string
-          format: date-time
         product_id:
-          type: string
-        sequence:
-          type: integer
-        order_id:
-          type: string
-          format: uuid
-        size:
           type: string
         price:
           type: string
-        side:
+        volume_24_h:
           type: string
-          example: buy or sell
-        order_type:
+        low_24_h:
           type: string
-          example: limit or market
-        client_oid:
+        high_24_h:
           type: string
-          format: uuid
-      required:
-        - type
-        - time
-        - product_id
-        - sequence
-        - order_id
-        - size
-        - price
-        - side
-        - order_type
-    MarketOrderMessage:
-      type: object
-      properties:
-        type:
+        low_52_w:
           type: string
-          example: received
-        time:
+        high_52_w:
           type: string
-          format: date-time
-        product_id:
+        price_percent_chg_24_h:
           type: string
-        sequence:
-          type: integer
-        order_id:
-          type: string
-          format: uuid
-        funds:
-          type: string
-        side:
-          type: string
-          example: buy or sell
-        order_type:
-          type: string
-          example: limit or market
-        client_oid:
-          type: string
-          format: uuid
-      required:
-        - type
-        - time
-        - product_id
-        - sequence
-        - order_id
-        - funds
-        - side
-        - order_type
-    OpenOrderMessage:
-      type: object
-      properties:
-        type:
-          type: string
-          example: open
-        time:
-          type: string
-          format: date-time
-        product_id:
-          type: string
-        sequence:
-          type: integer
-        order_id:
-          type: string
-          format: uuid
-        price:
-          type: string
-        remaining_size:
-          type: string
-        side:
-          type: string
-          example: limit or market
-      required:
-        - type
-        - time
-        - product_id
-        - sequence
-        - order_id
-        - price
-        - remaining_size
-        - side
-    DoneOrders:
-      type: object
-      properties:
-        type:
-          type: string
-          example: done
-        time:
-          type: string
-          format: date-time
-        product_id:
-          type: string
-        sequence:
-          type: integer
-        price:
-          type: string
-        order_id:
-          type: string
-          format: uuid
-        reason:
-          $ref: "#/components/schemas/ReasonEnum"
-        side:
-          type: string
-          example: buy or sell
-        remaining_size:
-          type: string
-        cancel_reason:
-          $ref: "#/components/schemas/CancelReason"
-    CancelReason:
-      type: string
-      enum:
-        - "101: Time In Force"
-        - "102: Self Trade Prevention"
-        - "103: Admin"
-        - "104: Price Bound Order Protection"
-        - "105: Insufficient Funds"
-        - "106: Insufficient Liquidity"
-        - "107: Broker"
-      description: Only present when reason is canceled.
-    ReasonEnum:
-      type: string
-      enum:
-        - filled
-        - canceled
-    MatchTakerMessage:
-      type: object
-      properties:
-        type:
-          type: string
-          example: match
-        trade_id:
-          type: integer
-        sequence:
-          type: integer
-        maker_order_id:
-          type: string
-          format: uuid
-        taker_order_id:
-          type: string
-          format: uuid
-        time:
-          type: string
-          format: date-time
-        product_id:
-          type: string
-        size:
-          type: string
-        price:
-          type: string
-        side:
-          type: string
-          example: buy or sell
-        taker_user_id:
-          type: string
-          format: uuid
-        user_id:
-          type: string
-          format: uuid
-        taker_profile_id:
-          type: string
-          format: uuid
-        profile_id:
-          type: string
-          format: uuid
-        taker_fee_rate:
-          type: string
-      required:
-        - type
-        - trade_id
-        - sequence
-        - maker_order_id
-        - taker_order_id
-        - time
-        - product_id
-        - size
-        - price
-        - side
-        - taker_user_id
-        - user_id
-        - taker_profile_id
-        - profile_id
-        - taker_fee_rate
-    MatchMakerMessage:
-      type: object
-      properties:
-        type:
-          type: string
-          example: match
-        trade_id:
-          type: integer
-        sequence:
-          type: integer
-        maker_order_id:
-          type: string
-          format: uuid
-        taker_order_id:
-          type: string
-          format: uuid
-        time:
-          type: string
-          format: date-time
-        product_id:
-          type: string
-        size:
-          type: string
-        price:
-          type: string
-        side:
-          type: string
-          example: buy or sell
-        maker_user_id:
-          type: string
-          format: uuid
-        user_id:
-          type: string
-          format: uuid
-        maker_profile_id:
-          type: string
-          format: uuid
-        profile_id:
-          type: string
-          format: uuid
-        maker_fee_rate:
-          type: string
-      required:
-        - type
-        - trade_id
-        - sequence
-        - maker_order_id
-        - taker_order_id
-        - time
-        - product_id
-        - size
-        - price
-        - side
-        - maker_user_id
-        - user_id
-        - maker_profile_id
-        - profile_id
-        - maker_fee_rate
-    STPOrderMessage:
-      type: object
-      properties:
-        type:
-          type: string
-          example: change
-        reason:
-          $ref: "#/components/schemas/STPEnum"
-        time:
-          type: string
-          format: date-time
-        sequence:
-          type: integer
-        order_id:
-          type: string
-          format: uuid
-        side:
-          type: string
-          example: buy or sell
-        product_id:
-          type: string
-        old_size:
-          type: string
-        new_size:
-          type: string
-        price:
-          type: string
-      required:
-        - type
-        - reason
-        - time
-        - sequence
-        - order_id
-        - side
-        - product_id
-        - old_size
-        - new_size
-        - price
-    STPEnum:
-      type: string
-      description: "Reason for the change, e.g., STP (Self Trade Prevention)"
-      enum:
-        - STP
-        - modify_order
-        - other_reason
-    StopOrderMessage:
-      type: object
-      properties:
-        type:
-          type: string
-          example: activate
-        product_id:
-          type: string
-          description: The ID of the product or trading pair
-        timestamp:
-          type: string
-          description: The time at which the event occurred
-          example: "1483736448.299000"
-        user_id:
-          type: string
-          description: The ID of the user
-        profile_id:
-          type: string
-          format: uuid
-          description: The unique profile ID of the user
-        order_id:
-          type: string
-          format: uuid
-          description: The unique order ID associated with the activation
-        stop_type:
-          type: string
-          example: entry or exit
-          description: "The type of stop order (e.g., entry or exit)"
-        side:
-          type: string
-          example: buy or sell
-          description: Whether the order is a buy or sell
-        stop_price:
-          type: string
-          description: The stop price for the order
-        size:
-          type: string
-          description: The size or quantity of the order
-        funds:
-          type: string
-          description: The amount of funds associated with the order
-        private:
-          type: boolean
-          description: Whether the order is private or public
-      required:
-        - type
-        - product_id
-        - timestamp
-        - user_id
-        - profile_id
-        - order_id
-        - stop_type
-        - side
-        - stop_price
-        - size
-        - funds
-        - private
-    OrderBookSnapshot:
-      summary: Snapshot of the order book
-      description: >-
-        A snapshot message representing the entire order book for a specific
-        product.
-      payload:
-        type: object
-        properties:
-          type:
-            type: string
-            example: snapshot
-          product_id:
-            type: string
-            description: "The trading pair (e.g., BTC-USD)"
-          bids:
-            type: array
-            description: "List of bid orders [price, size]"
-            items:
-              $ref: "#/components/schemas/BidsAskArray"
-          asks:
-            type: array
-            description: "List of ask orders [price, size]"
-            items:
-              $ref: "#/components/schemas/BidsAskArray"
-    BidsAskArray:
-      type: array
-      items:
-        - type: string
-          description: Price level
-        - type: string
-          description: Size at this price level
-    OrderBookUpdate:
-      summary: Order book updates (l2update)
-      description: An update message reflecting changes to the order book.
-      payload:
-        type: object
-        properties:
-          type:
-            type: string
-            example: l2update
-          product_id:
-            type: string
-            description: "The trading pair (e.g., BTC-USD)"
-          time:
-            type: string
-            format: date-time
-            description: The time of the event as recorded by the trading engine.
-          changes:
-            type: array
-            description: "List of changes [side, price, size]"
-            items:
-              $ref: "#/components/schemas/ChangesArray"
-    ChangesArray:
-      type: array
-      items:
-        - type: string
-          example: buy or sell
-          description: The side of the order (buy or sell)
-        - type: string
-          description: Price level at which the change occurred
-        - type: string
-          description: Size at this price level after the change
-    MultipleArray:
-      summary: Order book updates (l2update)
-      description: An update message reflecting changes to the order book.
-      payload:
-        type: object
-        properties:
-          type:
-            type: string
-            example: l2update
-            description: Type of message indicating the update type.
-          product_id:
-            type: string
-            description: "The trading pair (e.g., BTC-USD)"
-            example: BTC-USD
-          time:
-            type: string
-            format: date-time
-            description: The time of the event as recorded by the trading engine.
-            example: "2022-08-04T15:25:05.010758Z"
-          changes:
-            type: array
-            description: >-
-              List of changes to the order book, including side, price, and
-              size.
-            items:
-              $ref: "#/components/schemas/BuySell"
-    BuySell:
-      type: array
-      items:
-        - type: string
-          description: The side of the order (buy or sell)
-          example: buy or sell
-        - type: string
-          description: Price level at which the change occurred
-          example: "22356.270000"
-        - type: string
-          description: Size at this price level after the change
-          example: "0.00000000"
-    BalancePayload:
-      summary: Account balance update
-      description: >-
-        A message providing the current balance status of an account, including
-        locked funds and available funds for trading.
-      payload:
-        type: object
-        properties:
-          type:
-            type: string
-            example: balance
-            description: "Type of the message, indicating a balance update."
-          account_id:
-            type: string
-            description: The unique identifier of the account.
-            example: d50ec984-77a8-460a-b958-66f114b0de9b
-          currency:
-            type: string
-            description: "The currency of the balance (e.g., USD)."
-            example: USD
-          holds:
-            type: string
-            description: >-
-              The amount of funds locked in the account and unavailable for
-              trading.
-            example: "1000.23"
-          available:
-            type: string
-            description: The balance that is available for trading.
-            example: "102030.99"
-          updated:
-            type: string
-            format: date-time
-            description: The timestamp when the last balance change was observed.
-            example: "2023-10-10T20:42:27.265Z"
-          timestamp:
-            type: string
-            format: date-time
-            description: The time when the message was sent from the WebSocket.
-            example: "2023-10-10T20:42:29.265Z"
-    TradeHeartbeat:
-      type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
-      properties:
-        channel:
-          type: string
-          description: The channel for heartbeats messages.
-          example: heartbeats
-        client_id:
-          type: string
-          description: Unique identifier for the client.
-          example: ""
-        timestamp:
-          type: string
-          format: date-time
-          description: Timestamp of the heartbeat message.
-          example: "2023-06-23T20:31:26.122969572Z"
-        sequence_num:
-          type: integer
-          description: Sequence number of the heartbeat message.
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/HeartbeatEnum"
-    HeartbeatEnum:
-      type: object
-      properties:
-        current_time:
-          type: string
-          description: The current time on the server when the heartbeat is sent.
-          example: "2023-06-23 20:31:56.121961769 +0000 UTC m=+91717.525857105"
-        heartbeat_counter:
-          type: string
-          description: Counter for the number of heartbeats.
-          example: "3049"
-    TradeCandles:
-      type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
-      properties:
-        channel:
-          type: string
-          description: The channel for candles messages.
-          example: candles
-        client_id:
-          type: string
-          description: Unique identifier for the client.
-          example: ""
-        timestamp:
-          type: string
-          format: date-time
-          description: Timestamp of the candles message.
-          example: "2023-06-09T20:19:35.39625135Z"
-        sequence_num:
-          type: integer
-          description: Sequence number of the candles message.
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/Events"
-    Events:
-      type: object
-      properties:
-        type:
-          type: string
-          description: Type of candle event.
-          example: snapshot
-        candles:
-          type: array
-          items:
-            $ref: "#/components/schemas/Candles"
-    Candles:
+    Candle:
       type: object
       properties:
         start:
           type: string
-          description: Start time of the candle in Unix timestamp.
-          example: "1688998200"
+          description: String representation of the UNIX timestamp of the candle.
         high:
           type: string
-          description: Highest price during the candle.
-          example: "1867.72"
+          description: Highest price during the bucket interval.
         low:
           type: string
-          description: Lowest price during the candle.
-          example: "1865.63"
+          description: Lowest price during the bucket interval.
         open:
           type: string
-          description: Opening price of the candle.
-          example: "1867.38"
+          description: Price of the first trade in the bucket.
         close:
           type: string
-          description: Closing price of the candle.
-          example: "1866.81"
+          description: Price of the last trade in the bucket.
         volume:
           type: string
-          description: Trading volume during the candle.
-          example: "0.20269406"
+          description: Base amount traded during this interval.
         product_id:
           type: string
-          description: Product identifier for the asset.
-          example: ETH-USD
-    TradeMarkets:
+          description: Product identifier for this candle.
+    ProductStatus:
       type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
       properties:
-        channel:
+        product_type:
           type: string
-          description: The channel for market trades messages.
-          example: market_trades
-        client_id:
+        id:
           type: string
-          description: Unique identifier for the client.
-          example: ""
-        timestamp:
+        base_currency:
+          type: string
+        quote_currency:
+          type: string
+        base_increment:
+          type: string
+        quote_increment:
+          type: string
+        display_name:
+          type: string
+        status:
+          type: string
+          description: Trading status, e.g. online.
+        status_message:
+          type: string
+        min_market_funds:
+          type: string
+    L2Update:
+      type: object
+      properties:
+        side:
+          type: string
+          enum:
+          - bid
+          - offer
+          description: Order book side.
+        event_time:
           type: string
           format: date-time
-          description: Timestamp of the market trades message.
-          example: "2023-02-09T20:19:35.39625135Z"
-        sequence_num:
-          type: integer
-          description: Sequence number of the market trades message.
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/MarketEvents"
-    MarketEvents:
-      type: object
-      properties:
-        type:
+          description: Time of the event as recorded by the trading engine.
+        price_level:
           type: string
-          description: Type of trade event.
-          example: snapshot
-        trades:
-          type: array
-          items:
-            $ref: "#/components/schemas/Trades"
-    Trades:
+          description: Price level being updated.
+        new_quantity:
+          type: string
+          description: Updated size at this price level (not a delta). A value of "0" means the level
+            can be removed.
+    MarketTrade:
       type: object
       properties:
         trade_id:
           type: string
-          description: Unique identifier for the trade.
-          example: "000000000"
+          description: Unique identifier of the trade.
         product_id:
           type: string
-          description: Product identifier for the asset.
-          example: ETH-USD
+          description: Product the trade occurred on.
         price:
           type: string
-          description: Price at which the trade occurred.
-          example: "1260.01"
+          description: Price the trade executed at.
         size:
           type: string
-          description: Size of the trade.
-          example: "0.3"
+          description: Base size of the trade.
         side:
           type: string
-          description: The side of the trade (buy or sell).
-          example: BUY
+          enum:
+          - BUY
+          - SELL
+          description: The maker's side of the trade.
         time:
           type: string
           format: date-time
-          description: Timestamp when the trade occurred.
-          example: "2019-08-14T20:42:27.265Z"
-    TradeStatus:
-      type: object
-      properties:
-        type:
-          type: string
-          description: Type of status event.
-          example: snapshot
-        products:
-          type: array
-          items:
-            $ref: "#/components/schemas/TradeProducts"
-    TradeProducts:
-      type: object
-      properties:
-        product_type:
-          type: string
-          description: "The type of product (e.g., SPOT)."
-          example: SPOT
-        id:
-          type: string
-          description: Unique identifier for the product.
-          example: BTC-USD
-        base_currency:
-          type: string
-          description: The base currency of the product.
-          example: BTC
-        quote_currency:
-          type: string
-          description: The quote currency of the product.
-          example: USD
-        base_increment:
-          type: string
-          description: Minimum increment for the base currency.
-          example: "0.00000001"
-        quote_increment:
-          type: string
-          description: Minimum increment for the quote currency.
-          example: "0.01"
-        display_name:
-          type: string
-          description: Display name of the product.
-          example: BTC/USD
-        status:
-          type: string
-          description: The current status of the product.
-          example: online
-        status_message:
-          type: string
-          description: Status message associated with the product.
-          example: ""
-        min_market_funds:
-          type: string
-          description: Minimum funds required to place a market order.
-          example: "1"
-    TradeTicker:
-      type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
-      properties:
-        channel:
-          type: string
-          description: The channel for ticker messages.
-          example: ticker
-        client_id:
-          type: string
-          description: Unique identifier for the client.
-          example: ""
-        timestamp:
-          type: string
-          format: date-time
-          description: Timestamp of the ticker message.
-          example: "2023-02-09T20:30:37.167359596Z"
-        sequence_num:
-          type: integer
-          description: Sequence number of the ticker message.
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/TickerEvents"
-    TickerEvents:
-      type: object
-      properties:
-        type:
-          type: string
-          description: Type of ticker event.
-          example: snapshot
-        tickers:
-          type: array
-          items:
-            $ref: "#/components/schemas/TickersArray"
-    TickersArray:
-      type: object
-      properties:
-        type:
-          type: string
-          description: "The type of event, in this case, a ticker."
-          example: ticker
-        product_id:
-          type: string
-          description: Unique identifier for the product.
-          example: BTC-USD
-        price:
-          type: string
-          description: The current price of the product.
-          example: "21932.98"
-        volume_24_h:
-          type: string
-          description: 24-hour trading volume.
-          example: "16038.28770938"
-        low_24_h:
-          type: string
-          description: Lowest price in the last 24 hours.
-          example: "21835.29"
-        high_24_h:
-          type: string
-          description: Highest price in the last 24 hours.
-          example: "23011.18"
-        low_52_w:
-          type: string
-          description: Lowest price in the last 52 weeks.
-          example: "15460"
-        high_52_w:
-          type: string
-          description: Highest price in the last 52 weeks.
-          example: "48240"
-        price_percent_chg_24_h:
-          type: string
-          description: 24-hour percentage change in price.
-          example: "-4.15775596190603"
-        best_bid:
-          type: string
-          description: Current best bid price.
-          example: "21931.98"
-        best_bid_quantity:
-          type: string
-          description: Quantity at the best bid price.
-          example: "8000.21"
-        best_ask:
-          type: string
-          description: Current best ask price.
-          example: "21933.98"
-        best_ask_quantity:
-          type: string
-          description: Quantity at the best ask price.
-          example: "8038.07770938"
-    TradeL2Data:
-      type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
-      properties:
-        channel:
-          type: string
-          description: The channel for level 2 data messages.
-          example: l2_data
-        client_id:
-          type: string
-          description: Unique identifier for the client.
-          example: ""
-        timestamp:
-          type: string
-          format: date-time
-          description: Timestamp of the level 2 data message.
-          example: "2023-02-09T20:32:50.714964855Z"
-        sequence_num:
-          type: integer
-          description: Sequence number of the level 2 data message.
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/L2Events"
-    L2Events:
-      type: object
-      properties:
-        type:
-          type: string
-          description: "Type of the event, typically a snapshot."
-          example: snapshot
-        product_id:
-          type: string
-          description: The product identifier for the asset.
-          example: BTC-USD
-        updates:
-          type: array
-          items:
-            $ref: "#/components/schemas/L2Updates"
-    L2Updates:
-      type: object
-      properties:
-        side:
-          type: string
-          description: The side of the order book (bid or ask).
-          example: bid
-        event_time:
-          type: string
-          format: date-time
-          description: The time of the update event.
-          example: "1970-01-01T00:00:00Z"
-        price_level:
-          type: string
-          description: The price level being updated.
-          example: "21921.73"
-        new_quantity:
-          type: string
-          description: The new quantity at the price level.
-          example: "0.06317902"
-    UserData:
-      type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
-      properties:
-        channel:
-          type: string
-          example: user
-        client_id:
-          type: string
-          example: ""
-        timestamp:
-          type: string
-          format: date-time
-          example: "2023-02-09T20:33:57.609931463Z"
-        sequence_num:
-          type: integer
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/UserEvent"
-    UserEvent:
-      type: object
-      required:
-        - type
-        - orders
-        - positions
-      properties:
-        type:
-          type: string
-          example: snapshot
-        orders:
-          type: array
-          items:
-            $ref: "#/components/schemas/UserOrder"
-        positions:
-          $ref: "#/components/schemas/UserPositions"
-    ExpiryEnum:
-      type: string
-      example: UNKNOWN_CONTRACT_EXPIRY_TYPE
-      enum:
-        - UNKNOWN_CONTRACT_EXPIRY_TYPE
-        - EXPIRY
-        - PERPECTUAL
-    OrderEnum:
-      type: string
-      example: Limit
-      enum:
-        - LIMIT_ORDER_TYPE
-        - MARKET_ORDER_TYPE
-        - STOP_LIMIT_ORDER_TYPE
-    UserOrder:
+          description: Time the trade occurred (RFC 3339).
+    Order:
       type: object
       properties:
         avg_price:
           type: string
-          example: "50000"
+          description: Average filled price of the order so far.
         cancel_reason:
           type: string
-          example: ""
+          description: Reason for order cancellation.
         client_order_id:
           type: string
-          example: XXX
+          description: Unique identifier of the order specified by the client.
         completion_percentage:
           type: string
-          example: "100.00"
+          description: Percentage of order completion.
         contract_expiry_type:
-          $ref: "#/components/schemas/ExpiryEnum"
+          type: string
+          enum:
+          - UNKNOWN_CONTRACT_EXPIRY
+          - EXPIRING
+          - PERPETUAL
+          description: Contract expiry type for the order.
         cumulative_quantity:
           type: string
-          example: "0.01"
+          description: Amount the order is filled, in base currency.
         filled_value:
           type: string
-          example: "500"
+          description: Value of the filled order.
         leaves_quantity:
           type: string
-          example: "0"
+          description: Amount remaining, in the same currency the order was placed in (quote or base).
         limit_price:
           type: string
-          example: "50000"
+          description: Limit price when the order is a Limit or Stop Limit type; "0" otherwise.
         number_of_fills:
-          type: integer
-          example: 1
+          type: string
+          description: Number of fills for the order.
         order_id:
           type: string
-          example: YYY
+          description: Unique identifier of the order.
         order_side:
           type: string
-          example: Buy or sell
+          enum:
+          - BUY
+          - SELL
+          description: Side of the order.
         order_type:
-          $ref: "#/components/schemas/OrderEnum"
+          type: string
+          enum:
+          - LIMIT
+          - MARKET
+          - STOP_LIMIT
+          description: Type of the order.
         outstanding_hold_amount:
           type: string
-          example: "0"
+          description: Outstanding hold amount for the order.
         post_only:
           type: string
-          example: "false"
+          enum:
+          - 'true'
+          - 'false'
+          description: Whether the order is post-only.
         product_id:
           type: string
-          example: BTC-USD
+          description: The product this order was placed on.
         product_type:
-          $ref: "#/components/schemas/ProductEnum"
+          type: string
+          enum:
+          - UNKNOWN_PRODUCT_TYPE
+          - SPOT
+          - FUTURE
+          description: Product type of the order.
         reject_reason:
           type: string
-          example: ""
+          description: Reason for order rejection.
         retail_portfolio_id:
           type: string
-          example: ZZZ
+          description: The ID of the portfolio this order is associated with.
         risk_managed_by:
-          $ref: "#/components/schemas/RiskEnum"
+          type: string
+          enum:
+          - UNKNOWN_RISK_MANAGEMENT_TYPE
+          - MANAGED_BY_FCM
+          - MANAGED_BY_VENUE
+          description: Who manages the risk for this order.
         status:
-          $ref: "#/components/schemas/StatusEnum"
+          type: string
+          enum:
+          - PENDING
+          - OPEN
+          - FILLED
+          - CANCEL_QUEUED
+          - CANCELLED
+          - EXPIRED
+          - FAILED
+          description: Current order state. PENDING is not yet open; OPEN is waiting to fill; FILLED is
+            100% filled; CANCEL_QUEUED is queued for cancellation by the user or the system; CANCELLED
+            has been cancelled; EXPIRED means a TWAP was not filled by its expiry; FAILED means the order
+            could not be placed.
         stop_price:
           type: string
-          example: ""
+          description: Stop price when the order is a Stop Limit type; "0" otherwise.
         time_in_force:
-          $ref: "#/components/schemas/TimeEnum"
+          type: string
+          enum:
+          - UNKNOWN_TIME_IN_FORCE
+          - GOOD_UNTIL_DATE_TIME
+          - GOOD_UNTIL_CANCELLED
+          - IMMEDIATE_OR_CANCEL
+          - FILL_OR_KILL
+          description: Time in force of the order.
         total_fees:
           type: string
-          example: "2"
+          description: Commission paid for the order.
         total_value_after_fees:
           type: string
-          example: "502"
+          description: Total value of the order after fees.
         trigger_status:
-          $ref: "#/components/schemas/TriggerEnum"
+          type: string
+          enum:
+          - UNKNOWN_TRIGGER_STATUS
+          - INVALID_ORDER_TYPE
+          - STOP_PENDING
+          - STOP_TRIGGERED
+          description: Trigger status for stop orders.
         creation_time:
           type: string
           format: date-time
-          example: "2024-06-21T18:29:13.909347Z"
+          description: When the order was placed.
         end_time:
           type: string
           format: date-time
-          example: "0001-01-01T00:00:00Z"
+          description: Order end time, or 0001-01-01T00:00:00Z when not applicable.
         start_time:
           type: string
           format: date-time
-          example: "0001-01-01T00:00:00Z"
-    TriggerEnum:
-      type: string
-      example: INVALID_ORDER_TYPE
-      enum:
-        - UNKNOWN_TRIGGER_STATUS
-        - INVALID_ORDER_TYPE
-        - STOP_PENDING
-        - STOP_TRIGGERED
-    TimeEnum:
-      type: string
-      example: GOOD_UNTIL_CANCELLED
-      enum:
-        - UNKNOWN_TIME_IN_FORCE
-        - GOOD_UNTIL_CANELLED
-        - GOOD_UNTIL_DATE_TIME
-        - IMMIDIATE_OR_CANCEL
-        - FILL_OR_KILL
-    StatusEnum:
-      type: string
-      example: FILLED
-      enum:
-        - PENDING
-        - OPEN
-        - FILLED
-        - CANCELLED
-        - EXPIRED
-        - FAILED
-    RiskEnum:
-      type: string
-      example: UNKNOWN_RISK_MANAGEMENT_TYPE
-      enum:
-        - UNKNOWN_RISK_MANAGEMENT_TYPE
-        - MANAGED_BY_FCM
-        - MANAGED_BY_VENUE
-    ProductEnum:
-      type: string
-      example: SPOT
-      enum:
-        - UNKNOWN_PRODUCT_TYPE
-        - SPOT
-        - FUTURE
-    UserPositions:
+          description: Order start time, or 0001-01-01T00:00:00Z when not applicable.
+    Positions:
       type: object
+      description: Futures and prediction-market positions for the user. Numeric values are in USDC. This
+        object is beta and empty by default; enable it through CDP Discord (https://discord.com/invite/cdp).
       properties:
         perpetual_futures_positions:
           type: array
           items:
-            $ref: "#/components/schemas/PerpetualFuturesPosition"
+            $ref: '#/components/schemas/PerpetualFuturesPosition'
         expiring_futures_positions:
           type: array
           items:
-            $ref: "#/components/schemas/ExpiringFuturesPosition"
+            $ref: '#/components/schemas/ExpiringFuturesPosition'
+        prediction_market_positions:
+          type: array
+          description: Prediction-market positions. Beta; currently returned as an empty array.
+          items:
+            type: object
     PerpetualFuturesPosition:
       type: object
       properties:
         product_id:
           type: string
-          example: BTC-PERP-INTX
+          description: Instrument the position is in, e.g. BTC-PERP-INTX.
         portfolio_uuid:
           type: string
-          example: 018c4b12-9f87-7c36-897d-28fb6a1ea88d
+          description: The uuid of the portfolio this position is associated with.
         vwap:
           type: string
-          example: "63049.9"
+          description: Price of the position based on the last settlement period.
         entry_vwap:
           type: string
-          example: "0"
+          description: Volume-weighted entry price of the position (not reset to the last funding price).
         position_side:
           type: string
-          example: Long
-          ENUM:
-            - long
-            - short
+          enum:
+          - Long
+          - Short
+          description: Side of the position.
         margin_type:
           type: string
-          example: Cross or isolated
+          enum:
+          - Cross
+          - Isolated
+          description: Margin type of the position.
         net_size:
           type: string
-          example: "0.0041"
+          description: Size of the position; positive is long, negative is short.
         buy_order_size:
           type: string
-          example: "0"
+          description: Cumulative size of all open buy orders.
         sell_order_size:
           type: string
-          example: "0"
+          description: Cumulative size of all open sell orders.
         leverage:
           type: string
-          example: "1"
+          description: Leverage of the position.
         mark_price:
           type: string
-          example: "63049.9"
+          description: Current mark price for the instrument, used in risk and margin calculations.
         liquidation_price:
           type: string
-          example: "0"
+          description: Price at which the position will be liquidated.
         im_notional:
           type: string
-          example: "258.5046"
+          description: Amount this position contributes to the initial margin.
         mm_notional:
           type: string
-          example: "17.061304"
+          description: Amount this position contributes to the maintenance margin.
         position_notional:
           type: string
-          example: "258.5046"
+          description: Notional value of the position.
         unrealized_pnl:
           type: string
-          example: "0"
+          description: Profit or loss of this position (resets to 0 after settlement).
         aggregated_pnl:
           type: string
-          example: "258.50459"
+          description: Total profit or loss of this position since it was opened.
     ExpiringFuturesPosition:
       type: object
       properties:
         product_id:
           type: string
-          example: BIT-28JUN24-CDE
+          description: Instrument the position is in, e.g. BTC-12Jun24-CDE.
         side:
           type: string
-          example: Long
+          enum:
+          - Long
+          - Short
+          description: Side of the position.
         number_of_contracts:
           type: string
-          example: "1"
+          description: Size of the position in contracts.
         realized_pnl:
           type: string
-          example: "0"
+          description: Realized PnL for the position.
         unrealized_pnl:
           type: string
-          example: "-21.199999999999932"
+          description: Current unrealized PnL for the position.
         entry_price:
           type: string
-          example: "64150"
-    FutureBalanceSummary:
-      type: object
-      required:
-        - channel
-        - client_id
-        - timestamp
-        - sequence_num
-        - events
-      properties:
-        channel:
-          type: string
-          example: futures_balance_summary
-        client_id:
-          type: string
-          example: ""
-        timestamp:
-          type: string
-          format: date-time
-          example: "2023-02-09T20:33:57.609931463Z"
-        sequence_num:
-          type: integer
-          example: 0
-        events:
-          type: array
-          items:
-            $ref: "#/components/schemas/FuturesBalanceSummaryEvent"
-    FuturesBalanceSummaryEvent:
-      type: object
-      required:
-        - type
-        - fcm_balance_summary
-      properties:
-        type:
-          type: string
-          example: snapshot
-        fcm_balance_summary:
-          $ref: "#/components/schemas/FcmBalanceSummary"
-    FcmBalanceSummary:
+          description: Average entry price of the position.
+    FCMBalanceSummary:
       type: object
       properties:
         futures_buying_power:
           type: string
-          example: "100.00"
+          description: Cash balance available to trade US futures.
         total_usd_balance:
           type: string
-          example: "200.00"
+          description: Aggregate USD across your CFTC-regulated futures account and your Coinbase Inc.
+            spot account.
         cbi_usd_balance:
           type: string
-          example: "300.00"
+          description: USD maintained in your Coinbase Inc. spot account.
         cfm_usd_balance:
           type: string
-          example: "400.00"
+          description: USD in your CFTC-regulated futures account; not available to trade spot.
         total_open_orders_hold_amount:
           type: string
-          example: "500.00"
+          description: Total balance on hold for spot and futures open orders.
         unrealized_pnl:
           type: string
-          example: "600.00"
+          description: Current unrealized PnL across all open positions.
         daily_realized_pnl:
           type: string
-          example: "0"
+          description: Realized PnL from the current trade date, including profit or loss from positions
+            closed today.
         initial_margin:
           type: string
-          example: "700.00"
+          description: Margin required to initiate futures positions. Once futures orders are placed,
+            these funds cannot be used to trade spot; the amount needed to support executed orders is
+            moved to the futures account.
         available_margin:
           type: string
-          example: "800.00"
+          description: 'Funds available to meet the anticipated margin requirement: Coinbase Inc. spot
+            USD, US futures USD, and futures PnL, less holds for open spot or futures orders.'
         liquidation_threshold:
           type: string
-          example: "900.00"
+          description: When available collateral drops to this threshold, some or all futures positions
+            are liquidated.
         liquidation_buffer_amount:
           type: string
-          example: "1000.00"
+          description: Funds available in excess of the liquidation threshold (available margin minus
+            liquidation threshold). At 0, futures positions and/or open orders are liquidated as necessary.
         liquidation_buffer_percentage:
           type: string
-          example: "1000"
+          description: Funds available in excess of the liquidation threshold, as a percentage. At 0%,
+            futures positions and/or open orders are liquidated as necessary.
         intraday_margin_window_measure:
-          $ref: "#/components/schemas/IntradayMarginWindowMeasure"
+          $ref: '#/components/schemas/MarginWindowMeasure'
+          description: Margin requirements for positions held intraday before settling overnight.
         overnight_margin_window_measure:
-          $ref: "#/components/schemas/OvernightMarginWindowMeasure"
-    MarginEnum:
-      type: string
-      example: FCM_MARGIN_WINDOW_TYPE_INTRADAY
-      enum:
-        - FCM_MARGIN_WINDOW_TYPE_UNSPECIFIED
-        - FCM_MARGIN_WINDOW_TYPE_OVERNIGHT
-        - FCM_MARGIN_WINDOW_TYPE_WEEKEND
-        - FCM_MARGIN_WINDOW_TYPE_INTRADAY
-        - FCM_MARGIN_WINDOW_TYPE_TRANSITION
-    MarginLevelEnum:
-      type: string
-      example: MARGIN_LEVEL_TYPE_BASE
-      enum:
-        - MARGIN_LEVEL_TYPE_UNSPECIFIED
-        - MARGIN_LEVEL_TYPE_BASE
-        - MARGIN_LEVEL_TYPE_WARNING
-        - MARGIN_LEVEL_TYPE_DANGER
-        - MARGIN_LEVEL_TYPE_LIQUIDATION
-    IntradayMarginWindowMeasure:
+          $ref: '#/components/schemas/MarginWindowMeasure'
+          description: Increased margin requirements for positions held unsettled overnight.
+    MarginWindowMeasure:
       type: object
       properties:
         margin_window_type:
-          $ref: "#/components/schemas/MarginEnum"
+          type: string
+          enum:
+          - FCM_MARGIN_WINDOW_TYPE_UNSPECIFIED
+          - FCM_MARGIN_WINDOW_TYPE_OVERNIGHT
+          - FCM_MARGIN_WINDOW_TYPE_WEEKEND
+          - FCM_MARGIN_WINDOW_TYPE_INTRADAY
+          - FCM_MARGIN_WINDOW_TYPE_TRANSITION
+          description: The margin window this measure applies to.
         margin_level:
-          $ref: "#/components/schemas/MarginLevelEnum"
+          type: string
+          enum:
+          - MARGIN_LEVEL_TYPE_UNSPECIFIED
+          - MARGIN_LEVEL_TYPE_BASE
+          - MARGIN_LEVEL_TYPE_WARNING
+          - MARGIN_LEVEL_TYPE_DANGER
+          - MARGIN_LEVEL_TYPE_LIQUIDATION
+          description: Margin level for this window.
         initial_margin:
           type: string
-          example: "100.00"
+          description: Initial margin for this window.
         maintenance_margin:
           type: string
-          example: "200.00"
+          description: Maintenance margin for this window.
         liquidation_buffer_percentage:
           type: string
-          example: "1000"
+          description: Liquidation buffer percentage for this window.
         total_hold:
           type: string
-          example: "100.00"
+          description: Total hold for this window.
         futures_buying_power:
           type: string
-          example: "400.00"
-    OvernightMarginWindowMeasure:
-      type: object
-      properties:
-        margin_window_type:
-          $ref: "#/components/schemas/MarginEnum"
-        margin_level:
-          $ref: "#/components/schemas/MarginLevelEnum"
-        initial_margin:
-          type: string
-          example: "300.00"
-        maintenance_margin:
-          type: string
-          example: "200.00"
-        liquidation_buffer_percentage:
-          type: string
-          example: "1000"
-        total_hold:
-          type: string
-          example: "-30.00"
-        futures_buying_power:
-          type: string
-          example: "2000.00"
+          description: Futures buying power for this window.
+
+x-coinbase-ws-notes:
+  verified: '2026-12-22'
+  auth: 'Public channels: JWT optional (recommended for reliability/higher limits). user + futures_balance_summary: JWT required in subscribe message, on wss://advanced-trade-ws-user.coinbase.com. Same CDP ES256 JWT as REST.'
+  rate_limits: '8 connection opens/s/IP and 8 unauthenticated messages/s/IP (official WS rate-limit docs); authenticated subscription limit higher (750/s cited by SDKs, not in AsyncAPI).'
+  liveness: 'Subscribe within ~5s; most channels close after 60-90s without updates; co-subscribe heartbeats (1/s, heartbeat_counter). Every envelope carries sequence_num (per-connection) for gap detection.'
+  depth: 'level2 (wire channel l2_data): full-book snapshot then per-level updates (side bid/offer, price_level, new_quantity; 0 removes level). No depth cap / no level2_batch channel in official AsyncAPI 2026-12-22. ticker_batch is 250ms-batched ticker; market_trades batched ~250ms.'
+  gaps: 'subscriptions acknowledgement and error messages are documented in prose docs but absent from official AsyncAPI (no channel/message); not hand-authored here to avoid fake schemas. No sandbox WS host (production only).'
+  fix: 'Not supported on Advanced Trade; FIX 5.0 SP2 is Coinbase Exchange (institutional), FIX 4.2/5.0-beta is Prime. See REST x-coinbase-interfaces.'

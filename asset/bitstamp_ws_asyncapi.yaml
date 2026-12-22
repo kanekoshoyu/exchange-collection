@@ -1,0 +1,390 @@
+# Authored from official docs https://www.bitstamp.net/websocket/v2/ — see info.description for the bot-block gap on private channels. Fetched/cross-checked 2026-12-23 HKT.
+asyncapi: 3.0.0
+info:
+  title: Bitstamp WebSocket API v2
+  version: v2
+  description: 'Authored from official docs https://www.bitstamp.net/websocket/v2/ (linked from official REST docs). Public
+    channels need no auth; private channels need a token from POST /api/v2/websockets_token/ passed in subscribe data.auth.
+    Max 1024 channels per connection; connection lives at most 90 days. GAP: official WS page was bot-blocked on fetch (Incapsula)
+    and timed out via text fetch, so private-channel names/schemas and funding-rate/announcement channels (which the official
+    page lists) are NOT included rather than invented; public channel names/events/fields cross-checked against the official
+    page as fetched 2026-12-10 by a third-party catalog. Re-verify against official page before relying on private streams.'
+servers:
+  production:
+    host: ws.bitstamp.net
+    protocol: wss
+    pathname: /
+    description: Production. No sandbox WebSocket documented (REST spec lists sandbox.bitstamp.net).
+channels:
+  liveTrades:
+    address: live_trades_{market}
+    summary: Live trades
+    parameters:
+      market:
+        description: Market symbol, pair lowercased without slash, e.g. btcusd.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/Unsubscribe'
+      event:
+        name: liveTradesEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - trade
+            channel:
+              type: string
+            data:
+              type: object
+              additionalProperties: true
+              properties:
+                id:
+                  type: integer
+                amount:
+                  type: number
+                amount_str:
+                  type: string
+                price:
+                  type: number
+                price_str:
+                  type: string
+                type:
+                  type: integer
+                  description: 0 buy, 1 sell.
+                timestamp:
+                  type: string
+                microtimestamp:
+                  type: string
+                buy_order_id:
+                  type: integer
+                sell_order_id:
+                  type: integer
+          required:
+          - event
+          - channel
+          - data
+  liveOrders:
+    address: live_orders_{market}
+    summary: Live orders (every resting order life)
+    parameters:
+      market:
+        description: Market symbol, pair lowercased without slash, e.g. btcusd.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/Unsubscribe'
+      event:
+        name: liveOrdersEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - order_created
+              - order_changed
+              - order_deleted
+            channel:
+              type: string
+            data:
+              type: object
+              additionalProperties: true
+              properties:
+                id:
+                  type: integer
+                amount:
+                  type: number
+                amount_str:
+                  type: string
+                amount_at_create:
+                  type: string
+                amount_traded:
+                  type: string
+                price:
+                  type: number
+                price_str:
+                  type: string
+                order_type:
+                  type: integer
+                  description: 0 buy, 1 sell.
+                order_subtype:
+                  type: integer
+                datetime:
+                  type: string
+                microtimestamp:
+                  type: string
+                event_id:
+                  type: string
+                pre_event_id:
+                  type: string
+          required:
+          - event
+          - channel
+          - data
+  orderBook:
+    address: order_book_{market}
+    summary: Order book, top 100 levels by price
+    parameters:
+      market:
+        description: Market symbol, pair lowercased without slash, e.g. btcusd.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/Unsubscribe'
+      event:
+        name: orderBookEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - data
+            channel:
+              type: string
+            data: &id002
+              type: object
+              additionalProperties: true
+              properties:
+                timestamp:
+                  type: string
+                microtimestamp:
+                  type: string
+                bids: &id001
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: string
+                    description: '[price, amount] as strings (detail_order_book adds order_id as third element).'
+                asks: *id001
+          required:
+          - event
+          - channel
+          - data
+  detailOrderBook:
+    address: detail_order_book_{market}
+    summary: Order book, top 100 levels by order
+    parameters:
+      market:
+        description: Market symbol, pair lowercased without slash, e.g. btcusd.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/Unsubscribe'
+      event:
+        name: detailOrderBookEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - data
+            channel:
+              type: string
+            data: *id002
+          required:
+          - event
+          - channel
+          - data
+  diffOrderBook:
+    address: diff_order_book_{market}
+    summary: Changed price levels, full depth
+    parameters:
+      market:
+        description: Market symbol, pair lowercased without slash, e.g. btcusd.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/Unsubscribe'
+      event:
+        name: diffOrderBookEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - data
+            channel:
+              type: string
+            data: *id002
+          required:
+          - event
+          - channel
+          - data
+  control:
+    address: (connection)
+    summary: Connection control events
+    messages:
+      subscriptionSucceeded:
+        name: SubscriptionSucceeded
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - bts:subscription_succeeded
+            channel:
+              type: string
+            data:
+              type: object
+              additionalProperties: true
+          required:
+          - event
+          - channel
+          - data
+      heartbeat:
+        name: Heartbeat
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - bts:heartbeat
+      requestReconnect:
+        name: RequestReconnect
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            event:
+              type: string
+              enum:
+              - bts:request_reconnect
+          description: Reconnect within seconds.
+operations:
+  subscribe_liveTrades:
+    action: send
+    channel:
+      $ref: '#/channels/liveTrades'
+    messages:
+    - $ref: '#/channels/liveTrades/messages/subscribe'
+    - $ref: '#/channels/liveTrades/messages/unsubscribe'
+  receive_liveTrades:
+    action: receive
+    channel:
+      $ref: '#/channels/liveTrades'
+    messages:
+    - $ref: '#/channels/liveTrades/messages/event'
+  subscribe_liveOrders:
+    action: send
+    channel:
+      $ref: '#/channels/liveOrders'
+    messages:
+    - $ref: '#/channels/liveOrders/messages/subscribe'
+    - $ref: '#/channels/liveOrders/messages/unsubscribe'
+  receive_liveOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/liveOrders'
+    messages:
+    - $ref: '#/channels/liveOrders/messages/event'
+  subscribe_orderBook:
+    action: send
+    channel:
+      $ref: '#/channels/orderBook'
+    messages:
+    - $ref: '#/channels/orderBook/messages/subscribe'
+    - $ref: '#/channels/orderBook/messages/unsubscribe'
+  receive_orderBook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderBook'
+    messages:
+    - $ref: '#/channels/orderBook/messages/event'
+  subscribe_detailOrderBook:
+    action: send
+    channel:
+      $ref: '#/channels/detailOrderBook'
+    messages:
+    - $ref: '#/channels/detailOrderBook/messages/subscribe'
+    - $ref: '#/channels/detailOrderBook/messages/unsubscribe'
+  receive_detailOrderBook:
+    action: receive
+    channel:
+      $ref: '#/channels/detailOrderBook'
+    messages:
+    - $ref: '#/channels/detailOrderBook/messages/event'
+  subscribe_diffOrderBook:
+    action: send
+    channel:
+      $ref: '#/channels/diffOrderBook'
+    messages:
+    - $ref: '#/channels/diffOrderBook/messages/subscribe'
+    - $ref: '#/channels/diffOrderBook/messages/unsubscribe'
+  receive_diffOrderBook:
+    action: receive
+    channel:
+      $ref: '#/channels/diffOrderBook'
+    messages:
+    - $ref: '#/channels/diffOrderBook/messages/event'
+  receiveControl:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+components:
+  messages:
+    Subscribe:
+      name: Subscribe
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - bts:subscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              channel:
+                type: string
+              auth:
+                type: string
+                description: 'Private channels only: token from POST /api/v2/websockets_token/.'
+            required:
+            - channel
+        required:
+        - event
+        - data
+    Unsubscribe:
+      name: Unsubscribe
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          event:
+            type: string
+            enum:
+            - bts:unsubscribe
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              channel:
+                type: string
+            required:
+            - channel
+        required:
+        - event
+        - data

@@ -2,311 +2,399 @@ asyncapi: 3.0.0
 info:
   title: Bitwyre Websocket API
   version: 2.0.0
-  description: >-
-    WebSocket endpoints are available for real-time data streaming on Bitwyre
-    exchange.
+  description: 'WS base wss://api.bitwyre.com/ws. Public channels need no auth (connect = subscribe). Private channels: no
+    HTTP headers; each request message carries command/nonce/checksum/api_key/api_sign/payload. Channels flagged x-unverified
+    are inherited and absent from official docs.'
+  x-source-url: https://www.yefta.com/ (Bitwyre API Docs mirror); https://docs.bitwyre.com/
+  x-fetched-at: '2026-12-22'
 servers:
-  Private Endpoints:
+  production:
     host: api.bitwyre.com
-    pathname: /ws/private
+    pathname: /ws
     protocol: wss
-    description: Websocket Private API Request Data
-    security:
-      - $ref: "#/components/securitySchemes/jwtAuth"
-      - $ref: "#/components/securitySchemes/apiKey"
-  Public Endpoints:
-    host: api.bitwyre.com
-    pathname: /ws/public
-    protocol: wss
-    description: Websocket Public API Request Data
+    description: wss://api.bitwyre.com/ws (official)
 channels:
-  /time:
-    address: /time
+  private/account/balance:
+    address: private/account/balance
+    description: Account balance
     messages:
-      publish.message:
-        $ref: "#/components/messages/timeMessage"
-    description: >-
-      This helps in approximating the time difference between the server and
-      client.
-  /stream:
-    address: /stream
+      request:
+        $ref: '#/components/messages/PrivateRequestMessage'
+      response:
+        $ref: '#/components/messages/accountBalanceMessage'
+  private/account/statement:
+    address: private/account/statement
+    description: Account statement
     messages:
-      publish.message:
-        $ref: "#/components/messages/StreamResponse"
-      subscribe.message:
+      request:
+        $ref: '#/components/messages/PrivateRequestMessage'
+      response:
+        $ref: '#/components/messages/accountStatementMessage'
+  private/orders/control:
+    address: private/orders/control
+    description: Order control (create/cancel)
+    messages:
+      request:
+        $ref: '#/components/messages/PrivateRequestMessage'
+      response:
+        $ref: '#/components/messages/OrderMessage'
+  private/orders/status:
+    address: private/orders/status
+    description: Order status query
+    messages:
+      request:
+        $ref: '#/components/messages/PrivateRequestMessage'
+      response:
+        $ref: '#/components/messages/OrderMessage'
+  private/orders/events:
+    address: private/orders/events
+    description: Order events broadcast
+    messages:
+      request:
+        $ref: '#/components/messages/PrivateRequestMessage'
+      response:
+        $ref: '#/components/messages/OrderMessage'
+  private/trades/history:
+    address: private/trades/history
+    description: Trade history
+    messages:
+      request:
+        $ref: '#/components/messages/PrivateRequestMessage'
+      response:
+        $ref: '#/components/messages/TradeHistoryMessage'
+  public/time:
+    address: public/time
+    description: Server time stream
+    messages:
+      stream:
+        payload:
+          $ref: '#/components/schemas/timeMessagePayload'
+  public/pairs:
+    address: public/pairs
+    description: 'Instruments (query: market, product, country)'
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+  public/ticker/{instrument}:
+    address: public/ticker/{instrument}
+    description: Ticker stream per instrument
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+    parameters:
+      instrument:
+        $ref: '#/components/parameters/instrument'
+  public/trades/{instrument}:
+    address: public/trades/{instrument}
+    description: Trades stream per instrument
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+    parameters:
+      instrument:
+        $ref: '#/components/parameters/instrument'
+  public/depth/all/{instrument}:
+    address: public/depth/all/{instrument}
+    description: Full depth snapshot/stream
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+    parameters:
+      instrument:
+        $ref: '#/components/parameters/instrument'
+  public/depth/10/{instrument}:
+    address: public/depth/10/{instrument}
+    description: Depth top-10
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+    parameters:
+      instrument:
+        $ref: '#/components/parameters/instrument'
+  public/depth/25/{instrument}:
+    address: public/depth/25/{instrument}
+    description: Depth top-25
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+    parameters:
+      instrument:
+        $ref: '#/components/parameters/instrument'
+  public/depth/incremental/{instrument}:
+    address: public/depth/incremental/{instrument}
+    description: Incremental depth (docs example omits instrument; endpoint line includes it)
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+    parameters:
+      instrument:
+        $ref: '#/components/parameters/instrument'
+  public/announcement:
+    address: public/announcement
+    description: Announcements stream (singular in docs)
+    messages:
+      stream:
+        $ref: '#/components/messages/PublicStreamMessage'
+  stream:
+    address: stream
+    messages:
+      response:
+        $ref: '#/components/messages/StreamResponse'
+      request:
         contentType: application/json
         payload:
-          $ref: "#/components/messages/StreamRequest"
-    description: >-
-      To subscribe to topics, send them as a comma-separated list in your
-      connection string.
-  /account/balance:
-    address: /account/balance
+          $ref: '#/components/messages/StreamRequest'
+    description: To subscribe to topics, send them as a comma-separated list in your connection string.
+    x-unverified: Not in official Bitwyre WS docs checked 2026-12-22; inherited, not live-probed.
+  chat/:
+    address: chat/
     messages:
-      publish.message:
-        $ref: "#/components/messages/accountBalanceMessage"
-      subscribe.message:
+      response:
+        $ref: '#/components/messages/ChatHistory'
+      request:
         payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: Retrieve all user's fiat and crypto balance.
-
-  /account/statement:
-    address: /account/statement
+          $ref: '#/components/schemas/accountBalanceSubscribeRequest'
+    description: Retrieve all user's chat message encrypted in Elliptic Curve Integrated Encryption Scheme (ECIES).
+    x-unverified: Not in official Bitwyre WS docs checked 2026-12-22; inherited, not live-probed.
+  chats:
+    address: chats
     messages:
-      publish.message:
-        $ref: "#/components/messages/accountStatementMessage"
-      subscribe.message:
+      response:
+        $ref: '#/components/messages/sentMessage'
+      request:
         payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: Retrieve user's withdraw and deposit history.
-
-  /orders/control:
-    address: /orders/control
-    messages:
-      publish.message:
-        $ref: "#/components/messages/OrderMessage"
-      subscribe.message:
-        payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: Create Order Request
-
-  /orders/status:
-    address: /orders/status
-    messages:
-      publish.message:
-        $ref: "#/components/messages/OrderMessage"
-      subscribe.message:
-        payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: get order status
-
-  /orders/events:
-    address: /orders/events
-    messages:
-      publish.message:
-        $ref: "#/components/messages/OrderMessage"
-      subscribe.message:
-        payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: >-
-      Subscribe to eventual broadcasts on order status changes, can only be
-      filtered by instrument/Asset Pair symbol.
-
-  /trades/history:
-    address: /trades/history
-    messages:
-      publish.message:
-        $ref: "#/components/messages/TradeHistoryMessage"
-      subscribe.message:
-        payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: Retrieves some or all latest buying/selling transaction histories.
-
-  /chat/:
-    address: /chat/
-    messages:
-      publish.message:
-        $ref: "#/components/messages/ChatHistory"
-      subscribe.message:
-        payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
-    description: >-
-      Retrieve all user's chat message encrypted in Elliptic Curve Integrated
-      Encryption Scheme (ECIES).
-
-  /chats:
-    address: /chats
-    messages:
-      publish.message:
-        $ref: "#/components/messages/sentMessage"
-      subscribe.message:
-        payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
+          $ref: '#/components/schemas/accountBalanceSubscribeRequest'
     description: send chat
-
-  /notifications:
-    address: /notifications
+    x-unverified: Not in official Bitwyre WS docs checked 2026-12-22; inherited, not live-probed.
+  notifications:
+    address: notifications
     messages:
-      publish.message:
-        $ref: "#/components/messages/notification"
-      subscribe.message:
+      response:
+        $ref: '#/components/messages/notification'
+      request:
         payload:
-          $ref: "#/components/schemas/accountBalanceSubscribeRequest"
+          $ref: '#/components/schemas/accountBalanceSubscribeRequest'
     description: get notifications
-
+    x-unverified: Not in official Bitwyre WS docs checked 2026-12-22; inherited, not live-probed.
 operations:
-  /time.publish:
+  receive_private_account_balance:
     action: receive
     channel:
-      $ref: "#/channels/~1time"
+      $ref: '#/channels/private~1account~1balance'
     messages:
-      - $ref: "#/channels/~1time/messages/publish.message"
-  /stream.publish:
-    action: receive
-    channel:
-      $ref: "#/channels/~1stream"
-    messages:
-      - $ref: "#/channels/~1stream/messages/publish.message"
-  /stream.subscribe:
+    - $ref: '#/channels/private~1account~1balance/messages/response'
+  send_private_account_balance:
     action: send
     channel:
-      $ref: "#/channels/~1stream"
+      $ref: '#/channels/private~1account~1balance'
     messages:
-      - $ref: "#/channels/~1stream/messages/subscribe.message"
-  /account/balance.publish:
+    - $ref: '#/channels/private~1account~1balance/messages/request'
+  receive_private_account_statement:
     action: receive
     channel:
-      $ref: "#/channels/~1account~1balance"
+      $ref: '#/channels/private~1account~1statement'
     messages:
-      - $ref: "#/channels/~1account~1balance/messages/publish.message"
-  /account/balance.subscribe:
+    - $ref: '#/channels/private~1account~1statement/messages/response'
+  send_private_account_statement:
     action: send
     channel:
-      $ref: "#/channels/~1account~1balance"
+      $ref: '#/channels/private~1account~1statement'
     messages:
-      - $ref: "#/channels/~1account~1balance/messages/subscribe.message"
-  /account/statement.publish:
+    - $ref: '#/channels/private~1account~1statement/messages/request'
+  receive_private_orders_control:
     action: receive
     channel:
-      $ref: "#/channels/~1account~1statement"
+      $ref: '#/channels/private~1orders~1control'
     messages:
-      - $ref: "#/channels/~1account~1statement/messages/publish.message"
-  /account/statement.subscribe:
+    - $ref: '#/channels/private~1orders~1control/messages/response'
+  send_private_orders_control:
     action: send
     channel:
-      $ref: "#/channels/~1account~1statement"
+      $ref: '#/channels/private~1orders~1control'
     messages:
-      - $ref: "#/channels/~1account~1statement/messages/subscribe.message"
-  /orders/control.publish:
+    - $ref: '#/channels/private~1orders~1control/messages/request'
+  receive_private_orders_status:
     action: receive
     channel:
-      $ref: "#/channels/~1orders~1control"
+      $ref: '#/channels/private~1orders~1status'
     messages:
-      - $ref: "#/channels/~1orders~1control/messages/publish.message"
-  /orders/control.subscribe:
+    - $ref: '#/channels/private~1orders~1status/messages/response'
+  send_private_orders_status:
     action: send
     channel:
-      $ref: "#/channels/~1orders~1control"
+      $ref: '#/channels/private~1orders~1status'
     messages:
-      - $ref: "#/channels/~1orders~1control/messages/subscribe.message"
-  /orders/status.publish:
+    - $ref: '#/channels/private~1orders~1status/messages/request'
+  receive_private_orders_events:
     action: receive
     channel:
-      $ref: "#/channels/~1orders~1status"
+      $ref: '#/channels/private~1orders~1events'
     messages:
-      - $ref: "#/channels/~1orders~1status/messages/publish.message"
-  /orders/status.subscribe:
+    - $ref: '#/channels/private~1orders~1events/messages/response'
+  send_private_orders_events:
     action: send
     channel:
-      $ref: "#/channels/~1orders~1status"
+      $ref: '#/channels/private~1orders~1events'
     messages:
-      - $ref: "#/channels/~1orders~1status/messages/subscribe.message"
-  /orders/events.publish:
+    - $ref: '#/channels/private~1orders~1events/messages/request'
+  receive_private_trades_history:
     action: receive
     channel:
-      $ref: "#/channels/~1orders~1events"
+      $ref: '#/channels/private~1trades~1history'
     messages:
-      - $ref: "#/channels/~1orders~1events/messages/publish.message"
-  /orders/events.subscribe:
+    - $ref: '#/channels/private~1trades~1history/messages/response'
+  send_private_trades_history:
     action: send
     channel:
-      $ref: "#/channels/~1orders~1events"
+      $ref: '#/channels/private~1trades~1history'
     messages:
-      - $ref: "#/channels/~1orders~1events/messages/subscribe.message"
-  /trades/history.publish:
+    - $ref: '#/channels/private~1trades~1history/messages/request'
+  receive_public_time:
     action: receive
     channel:
-      $ref: "#/channels/~1trades~1history"
+      $ref: '#/channels/public~1time'
     messages:
-      - $ref: "#/channels/~1trades~1history/messages/publish.message"
-  /trades/history.subscribe:
-    action: send
-    channel:
-      $ref: "#/channels/~1trades~1history"
-    messages:
-      - $ref: "#/channels/~1trades~1history/messages/subscribe.message"
-  /chat/.publish:
+    - $ref: '#/channels/public~1time/messages/stream'
+  receive_public_pairs:
     action: receive
     channel:
-      $ref: "#/channels/~1chat~1"
+      $ref: '#/channels/public~1pairs'
     messages:
-      - $ref: "#/channels/~1chat~1/messages/publish.message"
-  /chat/.subscribe:
-    action: send
-    channel:
-      $ref: "#/channels/~1chat~1"
-    messages:
-      - $ref: "#/channels/~1chat~1/messages/subscribe.message"
-  /chats.publish:
+    - $ref: '#/channels/public~1pairs/messages/stream'
+  receive_public_ticker_instrument:
     action: receive
     channel:
-      $ref: "#/channels/~1chats"
+      $ref: '#/channels/public~1ticker~1{instrument}'
     messages:
-      - $ref: "#/channels/~1chats/messages/publish.message"
-  /chats.subscribe:
-    action: send
-    channel:
-      $ref: "#/channels/~1chats"
-    messages:
-      - $ref: "#/channels/~1chats/messages/subscribe.message"
-  /notifications.publish:
+    - $ref: '#/channels/public~1ticker~1{instrument}/messages/stream'
+  receive_public_trades_instrument:
     action: receive
     channel:
-      $ref: "#/channels/~1notifications"
+      $ref: '#/channels/public~1trades~1{instrument}'
     messages:
-      - $ref: "#/channels/~1notifications/messages/publish.message"
-  /notifications.subscribe:
+    - $ref: '#/channels/public~1trades~1{instrument}/messages/stream'
+  receive_public_depth_all_instrument:
+    action: receive
+    channel:
+      $ref: '#/channels/public~1depth~1all~1{instrument}'
+    messages:
+    - $ref: '#/channels/public~1depth~1all~1{instrument}/messages/stream'
+  receive_public_depth_10_instrument:
+    action: receive
+    channel:
+      $ref: '#/channels/public~1depth~110~1{instrument}'
+    messages:
+    - $ref: '#/channels/public~1depth~110~1{instrument}/messages/stream'
+  receive_public_depth_25_instrument:
+    action: receive
+    channel:
+      $ref: '#/channels/public~1depth~125~1{instrument}'
+    messages:
+    - $ref: '#/channels/public~1depth~125~1{instrument}/messages/stream'
+  receive_public_depth_incremental_instrument:
+    action: receive
+    channel:
+      $ref: '#/channels/public~1depth~1incremental~1{instrument}'
+    messages:
+    - $ref: '#/channels/public~1depth~1incremental~1{instrument}/messages/stream'
+  receive_public_announcement:
+    action: receive
+    channel:
+      $ref: '#/channels/public~1announcement'
+    messages:
+    - $ref: '#/channels/public~1announcement/messages/stream'
+  receive_stream:
+    action: receive
+    channel:
+      $ref: '#/channels/stream'
+    messages:
+    - $ref: '#/channels/stream/messages/response'
+  send_stream:
     action: send
     channel:
-      $ref: "#/channels/~1notifications"
+      $ref: '#/channels/stream'
     messages:
-      - $ref: "#/channels/~1notifications/messages/subscribe.message"
+    - $ref: '#/channels/stream/messages/request'
+  receive_chat_:
+    action: receive
+    channel:
+      $ref: '#/channels/chat~1'
+    messages:
+    - $ref: '#/channels/chat~1/messages/response'
+  send_chat_:
+    action: send
+    channel:
+      $ref: '#/channels/chat~1'
+    messages:
+    - $ref: '#/channels/chat~1/messages/request'
+  receive_chats:
+    action: receive
+    channel:
+      $ref: '#/channels/chats'
+    messages:
+    - $ref: '#/channels/chats/messages/response'
+  send_chats:
+    action: send
+    channel:
+      $ref: '#/channels/chats'
+    messages:
+    - $ref: '#/channels/chats/messages/request'
+  receive_notifications:
+    action: receive
+    channel:
+      $ref: '#/channels/notifications'
+    messages:
+    - $ref: '#/channels/notifications/messages/response'
+  send_notifications:
+    action: send
+    channel:
+      $ref: '#/channels/notifications'
+    messages:
+    - $ref: '#/channels/notifications/messages/request'
 components:
-  securitySchemes:
-    jwtAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-    apiKey:
-      type: httpApiKey
-      name: api_key
-      in: header
+  securitySchemes: {}
   messages:
     timeMessage:
       payload:
-        $ref: "#/components/schemas/timeMessagePayload"
+        $ref: '#/components/schemas/timeMessagePayload'
     StreamRequest:
       payload:
-        $ref: "#/components/schemas/StreamSubscription"
+        $ref: '#/components/schemas/StreamSubscription'
     StreamResponse:
       payload:
-        $ref: "#/components/schemas/StreamResponse"
+        $ref: '#/components/schemas/StreamResponse'
     accountBalanceMessage:
       payload:
-        $ref: "#/components/schemas/accountBalanceMessage"
+        $ref: '#/components/schemas/accountBalanceMessage'
     accountStatementMessage:
       payload:
-        $ref: "#/components/schemas/accountStatement"
+        $ref: '#/components/schemas/accountStatement'
     OrderMessage:
       payload:
-        $ref: "#/components/schemas/orderMessage"
+        $ref: '#/components/schemas/orderMessage'
     TradeHistoryMessage:
       payload:
-        $ref: "#/components/schemas/TradeHistoryMessage"
+        $ref: '#/components/schemas/TradeHistoryMessage'
     ChatHistory:
       payload:
-        $ref: "#/components/schemas/ChatHistory"
+        $ref: '#/components/schemas/ChatHistory'
     sentMessage:
       payload:
-        $ref: "#/components/schemas/sentMessage"
+        $ref: '#/components/schemas/sentMessage'
     notification:
       payload:
-        $ref: "#/components/schemas/notification"
+        $ref: '#/components/schemas/notification'
+    PrivateRequestMessage:
+      payload:
+        $ref: '#/components/schemas/PrivateRequest'
+    PublicStreamMessage:
+      payload:
+        $ref: '#/components/schemas/PublicEnvelope'
   schemas:
     timeMessagePayload:
       type: object
       required:
-        - unixtime
+      - unixtime
       properties:
         unixtime:
           type: integer
@@ -322,36 +410,36 @@ components:
           type: string
           example: announcements
         request:
-          $ref: "#/components/schemas/StreamRequest"
+          $ref: '#/components/schemas/StreamRequest'
     StreamRequest:
       type: object
       required:
-        - op
-        - args
+      - op
+      - args
       properties:
         op:
           type: string
-          description: 'Operation type (e.g., "subscribe")'
+          description: Operation type (e.g., "subscribe")
         args:
           type: array
           items:
             type: string
-            description: 'Arguments for the operation (e.g., "depthl2:btc_usdt_spot")'
+            description: Arguments for the operation (e.g., "depthl2:btc_usdt_spot")
             example:
-              - "depthl2:btc_usdt_spot"
-              - "instruments:crypto_spot_ID"
-              - "instruments:crypto_futures_PA"
-              - "ticker:btc_usdt_spot"
-              - "trades:btc_usdt_options"
-              - "depthl2_25:btcusdtx_usdt_200607F1000000"
+            - depthl2:btc_usdt_spot
+            - instruments:crypto_spot_ID
+            - instruments:crypto_futures_PA
+            - ticker:btc_usdt_spot
+            - trades:btc_usdt_options
+            - depthl2_25:btcusdtx_usdt_200607F1000000
     StreamResponse:
       type: object
       required:
-        - table
-        - action
-        - data
-        - keys
-        - types
+      - table
+      - action
+      - data
+      - keys
+      - types
       properties:
         keys:
           type: array
@@ -363,26 +451,26 @@ components:
           description: Types of the keys
         table:
           type: string
-          description: 'Table name (e.g., "depthl2")'
+          description: Table name (e.g., "depthl2")
         action:
           type: string
-          description: 'Action type (e.g., "snapshot", "update",''insert'',''delete'')'
+          description: Action type (e.g., "snapshot", "update",'insert','delete')
         data:
-          $ref: "#/components/schemas/depthL2Data"
+          $ref: '#/components/schemas/depthL2Data'
     depthL2Data:
       type: object
       properties:
         instrument:
           type: string
-          description: 'Instrument name (e.g., "btc_usdt_spot")'
+          description: Instrument name (e.g., "btc_usdt_spot")
         bids:
           type: array
           items:
-            $ref: "#/components/schemas/depthL2Order"
+            $ref: '#/components/schemas/depthL2Order'
         asks:
           type: array
           items:
-            $ref: "#/components/schemas/depthL2Order"
+            $ref: '#/components/schemas/depthL2Order'
     depthL2Order:
       type: object
       properties:
@@ -396,11 +484,11 @@ components:
       type: array
       items:
         oneOf:
-          - $ref: "#/components/schemas/instrumentData"
-          - $ref: "#/components/schemas/TickerStream"
-          - $ref: "#/components/schemas/TradeStream"
-          - $ref: "#/components/schemas/AnnouncementStream"
-          - $ref: "#/components/schemas/ContractStream"
+        - $ref: '#/components/schemas/instrumentData'
+        - $ref: '#/components/schemas/TickerStream'
+        - $ref: '#/components/schemas/TradeStream'
+        - $ref: '#/components/schemas/AnnouncementStream'
+        - $ref: '#/components/schemas/ContractStream'
     instrumentData:
       type: object
       properties:
@@ -424,28 +512,28 @@ components:
           example: usdt
         high:
           type: string
-          example: "126989000"
+          example: '126989000'
         low:
           type: string
-          example: "115201000"
+          example: '115201000'
         percent_change:
           type: string
-          example: "-2.123"
+          example: '-2.123'
         vol_base:
           type: string
-          example: "611.66499447"
+          example: '611.66499447'
         vol_quote:
           type: string
-          example: "7434324.9431"
+          example: '7434324.9431'
         last:
           type: string
-          example: "124783000"
+          example: '124783000'
         best_bid:
           type: string
-          example: "124761000"
+          example: '124761000'
         best_ask:
           type: string
-          example: "124777000"
+          example: '124777000'
         timestamp:
           type: integer
           example: 1571744594571020500
@@ -466,13 +554,13 @@ components:
           example: btc_usdt_options
         price:
           type: string
-          example: "9000"
+          example: '9000'
         volume:
           type: string
-          example: "2"
+          example: '2'
         value:
           type: string
-          example: "18000"
+          example: '18000'
         side:
           type: integer
           example: 1
@@ -485,8 +573,8 @@ components:
     AnnouncementStream:
       type: object
       required:
-        - unixtime
-        - announcement
+      - unixtime
+      - announcement
       properties:
         unixtime:
           type: integer
@@ -540,11 +628,11 @@ components:
     accountBalanceSubscribeRequest:
       type: object
       required:
-        - command
-        - nonce
-        - checksum
-        - api_key
-        - api_sign
+      - command
+      - nonce
+      - checksum
+      - api_key
+      - api_sign
       properties:
         command:
           type: string
@@ -554,9 +642,7 @@ components:
           description: Nonce for API Key authentication (see REST Private API Request Data)
         checksum:
           type: string
-          description: >-
-            Checksum for API Key authentication (see REST Private API Request
-            Data)
+          description: Checksum for API Key authentication (see REST Private API Request Data)
         api_key:
           type: string
           description: API Key for API Key authentication
@@ -564,30 +650,30 @@ components:
           type: string
           description: API Signature for API Key authentication
         payload:
-          $ref: "#/components/schemas/payloadUnion"
+          $ref: '#/components/schemas/payloadUnion'
     payloadUnion:
       oneOf:
-        - $ref: "#/components/schemas/stringValue"
-        - $ref: "#/components/schemas/OrderRequest"
-        - $ref: "#/components/schemas/OrderCancel"
-        - $ref: "#/components/schemas/bulkCancel"
-        - $ref: "#/components/schemas/orderEvents"
-        - $ref: "#/components/schemas/tradeHistoryRequest"
-        - $ref: "#/components/schemas/ChatRequest"
+      - $ref: '#/components/schemas/stringValue'
+      - $ref: '#/components/schemas/OrderRequest'
+      - $ref: '#/components/schemas/OrderCancel'
+      - $ref: '#/components/schemas/bulkCancel'
+      - $ref: '#/components/schemas/orderEvents'
+      - $ref: '#/components/schemas/tradeHistoryRequest'
+      - $ref: '#/components/schemas/ChatRequest'
     stringValue:
       type: string
     accountBalanceMessage:
       type: object
       required:
-        - assets
+      - assets
       properties:
         assets:
-          $ref: "#/components/schemas/assetUnion"
+          $ref: '#/components/schemas/assetUnion'
     assetUnion:
       type: object
       patternProperties:
-        "^[a-z]+$":
-          $ref: "#/components/schemas/assetBalance"
+        ^[a-z]+$:
+          $ref: '#/components/schemas/assetBalance'
     assetBalance:
       type: object
       properties:
@@ -603,25 +689,25 @@ components:
     accountStatement:
       type: object
       required:
-        - deposit
-        - withdrawal
+      - deposit
+      - withdrawal
       properties:
         deposit:
           type: object
           additionalProperties:
-            $ref: "#/components/schemas/depositHistory"
+            $ref: '#/components/schemas/depositHistory'
         withdrawal:
           type: object
           additionalProperties:
-            $ref: "#/components/schemas/withdrawalHistory"
+            $ref: '#/components/schemas/withdrawalHistory'
     depositHistory:
       type: object
       additionalProperties:
-        $ref: "#/components/schemas/transactionHistory"
+        $ref: '#/components/schemas/transactionHistory'
     withdrawalHistory:
       type: object
       additionalProperties:
-        $ref: "#/components/schemas/transactionHistory"
+        $ref: '#/components/schemas/transactionHistory'
     transactionHistory:
       type: object
       properties:
@@ -673,48 +759,46 @@ components:
           example: 2
         orderqty:
           type: string
-          example: "2.9301"
+          example: '2.9301'
     orderMessage:
       type: object
       required:
-        - OrderID
-        - ClOrdID
-        - OrigClID
-        - OrdStatusReqID
-        - ExecID
-        - ExecType
-        - OrdStatus
-        - OrdRejReason
-        - Account
-        - Instrument
-        - Side
-        - TransactTime
-        - OrderQty
-        - Timestamp
-        - OrdType
-        - Price
-        - StopPx
-        - TimeInForce
-        - ExpireTime
-        - CancelOnDisconnect
-        - LastQty
-        - LastPx
-        - LastLiquidityInd
-        - LeavesQty
-        - CumQty
-        - AvgPx
+      - OrderID
+      - ClOrdID
+      - OrigClID
+      - OrdStatusReqID
+      - ExecID
+      - ExecType
+      - OrdStatus
+      - OrdRejReason
+      - Account
+      - Instrument
+      - Side
+      - TransactTime
+      - OrderQty
+      - Timestamp
+      - OrdType
+      - Price
+      - StopPx
+      - TimeInForce
+      - ExpireTime
+      - CancelOnDisconnect
+      - LastQty
+      - LastPx
+      - LastLiquidityInd
+      - LeavesQty
+      - CumQty
+      - AvgPx
       properties:
         OrderID:
           type: string
           description: Server generated order id
         ClOrdID:
           type: string
-          description: "Client generated order id, if supplied"
+          description: Client generated order id, if supplied
         OrigClID:
           type: string
-          description: >-
-            Original order id, will be different when a order cancellation
-            occured
+          description: Original order id, will be different when a order cancellation occured
         OrdStatusReqID:
           type: string
           description: An echo of order status request/query id
@@ -722,11 +806,11 @@ components:
           type: string
           description: This report id
         ExecType:
-          $ref: "#/components/schemas/execEnum"
+          $ref: '#/components/schemas/execEnum'
         OrdStatus:
-          $ref: "#/components/schemas/orderEnum"
+          $ref: '#/components/schemas/orderEnum'
         OrdRejReason:
-          $ref: "#/components/schemas/RejectionEnum"
+          $ref: '#/components/schemas/RejectionEnum'
         Account:
           type: string
           description: Account uniqute id of the current API Key
@@ -735,21 +819,21 @@ components:
           description: Asset pair symbol
         Side:
           type: integer
-          description: 'Order side, "buy" or "sell"'
+          description: Order side, "buy" or "sell"
         TransactTime:
           type: integer
           format: int64
-          description: "Execution report timestamp, unix time in nanoseconds"
+          description: Execution report timestamp, unix time in nanoseconds
         OrderQty:
           type: string
-          description: "Base asset quantity, in float string"
+          description: Base asset quantity, in float string
         Timestamp:
           type: integer
           format: int64
-          description: "Order timestamp, when accepted by server, unix time in nanoseconds"
+          description: Order timestamp, when accepted by server, unix time in nanoseconds
         OrdType:
           type: integer
-          description: "Market (1), limit (2), stop (3), and stop_limit (4)"
+          description: Market (1), limit (2), stop (3), and stop_limit (4)
         Price:
           type: string
           description: '"limit" or "stop_limit" price of the order'
@@ -757,16 +841,14 @@ components:
           type: string
           description: Stop price for "stop" and "stop_limit"
         TimeInForce:
-          $ref: "#/components/schemas/timeEnum"
+          $ref: '#/components/schemas/timeEnum'
         ExpireTime:
           type: integer
           format: int64
-          description: >-
-            Order expire time, mandatory for Good-Till-Date, unixtime in
-            nanoseconds
+          description: Order expire time, mandatory for Good-Till-Date, unixtime in nanoseconds
         CancelOnDisconnect:
           type: boolean
-          description: "Cancel on disconnection, currently only supported by Websocket API"
+          description: Cancel on disconnection, currently only supported by Websocket API
         LastQty:
           type: string
           description: Last executed quantity in a trade-match
@@ -788,98 +870,98 @@ components:
     typeEnum:
       type: string
       enum:
-        - buy
-        - sell
+      - buy
+      - sell
     execEnum:
       type: integer
       enum:
-        - 0
-        - 2
-        - 3
-        - 4
-        - 5
-        - 6
-        - 7
-        - 8
-        - 9
-        - 10
-        - 11
-        - 12
-        - 13
-        - 14
-        - 16
-        - 17
-        - 18
+      - 0
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 16
+      - 17
+      - 18
     orderEnum:
       type: integer
       enum:
-        - 0
-        - 1
-        - 2
-        - 3
-        - 4
-        - 5
-        - 6
-        - 7
-        - 8
-        - 9
-        - 10
-        - 11
-        - 12
-        - 13
-        - 14
-        - 15
-        - 16
-        - 17
-        - 18
-        - 19
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+      - 17
+      - 18
+      - 19
     RejectionEnum:
       type: integer
       enum:
-        - 0
-        - 1
-        - 2
-        - 3
-        - 4
-        - 5
-        - 6
-        - 7
-        - 8
-        - 9
-        - 10
-        - 11
-        - 12
-        - 13
-        - 14
-        - 15
-        - 16
-        - 18
-        - 19
-        - 20
-        - 21
-        - 22
-        - 23
-        - 24
-        - 25
-        - 26
-        - 27
-        - 28
-        - 29
-        - 30
-        - 31
-        - 32
-        - 99
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+      - 18
+      - 19
+      - 20
+      - 21
+      - 22
+      - 23
+      - 24
+      - 25
+      - 26
+      - 27
+      - 28
+      - 29
+      - 30
+      - 31
+      - 32
+      - 99
     timeEnum:
       type: integer
       enum:
-        - 0
-        - 1
-        - 2
-        - 3
-        - 4
-        - 5
-        - 6
-        - 7
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
     OrderCancel:
       type: object
       properties:
@@ -892,7 +974,7 @@ components:
     bulkCancel:
       type: array
       items:
-        $ref: "#/components/schemas/OrderCancel"
+        $ref: '#/components/schemas/OrderCancel'
     orderEvents:
       type: object
       properties:
@@ -917,17 +999,17 @@ components:
           format: int64
           example: 1537913405774945500
       required:
-        - instrument
-        - count
+      - instrument
+      - count
     TradeHistoryMessage:
       type: array
       items:
-        $ref: "#/components/schemas/Trades"
+        $ref: '#/components/schemas/Trades'
     Trades:
       type: object
       patternProperties:
-        "^[a-zA-Z_]+_[a-zA-Z_]+_[a-zA-Z_]+$":
-          $ref: "#/components/schemas/TradeItems"
+        ^[a-zA-Z_]+_[a-zA-Z_]+_[a-zA-Z_]+$:
+          $ref: '#/components/schemas/TradeItems'
     TradeItems:
       type: object
       properties:
@@ -938,7 +1020,7 @@ components:
           type: integer
           format: int64
         type:
-          $ref: "#/components/schemas/typeEnum"
+          $ref: '#/components/schemas/typeEnum'
         price:
           type: string
           format: float
@@ -957,15 +1039,15 @@ components:
         fee_currency:
           type: string
       required:
-        - id
-        - time
-        - type
-        - price
-        - volume
-        - total
-        - fee_percentage
-        - fee
-        - fee_currency
+      - id
+      - time
+      - type
+      - price
+      - volume
+      - total
+      - fee_percentage
+      - fee
+      - fee_currency
     ChatRequest:
       type: object
       properties:
@@ -981,7 +1063,7 @@ components:
         chats:
           type: array
           items:
-            $ref: "#/components/schemas/chatList"
+            $ref: '#/components/schemas/chatList'
     chatList:
       sender:
         type: string
@@ -1025,3 +1107,41 @@ components:
         timestamp:
           type: integer
           example: 1618904418000
+    PrivateRequest:
+      type: object
+      required:
+      - command
+      - nonce
+      - checksum
+      - api_key
+      - api_sign
+      - payload
+      properties:
+        command:
+          type: string
+          description: Endpoint-specific, e.g. get/create
+        nonce:
+          type: integer
+          format: int64
+          description: Increasing u64
+        checksum:
+          type: string
+          description: SHA256 of payload
+        api_key:
+          type: string
+        api_sign:
+          type: string
+          description: HMAC-SHA512(URI path + SHA256(nonce+checksum), api-secret)
+        payload:
+          description: Endpoint-specific object/array (or empty string)
+    PublicEnvelope:
+      type: object
+      description: Public stream payload; per-channel fields documented in official docs, not yet deep-typed here (see README
+        gaps).
+      additionalProperties: true
+  parameters:
+    instrument:
+      description: Instrument e.g. btc_idr_spot
+      schema:
+        type: string
+defaultContentType: application/json

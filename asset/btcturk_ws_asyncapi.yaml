@@ -1,0 +1,272 @@
+# BtcTurk WS AsyncAPI — authored from official docs at docs.btcturk.com, 2026-12-23. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: BtcTurk WebSocket Feed (authored)
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from docs.btcturk.com websocket-feed pages (no official AsyncAPI found).
+servers:
+  production:
+    host: ws-feed-pro.btcturk.com
+    protocol: wss
+channels:
+  tickerAll:
+    address: ticker:all
+    description: 'Ticker for all pairs (items: TickerPair[]). Model 401 TickerAll.'
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      TickerAll:
+        $ref: '#/components/messages/TickerAll'
+  tickerPair:
+    address: ticker:{pairSymbol}
+    description: Ticker for one pair. Model 402 TickerPair.
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      TickerPair:
+        $ref: '#/components/messages/TickerPair'
+  trade:
+    address: trade:{pairSymbol}
+    description: Single trade as it occurs. Model 422 TradeSingle.
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      TradeSingle:
+        $ref: '#/components/messages/TradeSingle'
+  orderbook:
+    address: orderbook:{pairSymbol}
+    description: Full order book. Model 431 OrderBookFull.
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      OrderBookFull:
+        $ref: '#/components/messages/OrderBookFull'
+  obdiff:
+    address: obdiff:{pairSymbol}
+    description: Order book differences (CP 0 updated/1 new/3 deleted). Model 432 OrderBookDifference.
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      OrderBookDifference:
+        $ref: '#/components/messages/OrderBookDifference'
+  tradingview:
+    address: tradingview:{pair}:{resolution}
+    description: Current candle for pair+resolution (event format per docs models page). Model 428 TradingView.
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      TradingView:
+        $ref: '#/components/messages/TradingView'
+  userTrade:
+    address: userTrade
+    description: 'Private: user trade fills on match. Model 423 UserTrade.'
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      UserTrade:
+        $ref: '#/components/messages/UserTrade'
+  userOrderMatch:
+    address: userOrderMatch
+    description: 'Private: user order executed. Model 441 UserOrderMatch.'
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      UserOrderMatch:
+        $ref: '#/components/messages/UserOrderMatch'
+  orderInsert:
+    address: orderInsert
+    description: 'Private: user order added. Model 451 OrderInsert.'
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      OrderInsert:
+        $ref: '#/components/messages/OrderInsert'
+  orderDelete:
+    address: orderDelete
+    description: 'Private: user order deleted (cancel finalisation). Same model as 451. Model 452 OrderDelete.'
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      OrderDelete:
+        $ref: '#/components/messages/OrderDelete'
+  orderUpdate:
+    address: orderUpdate
+    description: 'Private: user order updated. Same model as 451. Model 453 OrderUpdate.'
+    x-source: https://docs.btcturk.com/docs/websocket-feed/models/
+    messages:
+      OrderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+  control:
+    address: /
+    description: Messages are [type,object] JSON arrays. Subscribe [151,{type:151,channel,event,join}]; request [101,{type:101,code,channel,event}];
+      result 100. Private login [114,{type:114,publicKey,timestamp,nonce,signature}] (HMAC-SHA256 as REST), reply 114 UserLoginResult.
+    x-source: https://docs.btcturk.com/docs/websocket-feed/authentication/
+    messages:
+      ControlMessage:
+        $ref: '#/components/messages/ControlMessage'
+operations:
+  receivetickerAll:
+    action: receive
+    channel:
+      $ref: '#/channels/tickerAll'
+  receivetickerPair:
+    action: receive
+    channel:
+      $ref: '#/channels/tickerPair'
+  receivetrade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+  receiveorderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+  receiveobdiff:
+    action: receive
+    channel:
+      $ref: '#/channels/obdiff'
+  receivetradingview:
+    action: receive
+    channel:
+      $ref: '#/channels/tradingview'
+  receiveuserTrade:
+    action: receive
+    channel:
+      $ref: '#/channels/userTrade'
+  receiveuserOrderMatch:
+    action: receive
+    channel:
+      $ref: '#/channels/userOrderMatch'
+  receiveorderInsert:
+    action: receive
+    channel:
+      $ref: '#/channels/orderInsert'
+  receiveorderDelete:
+    action: receive
+    channel:
+      $ref: '#/channels/orderDelete'
+  receiveorderUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/orderUpdate'
+  sendcontrol:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+  receivecontrol:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+components:
+  messages:
+    TickerAll:
+      name: TickerAll
+      title: TickerAll
+      summary: 'Ticker for all pairs (items: TickerPair[]).'
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    TickerPair:
+      name: TickerPair
+      title: TickerPair
+      summary: Ticker for one pair.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    TradeSingle:
+      name: TradeSingle
+      title: TradeSingle
+      summary: Single trade as it occurs.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    OrderBookFull:
+      name: OrderBookFull
+      title: OrderBookFull
+      summary: Full order book.
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    OrderBookDifference:
+      name: OrderBookDifference
+      title: OrderBookDifference
+      summary: Order book differences (CP 0 updated/1 new/3 deleted).
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    TradingView:
+      name: TradingView
+      title: TradingView
+      summary: Current candle for pair+resolution (event format per docs models page).
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    UserTrade:
+      name: UserTrade
+      title: UserTrade
+      summary: 'Private: user trade fills on match.'
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    UserOrderMatch:
+      name: UserOrderMatch
+      title: UserOrderMatch
+      summary: 'Private: user order executed.'
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    OrderInsert:
+      name: OrderInsert
+      title: OrderInsert
+      summary: 'Private: user order added.'
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    OrderDelete:
+      name: OrderDelete
+      title: OrderDelete
+      summary: 'Private: user order deleted (cancel finalisation). Same model as 451.'
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    OrderUpdate:
+      name: OrderUpdate
+      title: OrderUpdate
+      summary: 'Private: user order updated. Same model as 451.'
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+    ControlMessage:
+      name: ControlMessage
+      title: ControlMessage
+      summary: Subscribe/request/login/result control messages (100/101/114/151).
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: number
+  schemas: {}

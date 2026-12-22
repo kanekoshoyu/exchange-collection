@@ -1,0 +1,4523 @@
+# Source: OFFICIAL vendor AsyncAPI files (6) from https://docs.exchange.bullish.com/api-specifications/index.html, merged; see info.description.
+asyncapi: 3.0.0
+info:
+  title: Bullish WebSocket API (merged vendor AsyncAPI)
+  version: 1.0.0
+  description: Merged 2026-12-23 from the 6 official AsyncAPI files listed at https://docs.exchange.bullish.com/api-specifications/index.html
+    (Multi-Order Book, Anonymous Trades, Anonymous Ticks, Auction, Index Data, Private Data). Channel/operation names prefixed
+    by feed; schemas unchanged except collision renaming. Deprecated vendor file excluded.
+servers:
+  prod-public:
+    host: api.exchange.bullish.com
+    protocol: wss
+    description: Production / Public
+  prod-registered:
+    host: registered.api.exchange.bullish.com
+    protocol: wss
+    description: Production / Registered
+  prod-direct:
+    host: prod.access.bullish.com
+    protocol: wss
+    description: Production / Direct Connect
+  simnext-public:
+    host: api.simnext.bullish-test.com
+    protocol: wss
+    description: SimNext / Public
+  simnext-registered:
+    host: registered.api.simnext.bullish-test.com
+    protocol: wss
+    description: SimNext / Registered
+  simnext-direct:
+    host: simnext.access.bullish.com
+    protocol: wss
+    description: SimNext / Direct Connect
+channels:
+  orderbook-data:
+    address: /trading-api/v1/market-data/orderbook
+    messages:
+      subscribe:
+        title: Subscription
+        summary: Let you subscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"subscribe"'
+              example: subscribe
+            id:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/MarketDataOrderbookTopicSubscriptionParams'
+      subscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being subscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: 'Confirmation of what has been subscribed. The trailing numeric field identifies the order
+                    book topic: 1 for `l1Orderbook` and 2 for `l2Orderbook`.'
+                  example: Successfully subscribed ( BTCUSD 1)
+      subscribe-msg-0:
+        title: Snapshot/Update for L1
+        summary: Latest update for L1
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TALevel1"'
+              example: V1TALevel1
+            data:
+              type: object
+              properties:
+                sequenceNumber:
+                  type: string
+                  description: incrementing, unique, unsigned integer that identifies a state of the L1 order book
+                  example: '8'
+                symbol:
+                  type: string
+                  description: Market symbol
+                  example: BTCUSD
+                timestamp:
+                  type: string
+                  description: Denotes the epoch millisecond time the datum was updated by the exchange
+                  example: '1719642590000'
+                bid:
+                  type: array
+                  description: Nested array containing price and quantity of highest bid
+                  items:
+                    type: string
+                  example:
+                  - '5199.5000'
+                  - '61.95995262'
+                ask:
+                  type: array
+                  items:
+                    type: string
+                  description: Nested array containing price and quantity of lowest ask
+                  example:
+                  - '5199.6000'
+                  - '96.59626782'
+      subscribe-msg-1:
+        title: Snapshot/Update for L2
+        summary: Latest update for L2
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TALevel2"'
+              example: V1TALevel2
+            data:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                  description: Market symbol
+                  example: BTCUSD
+                bids:
+                  type: array
+                  description: Array of size 200 where even indices denote price, odd indices denote absolute quantities
+                  items:
+                    type: string
+                  example:
+                  - '5199.5000'
+                  - '61.95995262'
+                  - '5199.4000'
+                  - '20.92470365'
+                asks:
+                  type: array
+                  items:
+                    type: string
+                  description: Array of size 200 where even indices denote price, odd indices denote absolute quantities
+                  example:
+                  - '5199.6000'
+                  - '96.59626782'
+                  - '5199.7000'
+                  - '0.92465082'
+                sequenceNumberRange:
+                  type: array
+                  items:
+                    type: integer
+                  description: 'Array of size 2 where first element denotes lower bound, second element denotes upper bound
+                    of sequence numbers
+
+                    . Lower and upper bound are equal for initial snapshot; this may differ for subsequent snapshots
+
+                    '
+                  example:
+                  - 1370055970
+                  - 1370055970
+                datetime:
+                  type: string
+                  description: Denotes the time the update was created by the engine, ISO 8601 with millisecond as string
+                  example: '2024-06-29T06:29:50.500Z'
+                timestamp:
+                  type: string
+                  description: Denotes the epoch millisecond time the datum was created by the exchange
+                  example: '1719642590000'
+                publishedAtTimestamp:
+                  type: string
+                  description: Denotes the epoch millisecond time the datum was updated by the exchange
+                  example: '1719642590000'
+      subscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be subscribed
+        payload:
+          $ref: '#/components/schemas/MarketDataOrderbookRejectionPayload'
+      keepalive-ping:
+        title: Keepalive Ping
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"keepalivePing"'
+              example: keepalivePing
+            params:
+              type: object
+            id:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcCommandType'
+      keepalive-pong:
+        title: Keepalive Pong
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: '"Keep alive pong"'
+                  example: Keep alive pong
+      unsubscribe:
+        title: Unsubscription
+        summary: Let you unsubscribe to a given index
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"unsubscribe"'
+              example: unsubscribe
+            id:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/MarketDataOrderbookTopicSubscriptionParams'
+      unsubscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being unsubscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: 'Confirmation of what has been unsubscribed. The trailing numeric field identifies the order
+                    book topic: 1 for `l1Orderbook` and 2 for `l2Orderbook`.'
+                  example: Successfully unsubscribed ( BTCUSD 1)
+      unsubscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be unsubscribed
+        payload:
+          $ref: '#/components/schemas/MarketDataOrderbookRejectionPayload'
+  trades-data:
+    address: /trading-api/v1/market-data/trades
+    messages:
+      subscribe:
+        title: Subscription
+        summary: Let you subscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"subscribe"'
+              example: subscribe
+            id:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/MarketDataTradesTopicSubscriptionParams'
+      subscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being subscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been subscribed
+                  example: Successfully subscribed (anonymousTrades BTCUSD)
+      subscribe-msg-0:
+        title: Snapshot
+        summary: Initial full state of the subscribed trade data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAAnonymousTradeUpdate"'
+              example: V1TAAnonymousTradeUpdate
+            data:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                  description: Market symbol
+                createdAtDatetime:
+                  type: string
+                  description: Denotes the time the latest order was ACK'd by the exchange, ISO 8601 with millisecond as string
+                publishedAtTimestamp:
+                  type: string
+                  description: Denotes the time the update was broadcasted to connected WebSockets
+                trades:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/MarketDataTradesAnonymousTrade'
+                  description: List of trades
+                  example:
+                  - tradeId: '100069000000063765'
+                    isTaker: true
+                    price: '23404.8636'
+                    createdAtTimestamp: '1721879160353'
+                    quantity: '0.00029411'
+                    publishedAtTimestamp: '1721879162124'
+                    side: SELL
+                    createdAtDatetime: '2024-07-25T03:46:00.353Z'
+                    symbol: BTCUSDC
+                    otcMatchId: '1'
+                    otcTradeId: '200069000000063765'
+                    clientOtcTradeId: '300069000000063765'
+                  - tradeId: '100069000000063764'
+                    isTaker: false
+                    price: '23104.8636'
+                    createdAtTimestamp: '1721879160355'
+                    quantity: '0.00029412'
+                    publishedAtTimestamp: '1721879162125'
+                    side: BUY
+                    createdAtDatetime: '2024-07-25T03:46:00.355Z'
+                    symbol: ETHUSDC
+                    otcMatchId: '2'
+                    otcTradeId: '200069000000063766'
+                    clientOtcTradeId: '300069000000063766'
+      subscribe-msg-1:
+        title: Update
+        summary: Incremental update to the subscribed trade data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAAnonymousTradeUpdate"'
+              example: V1TAAnonymousTradeUpdate
+            data:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                  description: Market symbol
+                createdAtDatetime:
+                  type: string
+                  description: Denotes the time the latest order was ACK'd by the exchange, ISO 8601 with millisecond as string
+                publishedAtTimestamp:
+                  type: string
+                  description: Denotes the time the update was broadcasted to connected WebSockets
+                trades:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/MarketDataTradesAnonymousTrade'
+                  description: Singleton-List of trades
+                  example:
+                  - tradeId: '100069000000063765'
+                    isTaker: true
+                    price: '23404.8636'
+                    createdAtTimestamp: '1721879160353'
+                    quantity: '0.00029411'
+                    publishedAtTimestamp: '1721879162124'
+                    side: SELL
+                    createdAtDatetime: '2024-07-25T03:46:00.353Z'
+                    symbol: BTCUSDC
+                    otcMatchId: '1'
+                    otcTradeId: '200069000000063765'
+                    clientOtcTradeId: '300069000000063765'
+      subscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be subscribed
+        payload:
+          $ref: '#/components/schemas/MarketDataTradesRejectionPayload'
+      keepalive-ping:
+        title: Keepalive Ping
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"keepalivePing"'
+              example: keepalivePing
+            params:
+              type: object
+            id:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcCommandType'
+      keepalive-pong:
+        title: Keepalive Pong
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: '"Keep alive pong"'
+                  example: Keep alive pong
+      unsubscribe:
+        title: Unsubscription
+        summary: Let you unsubscribe to a given index
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"unsubscribe"'
+              example: unsubscribe
+            id:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/MarketDataTradesTopicSubscriptionParams'
+      unsubscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being unsubscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been unsubscribed
+                  example: Successfully unsubscribed (anonymousTrades BTCUSD)
+      unsubscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be unsubscribed
+        payload:
+          $ref: '#/components/schemas/MarketDataTradesRejectionPayload'
+  ticks-data:
+    address: /trading-api/v1/market-data/tick
+    messages:
+      subscribe:
+        title: Subscription
+        summary: Let you subscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"subscribe"'
+              example: subscribe
+            id:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcCommandType'
+            params:
+              type: object
+              required:
+              - topic
+              - symbol
+              properties:
+                topic:
+                  type: string
+                  description: '"tick"'
+                  example: tick
+                symbol:
+                  type: string
+                  description: Market symbol, such as BTCUSD or ETHUSDC
+                  example: BTCUSD
+      subscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being subscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been subscribed
+                  example: Successfully subscribed
+      subscribe-msg-0:
+        title: Snapshot
+        summary: Snapshot to the subscribed tick data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TATickerResponse"'
+              example: V1TATickerResponse
+            data:
+              type: object
+              properties:
+                askVolume:
+                  type: string
+                  description: Current best ask (sell) quantity (may be missing or undefined), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '3.56000000'
+                average:
+                  type: string
+                  description: Average price, `(last + open) / 2`, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                baseVolume:
+                  type: string
+                  description: volume of base asset traded for last 24 hours, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '1.00000000'
+                bestAsk:
+                  type: string
+                  description: Current best ask (sell) price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '6543.0000'
+                bestBid:
+                  type: string
+                  description: Current best bid (buy) price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '2345.0000'
+                bidVolume:
+                  type: string
+                  description: current best bid (buy) quantity (may be missing or undefined), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '2.00000000'
+                change:
+                  type: string
+                  description: Absolute change, `last - open`, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '0.0000'
+                close:
+                  type: string
+                  description: Price of last trade (closing price for current period), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                createdAtTimestamp:
+                  type: string
+                  description: Denotes the time of the current tick on the exchange, ISO 8601 with millisecond as string
+                  example: '1591058897000'
+                publishedAtTimestamp:
+                  type: string
+                  description: date and time of the candle getting published, ISO 8601 with millisecond as string
+                  example: '1591058898000'
+                high:
+                  type: string
+                  description: Highest price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                last:
+                  type: string
+                  description: Price of last trade (closing price for current period), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                lastTradeDatetime:
+                  type: string
+                  description: Time of the last trade on this symbol
+                  example: '2020-06-02T00:40:39.500Z'
+                lastTradeSize:
+                  type: string
+                  description: Quantity of the last trade on this symbol, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '1.00000000'
+                low:
+                  type: string
+                  description: Lowest price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                open:
+                  type: string
+                  description: Opening price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                percentage:
+                  type: string
+                  description: Relative change, `(change/open) * 100`, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '0.00'
+                quoteVolume:
+                  type: string
+                  description: Volume of quote asset traded for last 24 hours, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                symbol:
+                  type: string
+                  description: Market symbol
+                  example: BTC-USDC-PERP
+                vwap:
+                  type: string
+                  description: Volume weighed average price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                currentPrice:
+                  type: string
+                  description: Current price
+                  example: '0.0007'
+                ammData:
+                  description: AMM data of all available fee tiers. Not applicable for `Option` markets
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      feeTierId:
+                        type: string
+                        description: Id
+                        example: '0.00040000'
+                      bidSpreadFee:
+                        type: string
+                        description: Bid spread fee
+                        example: '0.00040000'
+                      askSpreadFee:
+                        type: string
+                        description: Ask spread fee
+                        example: '0.00040000'
+                      currentPrice:
+                        type: string
+                        description: Current AMM price
+                        example: '16856.0000'
+                  example:
+                  - feeTierId: '1'
+                    currentPrice: '0.0007'
+                    bidSpreadFee: '0.00000005'
+                    askSpreadFee: '0.00000006'
+                  - feeTierId: '2'
+                    currentPrice: '0.0017'
+                    bidSpreadFee: '0.00000015'
+                    askSpreadFee: '0.00000016'
+                createdAtDatetime:
+                  type: string
+                  description: Date and time, ISO 8601 with millisecond as string
+                  example: '2020-06-02T00:48:17.000Z'
+                markPrice:
+                  type: string
+                  description: Mark price represents the fair value of a contract at the current time.
+                  example: '26000.0000'
+                fundingRate:
+                  type: string
+                  description: Funding rate, expressed as a percentage, is used to calculate funding, which measures the relative
+                    difference between the index price and mark price.
+                  example: '0.114100'
+                openInterest:
+                  type: string
+                  description: Open interest is the total quantity of open long positions and short positions, see [asset
+                    value](/rest/general/price-quantity-precision) format (only applies to derivatives market)
+                  example: '9.00000000'
+      subscribe-msg-1:
+        title: Update
+        summary: Incremental update to the subscribed tick data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TATickerResponse"'
+              example: V1TATickerResponse
+            data:
+              type: object
+              properties:
+                askVolume:
+                  type: string
+                  description: Current best ask (sell) quantity (may be missing or undefined), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '3.56000000'
+                average:
+                  type: string
+                  description: Average price, `(last + open) / 2`, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                baseVolume:
+                  type: string
+                  description: volume of base asset traded for last 24 hours, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '1.00000000'
+                bestAsk:
+                  type: string
+                  description: Current best ask (sell) price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '6543.0000'
+                bestBid:
+                  type: string
+                  description: Current best bid (buy) price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '2345.0000'
+                bidVolume:
+                  type: string
+                  description: current best bid (buy) quantity (may be missing or undefined), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '2.00000000'
+                change:
+                  type: string
+                  description: Absolute change, `last - open`, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '0.0000'
+                close:
+                  type: string
+                  description: Price of last trade (closing price for current period), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                createdAtTimestamp:
+                  type: string
+                  description: Denotes the time of the current tick on the exchange, ISO 8601 with millisecond as string
+                  example: '1591058897000'
+                publishedAtTimestamp:
+                  type: string
+                  description: date and time of the candle getting published, ISO 8601 with millisecond as string
+                  example: '1591058898000'
+                high:
+                  type: string
+                  description: Highest price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                last:
+                  type: string
+                  description: Price of last trade (closing price for current period), see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                lastTradeDatetime:
+                  type: string
+                  description: Time of the last trade on this symbol
+                  example: '2020-06-02T00:40:39.500Z'
+                lastTradeSize:
+                  type: string
+                  description: Quantity of the last trade on this symbol, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '1.00000000'
+                low:
+                  type: string
+                  description: Lowest price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                open:
+                  type: string
+                  description: Opening price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                percentage:
+                  type: string
+                  description: Relative change, `(change/open) * 100`, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '0.00'
+                quoteVolume:
+                  type: string
+                  description: Volume of quote asset traded for last 24 hours, see [asset value](/rest/general/price-quantity-precision)
+                    format
+                  example: '5200.0400'
+                symbol:
+                  type: string
+                  description: Market symbol
+                  example: BTC-USDC-PERP
+                vwap:
+                  type: string
+                  description: Volume weighed average price, see [asset value](/rest/general/price-quantity-precision) format
+                  example: '5200.0400'
+                currentPrice:
+                  type: string
+                  description: Current price
+                  example: '0.0007'
+                ammData:
+                  description: AMM data of all available fee tiers. Not applicable for `Option` markets
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      feeTierId:
+                        type: string
+                        description: Id
+                        example: '0.00040000'
+                      bidSpreadFee:
+                        type: string
+                        description: Bid spread fee
+                        example: '0.00040000'
+                      askSpreadFee:
+                        type: string
+                        description: Ask spread fee
+                        example: '0.00040000'
+                      currentPrice:
+                        type: string
+                        description: Current AMM price
+                        example: '16856.0000'
+                  example:
+                  - feeTierId: '1'
+                    currentPrice: '0.0007'
+                    bidSpreadFee: '0.00000005'
+                    askSpreadFee: '0.00000006'
+                  - feeTierId: '2'
+                    currentPrice: '0.0017'
+                    bidSpreadFee: '0.00000015'
+                    askSpreadFee: '0.00000016'
+                createdAtDatetime:
+                  type: string
+                  description: Date and time, ISO 8601 with millisecond as string
+                  example: '2020-06-02T00:48:17.000Z'
+                markPrice:
+                  type: string
+                  description: Mark price represents the fair value of a contract at the current time.
+                  example: '26000.0000'
+                fundingRate:
+                  type: string
+                  description: Funding rate, expressed as a percentage, is used to calculate funding, which measures the relative
+                    difference between the index price and mark price.
+                  example: '0.114100'
+                openInterest:
+                  type: string
+                  description: Open interest is the total quantity of open long positions and short positions, see [asset
+                    value](/rest/general/price-quantity-precision) format (only applies to derivatives market)
+                  example: '9.00000000'
+      subscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be subscribed
+        payload:
+          $ref: '#/components/schemas/MarketDataTicksRejectionPayload'
+      keepalive-ping:
+        title: Keepalive Ping
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"keepalivePing"'
+              example: keepalivePing
+            params:
+              type: object
+            id:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcCommandType'
+      keepalive-pong:
+        title: Keepalive Pong
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: '"Keep alive pong"'
+                  example: Keep alive pong
+      unsubscribe:
+        title: Unsubscription
+        summary: Let you unsubscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"unsubscribe"'
+              example: unsubscribe
+            id:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/MarketDataTicksUnsubscriptionParams'
+      unsubscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being unsubscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: Confirmation of what has been unsubscribed
+                  example: Successfully unsubscribed
+      unsubscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be unsubscribed
+        payload:
+          $ref: '#/components/schemas/MarketDataTicksRejectionPayload'
+  auction-data:
+    address: /trading-api/v1/market-data/auction
+    messages:
+      subscribe:
+        title: Subscription
+        summary: Let you subscribe to a given topic
+        payload:
+          type: object
+          required:
+          - jsonrpc
+          - type
+          - method
+          - params
+          - id
+          properties:
+            method:
+              type: string
+              description: '"subscribe"'
+              example: subscribe
+            jsonrpc:
+              $ref: '#/components/schemas/AuctionJsonRpcVersion'
+            id:
+              $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+            type:
+              $ref: '#/components/schemas/AuctionJsonRpcCommandType'
+            params:
+              type: object
+              required:
+              - topic
+              - symbol
+              properties:
+                topic:
+                  type: string
+                  description: '"noii" or "phase"'
+                  example: noii
+                symbol:
+                  type: string
+                  description: Market symbol, such as BTCUSDC
+                  example: BTCUSDC
+      subscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being subscribed
+        payload:
+          type: object
+          properties:
+            jsonrpc:
+              $ref: '#/components/schemas/AuctionJsonRpcVersion'
+            id:
+              $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been subscribed
+                  example: Successfully subscribed (noii BTCUSDC)
+      subscribe-msg-0-noii:
+        title: NOII Snapshot
+        summary: Initial NOII state on subscribe
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TANoii"'
+              example: V1TANoii
+            data:
+              type: array
+              description: List of NOII entries
+              items:
+                $ref: '#/components/schemas/AuctionNoii'
+      subscribe-msg-1-noii:
+        title: NOII Update
+        summary: Net Order Imbalance Indicator update during lockdown or cross result
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TANoii"'
+              example: V1TANoii
+            data:
+              description: A single NOII entry
+              type: object
+              properties:
+                auctionId:
+                  type: string
+                  description: Auction identifier
+                eventType:
+                  type: string
+                  description: UPDATE (periodic NOII during lockdown) or CROSS (auction cross completed)
+                  enum:
+                  - UPDATE
+                  - CROSS
+                  example: UPDATE
+                symbol:
+                  type: string
+                  description: Market symbol
+                  example: BTCUSDC
+                timestamp:
+                  type: string
+                  description: Event timestamp, ISO 8601 with millisecond as string
+                clearingPrice:
+                  type: string
+                  description: Final clearing price (applicable for CROSS eventType)
+                farPrice:
+                  type: string
+                  description: Indicative clearing price from auction orders (applicable for UPDATE eventType)
+                referencePrice:
+                  type: string
+                  description: Last Trade Price on Regular Continuous Orderbook; if not available, then Index Price
+                imbalanceDirection:
+                  type: string
+                  description: BUY, SELL, or NONE
+                  enum:
+                  - BUY
+                  - SELL
+                  - NONE
+                  example: BUY
+                imbalanceQuantity:
+                  type: string
+                  description: Imbalance quantity
+                pairedQuantity:
+                  type: string
+                  description: Matched volume
+      subscribe-msg-0-phase:
+        title: Phase Snapshot
+        summary: Initial auction phase state on subscribe
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAAuctionPhase"'
+              example: V1TAAuctionPhase
+            data:
+              type: array
+              description: Current auction phase
+              items:
+                $ref: '#/components/schemas/AuctionPhase'
+      subscribe-msg-1-phase:
+        title: Phase Update
+        summary: Auction phase transition notification
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAAuctionPhase"'
+              example: V1TAAuctionPhase
+            data:
+              description: A single phase update
+              type: object
+              properties:
+                auctionId:
+                  type: string
+                  description: Auction identifier
+                eventType:
+                  type: string
+                  description: AUCTION_STARTED, AUCTION_LOCKDOWN, AUCTION_CROSS_POSTPONED, or AUCTION_CROSS_COMPLETED
+                  enum:
+                  - AUCTION_STARTED
+                  - AUCTION_LOCKDOWN
+                  - AUCTION_CROSS_POSTPONED
+                  - AUCTION_CROSS_COMPLETED
+                  example: AUCTION_STARTED
+                phase:
+                  type: string
+                  description: Current auction phase
+                  enum:
+                  - ACCUMULATION
+                  - LOCKDOWN
+                  - CROSS
+                  - COOLING
+                  example: ACCUMULATION
+                symbol:
+                  type: string
+                  description: Market symbol
+                  example: BTCUSDC
+                timestamp:
+                  type: string
+                  description: Event timestamp, ISO 8601 with millisecond as string
+                startTime:
+                  type: string
+                  description: Accumulation start time, ISO 8601 with millisecond as string
+                lockdownTime:
+                  type: string
+                  description: Lockdown start time, ISO 8601 with millisecond as string
+                scheduledCrossTime:
+                  type: string
+                  description: Scheduled cross time, ISO 8601 with millisecond as string
+                createAuctionOrderEnabled:
+                  type: boolean
+                  description: Whether new auction orders can be placed in the current phase
+                amendAuctionOrderEnabled:
+                  type: boolean
+                  description: Whether existing auction orders can be amended in the current phase
+                cancelAuctionOrderEnabled:
+                  type: boolean
+                  description: Whether existing auction orders can be cancelled in the current phase
+                message:
+                  type: string
+                  description: Optional message (e.g. reason for postponement)
+                createdAt:
+                  type: string
+                  description: denotes the time the phase event was created, ISO 8601 with millisecond as string
+                updatedAt:
+                  type: string
+                  description: denotes the time the phase event was last updated, ISO 8601 with millisecond as string
+      subscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be subscribed
+        payload:
+          $ref: '#/components/schemas/AuctionRejectionPayload'
+      keepalive-ping:
+        title: Keepalive Ping
+        payload:
+          type: object
+          required:
+          - jsonrpc
+          - type
+          - method
+          - params
+          - id
+          properties:
+            method:
+              type: string
+              description: '"keepalivePing"'
+              example: keepalivePing
+            params:
+              type: object
+            jsonrpc:
+              $ref: '#/components/schemas/AuctionJsonRpcVersion'
+            id:
+              $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+            type:
+              $ref: '#/components/schemas/AuctionJsonRpcCommandType'
+      keepalive-pong:
+        title: Keepalive Pong
+        payload:
+          type: object
+          properties:
+            jsonrpc:
+              $ref: '#/components/schemas/AuctionJsonRpcVersion'
+            id:
+              $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: '"Keep alive pong"'
+                  example: Keep alive pong
+      unsubscribe:
+        title: Unsubscription
+        summary: Let you unsubscribe to a given topic
+        payload:
+          type: object
+          required:
+          - jsonrpc
+          - type
+          - method
+          - params
+          - id
+          properties:
+            method:
+              type: string
+              description: '"unsubscribe"'
+              example: unsubscribe
+            jsonrpc:
+              $ref: '#/components/schemas/AuctionJsonRpcVersion'
+            id:
+              $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+            type:
+              $ref: '#/components/schemas/AuctionJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/AuctionUnsubscriptionParams'
+      unsubscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being unsubscribed
+        payload:
+          type: object
+          properties:
+            jsonrpc:
+              $ref: '#/components/schemas/AuctionJsonRpcVersion'
+            id:
+              $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: Confirmation of what has been unsubscribed
+                  example: Successfully unsubscribed
+      unsubscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be unsubscribed
+        payload:
+          $ref: '#/components/schemas/AuctionRejectionPayload'
+  index-data-data:
+    address: /trading-api/v1/index-data
+    messages:
+      subscribe:
+        title: Subscription
+        summary: Let you subscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"subscribe"'
+              example: subscribe
+            id:
+              $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/IndexDataJsonRpcCommandType'
+            params:
+              type: object
+              required:
+              - topic
+              - assetSymbol
+              properties:
+                topic:
+                  type: string
+                  description: '"indexPrice"'
+                  example: indexPrice
+                assetSymbol:
+                  type: string
+                  description: Asset symbol, such as BTC or USDC
+                  example: USDC
+      subscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being subscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been subscribed
+                  example: Successfully subscribed
+      subscribe-msg-0:
+        title: Snapshot
+        summary: Snapshot to the subscribed index price data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAIndexPrice"'
+              example: V1TAIndexPrice
+            data:
+              type: object
+              properties:
+                assetSymbol:
+                  type: string
+                  description: Asset symbol
+                  example: USDC
+                price:
+                  type: string
+                  description: Price in USD, see asset value format
+                  example: '1.0000'
+                updatedAtDatetime:
+                  type: string
+                  description: Denotes the time the index price was updated by the exchange, in ISO 8601 format
+                  example: '2024-06-29T06:29:50.500Z'
+                updatedAtTimestamp:
+                  type: string
+                  description: Denotes the epoch millisecond time the index price was updated by the exchange
+                  example: '1719642590000'
+      subscribe-msg-1:
+        title: Update
+        summary: Incremental update to the subscribed index price data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAIndexPrice"'
+              example: V1TAIndexPrice
+            data:
+              type: object
+              properties:
+                assetSymbol:
+                  type: string
+                  description: Asset symbol
+                  example: USDC
+                price:
+                  type: string
+                  description: Price in USD, see asset value format
+                  example: '1.0000'
+                updatedAtDatetime:
+                  type: string
+                  description: Denotes the time the index price was updated by the exchange, in ISO 8601 format
+                  example: '2024-06-29T06:29:50.500Z'
+                updatedAtTimestamp:
+                  type: string
+                  description: Denotes the epoch millisecond time the index price was updated by the exchange
+                  example: '1719642590000'
+      subscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be subscribed
+        payload:
+          $ref: '#/components/schemas/IndexDataRejectionPayload'
+      keepalive-ping:
+        title: Keepalive Ping
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"keepalivePing"'
+              example: keepalivePing
+            params:
+              type: object
+            id:
+              $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/IndexDataJsonRpcCommandType'
+      keepalive-pong:
+        title: Keepalive Pong
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: '"Keep alive pong"'
+                  example: Keep alive pong
+      unsubscribe:
+        title: Unsubscription
+        summary: Let you unsubscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"unsubscribe"'
+              example: unsubscribe
+            id:
+              $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/IndexDataJsonRpcCommandType'
+            params:
+              $ref: '#/components/schemas/IndexDataUnsubscriptionParams'
+      unsubscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the topic being unsubscribed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: Confirmation of what has been unsubscribed
+                  example: Successfully unsubscribed
+      unsubscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be unsubscribed
+        payload:
+          $ref: '#/components/schemas/IndexDataRejectionPayload'
+  private-data-data:
+    address: /trading-api/v1/private-data
+    messages:
+      subscribe:
+        title: Subscription
+        summary: Let you subscribe to a given topic
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"subscribe"'
+              example: subscribe
+            id:
+              $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/PrivateDataJsonRpcCommandType'
+            params:
+              type: object
+              required:
+              - topic
+              - tradingAccountId
+              properties:
+                topic:
+                  type: string
+                  description: 'Topic selected among
+
+                    - [orders](/websocket/private/private-data#operation-receive-orders)
+
+                    - [trades](/websocket/private/private-data#operation-receive-trades)
+
+                    - ~~[spotAccounts](/websocket/private/private-data#operation-receive-spotAccounts)~~ `Deprecated`
+
+                    - [assetAccounts](/websocket/private/private-data#operation-receive-assetAccounts)
+
+                    - [tradingAccounts](/websocket/private/private-data#operation-receive-tradingAccounts)
+
+                    - ~~[derivativesPositions](/websocket/private/private-data#operation-receive-derivativesPositions)~~ `Deprecated`
+
+                    - [derivativesPositionsV2](/websocket/private/private-data#operation-receive-derivativesPositionsV2)
+
+                    - [ammInstructions](/websocket/private/private-data#operation-receive-ammInstructions)
+
+                    - [mmpTrigger](/websocket/private/private-data#operation-receive-mmpTrigger)
+
+                    - [mmpRequest](/websocket/private/private-data#operation-receive-mmpRequest)
+
+                    '
+                  example: orders
+                tradingAccountId:
+                  type: string
+                  description: Trading account Id to be subscribed to
+                  example: '1111'
+      subscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the subscription was opened
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been subscribed. The trailing numeric field identifies the trading
+                    account id subscribed to.
+                  example: Successfully subscribed (assetAccounts 111379412510893)
+      subscribe-msg-0-orders:
+        title: Snapshot
+        summary: Initial full state of the subscribed order data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAOrder"'
+              example: V1TAOrder
+            data:
+              type: array
+              description: List of orders
+              items:
+                type: object
+                properties:
+                  handle:
+                    type: string
+                    description: 'unique numeric (i64) identifier generated on the client side expressed as a string value
+
+
+                      Deprecated; scheduled for removal.
+
+                      Replaced by: clientOrderId
+
+                      '
+                    example: null
+                  clientOrderId:
+                    type: string
+                    description: unique numeric (i64) identifier generated on the client side expressed as a string value
+                    example: null
+                  orderId:
+                    type: string
+                    description: unique order id
+                    example: '392883006043848705'
+                  symbol:
+                    type: string
+                    description: market symbol
+                    example: BTCUSD
+                  price:
+                    type: string
+                    description: price, see asset value format
+                    example: '66858.2000'
+                  averageFillPrice:
+                    type: string
+                    description: average fill price, see asset value format
+                    example: '66858.2000'
+                  stopPrice:
+                    type: string
+                    description: stop price, see asset value format
+                    example: null
+                  margin:
+                    type: boolean
+                    description: 'indicates if the order was allowed to borrow (does not indicate that borrowing occurred)
+
+
+                      Deprecated; scheduled for removal.
+
+                      Replaced by: allowBorrow
+
+                      '
+                    example: false
+                  allowBorrow:
+                    type: boolean
+                    description: indicates if the order was allowed to borrow (does not indicate that borrowing occurred)
+                    example: false
+                  quantity:
+                    type: string
+                    description: quantity, see asset value format
+                    example: '2.00000000'
+                  quantityFilled:
+                    type: string
+                    description: quantity filled, see asset value format
+                    example: '2.00000000'
+                  quoteAmount:
+                    type: string
+                    description: quote quantity deducted from asset account, see asset value format
+                    example: '23000.0000'
+                  baseFee:
+                    type: string
+                    description: base fee rate that will be charged upon trade execution, see asset value format
+                    example: '0.00000000'
+                  quoteFee:
+                    type: string
+                    description: quote fee rate that will be charged upon trade execution, see asset value format
+                    example: '0.0005'
+                  side:
+                    type: string
+                    description: order side
+                    example: BUY
+                  borrowedQuantity:
+                    type: string
+                    description: 'quantity borrowed, see asset value format - BUY order borrows quote, SELL order borrows
+                      base
+
+
+                      Deprecated; scheduled for removal.
+
+                      Replaced by: borrowedBaseQuantity and borrowedQuoteQuantity
+
+                      '
+                    example: '0.0010'
+                  isLiquidation:
+                    type: string
+                    description: indicates if the order was executed as a liquidation order
+                    example: false
+                  type:
+                    type: string
+                    description: order type
+                    example: LMT
+                  timeInForce:
+                    type: string
+                    description: time in force
+                    example: GTC
+                  status:
+                    type: string
+                    description: order status
+                    example: CLOSED
+                  statusReason:
+                    type: string
+                    description: status reason code, see details
+                    example: Executed
+                  statusReasonCode:
+                    type: string
+                    description: status reason code, see details
+                    example: 6002
+                  createdAtDatetime:
+                    type: string
+                    description: denotes the time the order was ACK'd by the exchange, ISO 8601 with millisecond as string
+                    example: '2021-12-30T07:36:35.918Z'
+                  createdAtTimestamp:
+                    type: string
+                    description: denotes the time the order was ACK'd by the exchange
+                    example: '1640849795918'
+                  publishedAtTimestamp:
+                    type: string
+                    description: denotes the time the update was broadcasted to connected WebSockets
+                    example: '1640849795920'
+              example:
+              - handle: null
+                orderId: '392883006043848705'
+                symbol: BTCUSD
+                price: '66858.2000'
+                averageFillPrice: '66858.2000'
+                stopPrice: null
+                margin: false
+                quantity: '2.00000000'
+                quantityFilled: '2.00000000'
+                quoteAmount: '23000.0000'
+                baseFee: '0.00000000'
+                quoteFee: '0.0005'
+                side: BUY
+                borrowedQuantity: '0.0010'
+                isLiquidation: false
+                type: LMT
+                timeInForce: GTC
+                status: CLOSED
+                statusReason: Executed
+                statusReasonCode: 6002
+                createdAtDatetime: '2021-12-30T07:36:35.918Z'
+                createdAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-1-orders:
+        title: Update
+        summary: Incremental update to the subscribed order data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAOrder"'
+              example: V1TAOrder
+            data:
+              description: An order
+              type: object
+              properties:
+                handle:
+                  type: string
+                  description: 'unique numeric (i64) identifier generated on the client side expressed as a string value
+
+
+                    Deprecated; scheduled for removal.
+
+                    Replaced by: clientOrderId
+
+                    '
+                  example: null
+                clientOrderId:
+                  type: string
+                  description: unique numeric (i64) identifier generated on the client side expressed as a string value
+                  example: null
+                orderId:
+                  type: string
+                  description: unique order id
+                  example: '392883006043848705'
+                symbol:
+                  type: string
+                  description: market symbol
+                  example: BTCUSD
+                price:
+                  type: string
+                  description: price, see asset value format
+                  example: '66858.2000'
+                averageFillPrice:
+                  type: string
+                  description: average fill price, see asset value format
+                  example: '66858.2000'
+                stopPrice:
+                  type: string
+                  description: stop price, see asset value format
+                  example: null
+                margin:
+                  type: boolean
+                  description: 'indicates if the order was allowed to borrow (does not indicate that borrowing occurred)
+
+
+                    Deprecated; scheduled for removal.
+
+                    Replaced by: allowBorrow
+
+                    '
+                  example: false
+                allowBorrow:
+                  type: boolean
+                  description: indicates if the order was allowed to borrow (does not indicate that borrowing occurred)
+                  example: false
+                quantity:
+                  type: string
+                  description: quantity, see asset value format
+                  example: '2.00000000'
+                quantityFilled:
+                  type: string
+                  description: quantity filled, see asset value format
+                  example: '2.00000000'
+                quoteAmount:
+                  type: string
+                  description: quote quantity deducted from asset account, see asset value format
+                  example: '23000.0000'
+                baseFee:
+                  type: string
+                  description: base fee rate that will be charged upon trade execution, see asset value format
+                  example: '0.00000000'
+                quoteFee:
+                  type: string
+                  description: quote fee rate that will be charged upon trade execution, see asset value format
+                  example: '0.0005'
+                side:
+                  type: string
+                  description: order side
+                  example: BUY
+                borrowedQuantity:
+                  type: string
+                  description: 'quantity borrowed, see asset value format - BUY order borrows quote, SELL order borrows base
+
+
+                    Deprecated; scheduled for removal.
+
+                    Replaced by: borrowedBaseQuantity and borrowedQuoteQuantity
+
+                    '
+                  example: '0.0010'
+                isLiquidation:
+                  type: string
+                  description: indicates if the order was executed as a liquidation order
+                  example: false
+                type:
+                  type: string
+                  description: order type
+                  example: LMT
+                timeInForce:
+                  type: string
+                  description: time in force
+                  example: GTC
+                status:
+                  type: string
+                  description: order status
+                  example: CLOSED
+                statusReason:
+                  type: string
+                  description: status reason code, see details
+                  example: Executed
+                statusReasonCode:
+                  type: string
+                  description: status reason code, see details
+                  example: 6002
+                createdAtDatetime:
+                  type: string
+                  description: denotes the time the order was ACK'd by the exchange, ISO 8601 with millisecond as string
+                  example: '2021-12-30T07:36:35.918Z'
+                createdAtTimestamp:
+                  type: string
+                  description: denotes the time the order was ACK'd by the exchange
+                  example: '1640849795918'
+                publishedAtTimestamp:
+                  type: string
+                  description: denotes the time the update was broadcasted to connected WebSockets
+                  example: '1640849795920'
+              example:
+                handle: null
+                orderId: '392883006043848705'
+                symbol: BTCUSD
+                price: '66858.2000'
+                averageFillPrice: '66858.2000'
+                stopPrice: null
+                margin: false
+                quantity: '2.00000000'
+                quantityFilled: '2.00000000'
+                quoteAmount: '23000.0000'
+                baseFee: '0.00000000'
+                quoteFee: '0.0005'
+                side: BUY
+                borrowedQuantity: '0.0010'
+                isLiquidation: false
+                type: LMT
+                timeInForce: GTC
+                status: CLOSED
+                statusReason: Executed
+                statusReasonCode: 6002
+                createdAtDatetime: '2021-12-30T07:36:35.918Z'
+                createdAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-0-trades:
+        title: Snapshot
+        summary: Initial full state of the subscribed trade data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TATrade"'
+              example: V1TATrade
+            data:
+              type: array
+              description: List of trades
+              items:
+                type: object
+                properties:
+                  tradeId:
+                    type: string
+                    description: unique trade id
+                  orderId:
+                    type: string
+                    description: unique order id
+                  handle:
+                    type: string
+                    description: unique numeric identifier (i64) generated on the client side expressed as a string value
+                  symbol:
+                    type: string
+                    description: market symbol
+                  price:
+                    type: string
+                    description: price, see asset value format
+                  quantity:
+                    type: string
+                    description: quantity, see asset value format
+                  quoteAmount:
+                    type: string
+                    description: quote quantity deducted from asset account, see asset value format
+                  baseFee:
+                    type: string
+                    description: base fee, see asset value format
+                  quoteFee:
+                    type: string
+                    description: quote fee, see asset value format
+                  side:
+                    type: string
+                    description: order side
+                  tradeRebateAmount:
+                    type: string
+                    description: amount of rebate that is credited to the user as part of the trade
+                  tradeRebateAssetSymbol:
+                    type: string
+                    description: symbol of the asset in which the rebate is paid
+                  isTaker:
+                    type: boolean
+                    description: denotes whether this is a taker's trade
+                  otcMatchId:
+                    type: string
+                    description: unique OTC match id
+                  otcTradeId:
+                    type: string
+                    description: unique Bullish OTC trade id
+                  clientOtcTradeId:
+                    type: string
+                    description: unique client OTC trade id
+                  createdAtDatetime:
+                    type: string
+                    description: denotes the time the trade was executed by the exchange, ISO 8601 with millisecond as string
+                  createdAtTimestamp:
+                    type: string
+                    description: denotes the time the trade was executed by the exchange
+                  publishedAtTimestamp:
+                    type: string
+                    description: denotes the time the update was broadcasted to connected WebSockets
+                  auctionId:
+                    type: string
+                    description: unique Bullish auction identifier. Present only for auction trades
+              example:
+              - tradeId: '100014000000000118'
+                orderId: '392883006043848705'
+                handle: '123456'
+                symbol: BTCUSD
+                price: '66858.2000'
+                quantity: '2.00000000'
+                quoteAmount: '23000.0000'
+                baseFee: '0.00000000'
+                quoteFee: '66.8582'
+                side: BUY
+                isTaker: false
+                tradeRebateAmount: '3.0000'
+                tradeRebateAssetSymbol: USDC
+                otcMatchId: '15'
+                otcTradeId: '200014000000000118'
+                clientOtcTradeId: '300014000000000118'
+                createdAtDatetime: '2021-12-30T07:36:35.918Z'
+                createdAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-1-trades:
+        title: Update
+        summary: Incremental update to the subscribed trade data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TATrade"'
+              example: V1TATrade
+            data:
+              description: A trade
+              type: object
+              properties:
+                tradeId:
+                  type: string
+                  description: unique trade id
+                orderId:
+                  type: string
+                  description: unique order id
+                handle:
+                  type: string
+                  description: unique numeric identifier (i64) generated on the client side expressed as a string value
+                symbol:
+                  type: string
+                  description: market symbol
+                price:
+                  type: string
+                  description: price, see asset value format
+                quantity:
+                  type: string
+                  description: quantity, see asset value format
+                quoteAmount:
+                  type: string
+                  description: quote quantity deducted from asset account, see asset value format
+                baseFee:
+                  type: string
+                  description: base fee, see asset value format
+                quoteFee:
+                  type: string
+                  description: quote fee, see asset value format
+                side:
+                  type: string
+                  description: order side
+                tradeRebateAmount:
+                  type: string
+                  description: amount of rebate that is credited to the user as part of the trade
+                tradeRebateAssetSymbol:
+                  type: string
+                  description: symbol of the asset in which the rebate is paid
+                isTaker:
+                  type: boolean
+                  description: denotes whether this is a taker's trade
+                otcMatchId:
+                  type: string
+                  description: unique OTC match id
+                otcTradeId:
+                  type: string
+                  description: unique Bullish OTC trade id
+                clientOtcTradeId:
+                  type: string
+                  description: unique client OTC trade id
+                createdAtDatetime:
+                  type: string
+                  description: denotes the time the trade was executed by the exchange, ISO 8601 with millisecond as string
+                createdAtTimestamp:
+                  type: string
+                  description: denotes the time the trade was executed by the exchange
+                publishedAtTimestamp:
+                  type: string
+                  description: denotes the time the update was broadcasted to connected WebSockets
+                auctionId:
+                  type: string
+                  description: unique Bullish auction identifier. Present only for auction trades
+              example:
+                tradeId: '100014000000000118'
+                orderId: '392883006043848705'
+                handle: '123456'
+                symbol: BTCUSD
+                price: '66858.2000'
+                quantity: '2.00000000'
+                quoteAmount: '23000.0000'
+                baseFee: '0.00000000'
+                quoteFee: '66.8582'
+                side: BUY
+                isTaker: false
+                tradeRebateAmount: '3.0000'
+                tradeRebateAssetSymbol: USDC
+                otcMatchId: '15'
+                otcTradeId: '200014000000000118'
+                clientOtcTradeId: '300014000000000118'
+                createdAtDatetime: '2021-12-30T07:36:35.918Z'
+                createdAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-0-assetAccounts:
+        title: Snapshot
+        summary: Initial full state of the subscribed asset accounts data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAAssetAccount"'
+              example: V1TAAssetAccount
+            data:
+              type: array
+              description: List of asset accounts
+              items:
+                type: object
+                properties:
+                  tradingAccountId:
+                    type: string
+                    description: id of the trading account
+                  assetId:
+                    type: string
+                    description: asset id
+                  assetSymbol:
+                    type: string
+                    description: asset symbol
+                  availableQuantity:
+                    type: string
+                    description: the assets that are available to use on the account, see asset value format
+                  borrowedQuantity:
+                    type: string
+                    description: the assets on the account that are borrowed, see asset value format
+                  lockedQuantity:
+                    type: string
+                    description: the assets on the account that are locked in orders, loans, and AMM instructions, see asset
+                      value format
+                  loanedQuantity:
+                    type: string
+                    description: the assets on the account that are being loaned, see asset value format
+                  updatedAtDatetime:
+                    type: string
+                    description: denotes the time the asset account was updated by the exchange, ISO 8601 with millisecond
+                      as string
+                  updatedAtTimestamp:
+                    type: string
+                    description: denotes the time the asset account was updated by the exchange
+                  publishedAtTimestamp:
+                    type: string
+                    description: denotes the time the update was broadcasted to connected WebSockets
+              example:
+              - tradingAccountId: '1111'
+                assetId: '1'
+                assetSymbol: BTC
+                availableQuantity: '4.00000000'
+                borrowedQuantity: '20.00000000'
+                lockedQuantity: '0.00000000'
+                loanedQuantity: '10.00000000'
+                updatedAtDatetime: '2021-12-30T07:36:35.918Z'
+                updatedAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-1-assetAccounts:
+        title: Update
+        summary: Incremental update to the subscribed asset accounts data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAAssetAccount"'
+              example: V1TAAssetAccount
+            data:
+              description: An asset accounts
+              type: object
+              properties:
+                tradingAccountId:
+                  type: string
+                  description: id of the trading account
+                assetId:
+                  type: string
+                  description: asset id
+                assetSymbol:
+                  type: string
+                  description: asset symbol
+                availableQuantity:
+                  type: string
+                  description: the assets that are available to use on the account, see asset value format
+                borrowedQuantity:
+                  type: string
+                  description: the assets on the account that are borrowed, see asset value format
+                lockedQuantity:
+                  type: string
+                  description: the assets on the account that are locked in orders, loans, and AMM instructions, see asset
+                    value format
+                loanedQuantity:
+                  type: string
+                  description: the assets on the account that are being loaned, see asset value format
+                updatedAtDatetime:
+                  type: string
+                  description: denotes the time the asset account was updated by the exchange, ISO 8601 with millisecond as
+                    string
+                updatedAtTimestamp:
+                  type: string
+                  description: denotes the time the asset account was updated by the exchange
+                publishedAtTimestamp:
+                  type: string
+                  description: denotes the time the update was broadcasted to connected WebSockets
+              example:
+                tradingAccountId: '1111'
+                assetId: '1'
+                assetSymbol: BTC
+                availableQuantity: '4.00000000'
+                borrowedQuantity: '20.00000000'
+                lockedQuantity: '0.00000000'
+                loanedQuantity: '10.00000000'
+                updatedAtDatetime: '2021-12-30T07:36:35.918Z'
+                updatedAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-0-tradingAccounts:
+        title: Snapshot
+        summary: Initial full state of the subscribed trading accounts data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TATradingAccount"'
+              example: V1TATradingAccount
+            data:
+              type: array
+              description: List of trading accounts
+              items:
+                type: object
+                properties:
+                  tradingAccountId:
+                    type: string
+                    description: id of the trading account
+                  totalBorrowedQuantity:
+                    type: string
+                    description: total borrowed across all assets in this trading account displayed in the reference asset
+                  totalCollateralQuantity:
+                    type: string
+                    description: total collateral across all assets in this trading account displayed in the reference asset
+                  totalBorrowedUSD:
+                    type: string
+                    description: total borrowed across all assets in this trading account displayed in USD
+                  totalCollateralUSD:
+                    type: string
+                    description: total collateral across all assets in this trading account displayed in USD
+                  initialMarginUSD:
+                    type: string
+                    description: The minimum margin one must maintain in order to be able to purposefully increase risk
+                  warningMarginUSD:
+                    type: string
+                    description: The minimum margin when the customer will receive warning via email/notifications over UI
+                  liquidationMarginUSD:
+                    type: string
+                    description: The minimum value of margin one must maintain in order to avoid liquidation
+                  fullLiquidationMarginUSD:
+                    type: string
+                    description: The value of margin when full liquidation occurs
+                  endCustomerId:
+                    type: string
+                    description: The end customer id used for self trade prevention (default is institution id, max 32 characters)
+                  defaultedMarginUSD:
+                    type: string
+                    description: The value of margin when this trading account will be moved into a Defaulted state
+                  riskLimitUSD:
+                    type: string
+                    description: The maximum allowed borrowing for this trading account displayed in USD
+                  totalLiabilitiesUSD:
+                    type: string
+                    description: The total liabilities for this trading account displayed in USD
+                  maxInitialLeverage:
+                    type: string
+                    description: The maximum initial leverage
+                  isPrimaryAccount:
+                    type: string
+                    description: Whether this trading account is the primary account
+                  isBorrowing:
+                    type: string
+                    description: Whether this trading account is borrowing any asset
+                  isLending:
+                    type: string
+                    description: Whether this trading account has any open loan offers
+                  isDefaulted:
+                    type: string
+                    description: Whether this trading account is in a defaulted state
+                  takerFee:
+                    type: string
+                    description: Deprecated and no longer accurate. See tradeFeeRate at Get Trading Account instead
+                  makerFee:
+                    type: string
+                    description: Deprecated and no longer accurate. See tradeFeeRate at Get Trading Account instead
+                  referenceAssetSymbol:
+                    type: string
+                    description: asset symbol
+                  liquidityAddonUSD:
+                    type: string
+                    description: Expected market impact of unwinding the portfolio in the case of a liquidation event
+                  marketRiskUSD:
+                    type: string
+                    description: The worst possible loss on the portfolio based on scenario analysis
+                  marginProfile:
+                    type: object
+                    description: Contains the market risk multipliers applied to a trading account to derive the five individual
+                      Margin Requirement values
+                  initialMarketRiskMultiplierPct:
+                    type: string
+                    description: Market risk multiplier used to calculate initial margin requirement of the account
+                  warningMarketRiskMultiplierPct:
+                    type: string
+                    description: Market risk multiplier used to calculate warning margin requirement of the account
+                  liquidationMarketRiskMultiplierPct:
+                    type: string
+                    description: Market risk multiplier used to calculate liquidation margin requirement of the account
+                  fullLiquidationMarketRiskMultiplierPct:
+                    type: string
+                    description: Market risk multiplier used to calculate full liquidation margin requirement of the account
+                  defaultedMarketRiskMultiplierPct:
+                    type: string
+                    description: Market risk multiplier used to calculate defaulted margin requirement of the account
+                  updatedAtDatetime:
+                    type: string
+                    description: denotes the time the trading account was updated by the exchange, ISO 8601 with millisecond
+                      as string
+                  updatedAtTimestamp:
+                    type: string
+                    description: denotes the time the trading account was updated by the exchange
+                  publishedAtTimestamp:
+                    type: string
+                    description: denotes the time the update was broadcasted to connected WebSockets
+              example:
+              - tradingAccountId: '1111'
+                totalBorrowedQuantity: '12000.0000'
+                totalCollateralQuantity: '13000.0000'
+                totalBorrowedUSD: '12000.0000'
+                totalCollateralUSD: '13000.0000'
+                referenceAssetSymbol: USD
+                initialMarginUSD: '900000.0000'
+                warningMarginUSD: '700000.0000'
+                liquidationMarginUSD: '600000.0000'
+                fullLiquidationMarginUSD: '500000.0000'
+                endCustomerId: PrimeBroker
+                defaultedMarginUSD: '300000.0000'
+                riskLimitUSD: '1000000.0000'
+                totalLiabilitiesUSD: '13000.0000'
+                maxInitialLeverage: '3'
+                isPrimaryAccount: true
+                isBorrowing: true
+                isLending: false
+                isDefaulted: false
+                takerFee: null
+                makerFee: null
+                liquidityAddonUSD: '100.0000'
+                marketRiskUSD: '200.0000'
+                marginProfile:
+                  initialMarketRiskMultiplierPct: '200.00'
+                  warningMarketRiskMultiplierPct: '150.00'
+                  liquidationMarketRiskMultiplierPct: '100.00'
+                  fullLiquidationMarketRiskMultiplierPct: '75.00'
+                  defaultedMarketRiskMultiplierPct: '50.00'
+                updatedAtDatetime: '2021-12-30T07:36:35.918Z'
+                updatedAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-1-tradingAccounts:
+        title: Update
+        summary: Incremental update to the subscribed trading accounts data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TATradingAccount"'
+              example: V1TATradingAccount
+            data:
+              description: A trading account
+              type: object
+              properties:
+                tradingAccountId:
+                  type: string
+                  description: id of the trading account
+                totalBorrowedQuantity:
+                  type: string
+                  description: total borrowed across all assets in this trading account displayed in the reference asset
+                totalCollateralQuantity:
+                  type: string
+                  description: total collateral across all assets in this trading account displayed in the reference asset
+                totalBorrowedUSD:
+                  type: string
+                  description: total borrowed across all assets in this trading account displayed in USD
+                totalCollateralUSD:
+                  type: string
+                  description: total collateral across all assets in this trading account displayed in USD
+                initialMarginUSD:
+                  type: string
+                  description: The minimum margin one must maintain in order to be able to purposefully increase risk
+                warningMarginUSD:
+                  type: string
+                  description: The minimum margin when the customer will receive warning via email/notifications over UI
+                liquidationMarginUSD:
+                  type: string
+                  description: The minimum value of margin one must maintain in order to avoid liquidation
+                fullLiquidationMarginUSD:
+                  type: string
+                  description: The value of margin when full liquidation occurs
+                endCustomerId:
+                  type: string
+                  description: The end customer id used for self trade prevention (default is institution id, max 32 characters)
+                defaultedMarginUSD:
+                  type: string
+                  description: The value of margin when this trading account will be moved into a Defaulted state
+                riskLimitUSD:
+                  type: string
+                  description: The maximum allowed borrowing for this trading account displayed in USD
+                totalLiabilitiesUSD:
+                  type: string
+                  description: The total liabilities for this trading account displayed in USD
+                maxInitialLeverage:
+                  type: string
+                  description: The maximum initial leverage
+                isPrimaryAccount:
+                  type: string
+                  description: Whether this trading account is the primary account
+                isBorrowing:
+                  type: string
+                  description: Whether this trading account is borrowing any asset
+                isLending:
+                  type: string
+                  description: Whether this trading account has any open loan offers
+                isDefaulted:
+                  type: string
+                  description: Whether this trading account is in a defaulted state
+                takerFee:
+                  type: string
+                  description: Deprecated and no longer accurate. See tradeFeeRate at Get Trading Account instead
+                makerFee:
+                  type: string
+                  description: Deprecated and no longer accurate. See tradeFeeRate at Get Trading Account instead
+                referenceAssetSymbol:
+                  type: string
+                  description: asset symbol
+                liquidityAddonUSD:
+                  type: string
+                  description: Expected market impact of unwinding the portfolio in the case of a liquidation event
+                marketRiskUSD:
+                  type: string
+                  description: The worst possible loss on the portfolio based on scenario analysis
+                marginProfile:
+                  type: object
+                  description: Contains the market risk multipliers applied to a trading account to derive the five individual
+                    Margin Requirement values
+                initialMarketRiskMultiplierPct:
+                  type: string
+                  description: Market risk multiplier used to calculate initial margin requirement of the account
+                warningMarketRiskMultiplierPct:
+                  type: string
+                  description: Market risk multiplier used to calculate warning margin requirement of the account
+                liquidationMarketRiskMultiplierPct:
+                  type: string
+                  description: Market risk multiplier used to calculate liquidation margin requirement of the account
+                fullLiquidationMarketRiskMultiplierPct:
+                  type: string
+                  description: Market risk multiplier used to calculate full liquidation margin requirement of the account
+                defaultedMarketRiskMultiplierPct:
+                  type: string
+                  description: Market risk multiplier used to calculate defaulted margin requirement of the account
+                updatedAtDatetime:
+                  type: string
+                  description: denotes the time the trading account was updated by the exchange, ISO 8601 with millisecond
+                    as string
+                updatedAtTimestamp:
+                  type: string
+                  description: denotes the time the trading account was updated by the exchange
+                publishedAtTimestamp:
+                  type: string
+                  description: denotes the time the update was broadcasted to connected WebSockets
+              example:
+                tradingAccountId: '1111'
+                totalBorrowedQuantity: '12000.0000'
+                totalCollateralQuantity: '13000.0000'
+                totalBorrowedUSD: '12000.0000'
+                totalCollateralUSD: '13000.0000'
+                referenceAssetSymbol: USD
+                initialMarginUSD: '900000.0000'
+                warningMarginUSD: '700000.0000'
+                liquidationMarginUSD: '600000.0000'
+                fullLiquidationMarginUSD: '500000.0000'
+                endCustomerId: PrimeBroker
+                defaultedMarginUSD: '300000.0000'
+                riskLimitUSD: '1000000.0000'
+                totalLiabilitiesUSD: '13000.0000'
+                maxInitialLeverage: '3'
+                isPrimaryAccount: true
+                isBorrowing: true
+                isLending: false
+                isDefaulted: false
+                takerFee: null
+                makerFee: null
+                liquidityAddonUSD: '100.0000'
+                marketRiskUSD: '200.0000'
+                marginProfile:
+                  initialMarketRiskMultiplierPct: '200.00'
+                  warningMarketRiskMultiplierPct: '150.00'
+                  liquidationMarketRiskMultiplierPct: '100.00'
+                  fullLiquidationMarketRiskMultiplierPct: '75.00'
+                  defaultedMarketRiskMultiplierPct: '50.00'
+                updatedAtDatetime: '2021-12-30T07:36:35.918Z'
+                updatedAtTimestamp: '1640849795918'
+                publishedAtTimestamp: '1640849795920'
+      subscribe-msg-0-derivativesPositionsV2:
+        title: Snapshot
+        summary: Initial full state of the subscribed derivatives positions (V2) data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TADerivativesPosition"'
+              example: V1TADerivativesPosition
+            data:
+              type: array
+              description: List of derivatives positions (V2)
+              items:
+                type: object
+                properties:
+                  tradingAccountId:
+                    type: string
+                    description: id of the trading account
+                  symbol:
+                    type: string
+                    description: Market symbol, e.g. BTC-USDC-PERP
+                  side:
+                    type: string
+                    description: Side of the position
+                  quantity:
+                    type: string
+                    description: Current size of the position asset value format
+                  notional:
+                    type: string
+                    description: Notional value of the current position, calculated using the mark price
+                  entryNotional:
+                    type: string
+                    description: Notional value of the position, using the average entry price
+                  mtmPnl:
+                    type: string
+                    description: Sum of all mark-to-market profits and losses plus profits and losses realized from trading,
+                      accumulated since the last settlement
+                  reportedMtmPnl:
+                    type: string
+                    description: The profit/losses from the net price change since the last time the absolute quantity decreased.
+                      It is updated with every mark to market and is not updated during settlement or a position size increase
+                  reportedFundingPnl:
+                    type: string
+                    description: Sum of all funding payments received since the position was opened. This is updated every
+                      time funding is paid.
+                  realizedPnl:
+                    type: string
+                    description: Total profits realized since the trading account first opened this position. This is only
+                      updated every time a position's absolute quantity (aka size) is reduced.
+                  settlementAssetSymbol:
+                    type: string
+                    description: Settlement asset symbol
+                  eventType:
+                    type: string
+                    description: Derivatives position update event types
+                  createdAtDatetime:
+                    type: string
+                    description: denotes the time the position was created by the exchange, ISO 8601 with millisecond as string
+                  createdAtTimestamp:
+                    type: string
+                    description: denotes the time the position was created by the exchange, number of milliseconds since EPOCH
+                  updatedAtDatetime:
+                    type: string
+                    description: denotes the time the position was updated by the exchange, ISO 8601 with millisecond as string
+                  updatedAtTimestamp:
+                    type: string
+                    description: denotes the time the position was updated by the exchange number of milliseconds since EPOCH
+                  publishedAtTimestamp:
+                    type: string
+                    description: denotes the time the update was broadcasted to connected WebSockets
+              example:
+              - tradingAccountId: '111234567890'
+                symbol: BTC-USDC-PERP
+                side: BUY
+                quantity: '1.00000000'
+                notional: '30000.0000'
+                entryNotional: '30000.0000'
+                mtmPnl: '110.0000'
+                reportedMtmPnl: '120.0000'
+                reportedFundingPnl: '130.0000'
+                realizedPnl: '140.0000'
+                settlementAssetSymbol: USDC
+                eventType: settlementUpdate
+                createdAtDatetime: '2020-01-01T00:00:00.000Z'
+                createdAtTimestamp: '1577836800000'
+                updatedAtDatetime: '2020-01-02T00:00:00.000Z'
+                updatedAtTimestamp: '1577923200000'
+                publishedAtTimestamp: '1577923300000'
+      subscribe-msg-1-derivativesPositionsV2:
+        title: Update
+        summary: Incremental update to the subscribed derivatives positions (V2) data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TADerivativesPosition"'
+              example: V1TADerivativesPosition
+            data:
+              description: A derivatives position (V2)
+              type: object
+              properties:
+                tradingAccountId:
+                  type: string
+                  description: id of the trading account
+                symbol:
+                  type: string
+                  description: Market symbol, e.g. BTC-USDC-PERP
+                side:
+                  type: string
+                  description: Side of the position
+                quantity:
+                  type: string
+                  description: Current size of the position asset value format
+                notional:
+                  type: string
+                  description: Notional value of the current position, calculated using the mark price
+                entryNotional:
+                  type: string
+                  description: Notional value of the position, using the average entry price
+                mtmPnl:
+                  type: string
+                  description: Sum of all mark-to-market profits and losses plus profits and losses realized from trading,
+                    accumulated since the last settlement
+                reportedMtmPnl:
+                  type: string
+                  description: The profit/losses from the net price change since the last time the absolute quantity decreased.
+                    It is updated with every mark to market and is not updated during settlement or a position size increase
+                reportedFundingPnl:
+                  type: string
+                  description: Sum of all funding payments received since the position was opened. This is updated every time
+                    funding is paid.
+                realizedPnl:
+                  type: string
+                  description: Total profits realized since the trading account first opened this position. This is only updated
+                    every time a position's absolute quantity (aka size) is reduced.
+                settlementAssetSymbol:
+                  type: string
+                  description: Settlement asset symbol
+                eventType:
+                  type: string
+                  description: Derivatives position update event types
+                createdAtDatetime:
+                  type: string
+                  description: denotes the time the position was created by the exchange, ISO 8601 with millisecond as string
+                createdAtTimestamp:
+                  type: string
+                  description: denotes the time the position was created by the exchange, number of milliseconds since EPOCH
+                updatedAtDatetime:
+                  type: string
+                  description: denotes the time the position was updated by the exchange, ISO 8601 with millisecond as string
+                updatedAtTimestamp:
+                  type: string
+                  description: denotes the time the position was updated by the exchange number of milliseconds since EPOCH
+                publishedAtTimestamp:
+                  type: string
+                  description: denotes the time the update was broadcasted to connected WebSockets
+              example:
+                tradingAccountId: '111234567890'
+                symbol: BTC-USDC-PERP
+                side: BUY
+                quantity: '1.00000000'
+                notional: '30000.0000'
+                entryNotional: '30000.0000'
+                mtmPnl: '110.0000'
+                reportedMtmPnl: '120.0000'
+                reportedFundingPnl: '130.0000'
+                realizedPnl: '140.0000'
+                settlementAssetSymbol: USDC
+                eventType: settlementUpdate
+                createdAtDatetime: '2020-01-01T00:00:00.000Z'
+                createdAtTimestamp: '1577836800000'
+                updatedAtDatetime: '2020-01-02T00:00:00.000Z'
+                updatedAtTimestamp: '1577923200000'
+                publishedAtTimestamp: '1577923300000'
+      subscribe-msg-0-ammInstructions:
+        title: Snapshot
+        summary: Initial full state of the subscribed AMM instructions data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAAmmInstruction"'
+              example: V1TAAmmInstruction
+            data:
+              type: array
+              description: List of AMM instructions
+              items:
+                type: object
+                properties:
+                  tradingAccountId:
+                    type: string
+                    description: id of the trading account
+                  instructionId:
+                    type: string
+                    description: unique AMM instruction id
+                  symbol:
+                    type: string
+                    description: market symbol
+                  baseFee:
+                    type: string
+                    description: base fee, see asset value format
+                  quoteFee:
+                    type: string
+                    description: quote fee, see asset value format
+                  status:
+                    type: string
+                    description: order status
+                  statusReason:
+                    type: string
+                    description: status reason, describes why the order is in a specific state
+                  statusReasonCode:
+                    type: string
+                    description: status reason code, see details
+                  createdAtDatetime:
+                    type: string
+                    description: denotes the time the order was ACK'd by the exchange, ISO 8601 with millisecond as string
+                  createdAtTimestamp:
+                    type: string
+                    description: denotes the time the order was ACK'd by the exchange
+                  baseCurrentQuantity:
+                    type: string
+                    description: amount of base asset this AMM instruction currently holds, only for AMM instruction with
+                      OPEN status
+                  baseInvestQuantity:
+                    type: string
+                    description: initial base investment
+                  basePrice:
+                    type: string
+                    description: current price of base asset
+                  baseWithdrawQuantity:
+                    type: string
+                    description: amount of base asset returned when AMM instruction is terminated
+                  currentValue:
+                    type: string
+                    description: value of assets (base and quote) in USD amount that this AMM instruction currently holds
+                  feeTierId:
+                    type: string
+                    description: unique fee tier id, see Get Market By Symbol
+                  finalValue:
+                    type: string
+                    description: value of assets (base and quote) in USD amount when AMM instruction was terminated, only
+                      for AMM instruction with CLOSED status
+                  impermanentLoss:
+                    type: string
+                    description: impermanent loss
+                  liquidity:
+                    type: string
+                    description: liquidity amount
+                  lastDistributedPrice:
+                    type: string
+                    description: (Perpetual market only) The price used at the time of settlement for AMM Instructions that
+                      can be used to determine mtmPnl and the actual Pnl
+                  lowerBound:
+                    type: string
+                    description: lower bound of price range, in quote currency
+                  price:
+                    type: string
+                    description: current price of AMM, see Get Tick By Symbol
+                  quoteCurrentQuantity:
+                    type: string
+                    description: amount of quote asset this AMM instruction currently holds, only for AMM instruction with
+                      OPEN status
+                  quoteInvestQuantity:
+                    type: string
+                    description: initial quote investment
+                  quotePrice:
+                    type: string
+                    description: current price of quote asset
+                  quoteWithdrawQuantity:
+                    type: string
+                    description: amount of quote asset returned when AMM instruction is terminated
+                  requestID:
+                    type: string
+                    description: unique request id
+                  updatedAtDatetime:
+                    type: string
+                    description: denotes the time the AMM instruction was updated by the exchange, ISO 8601 with millisecond
+                      as string
+                  updatedAtTimestamp:
+                    type: string
+                    description: denotes the time the AMM instruction was updated by the exchange
+                  upperBound:
+                    type: string
+                    description: upper bound of price range, in quote currency
+              example:
+              - instructionId: '100'
+                symbol: BTCUSDC
+                baseFee: '1.00000000'
+                quoteFee: '1.0000'
+                status: OPEN
+                statusReason: Ok
+                statusReasonCode: '1001'
+                createdAtDatetime: '2021-05-20T01:01:01.000Z'
+                createdAtTimestamp: '1621490985000'
+                baseCurrentQuantity: '0.00000000'
+                baseInvestQuantity: '0.00000008'
+                basePrice: '345.67000000'
+                baseWithdrawQuantity: '0.00000010'
+                currentValue: '0.0000'
+                feeTierId: '1'
+                finalValue: '0.0001'
+                impermanentLoss: '0.0000'
+                liquidity: '0.0001'
+                lowerBound: '0.0013'
+                price: '456.7800'
+                quoteCurrentQuantity: '0.0000'
+                quoteInvestQuantity: '0.0009'
+                quotePrice: '1.0000'
+                quoteWithdrawQuantity: '0.0011'
+                lastDistributedPrice: null
+                requestId: '197735387747975680'
+                updatedAtDatetime: '2021-05-20T01:01:01.000Z'
+                updatedAtTimestamp: '1621490985000'
+                upperBound: '14000.0000'
+      subscribe-msg-1-ammInstructions:
+        title: Update
+        summary: Incremental update to the subscribed AMM instructions data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAAmmInstruction"'
+              example: V1TAAmmInstruction
+            data:
+              description: An AMM instruction
+              type: object
+              properties:
+                tradingAccountId:
+                  type: string
+                  description: id of the trading account
+                instructionId:
+                  type: string
+                  description: unique AMM instruction id
+                symbol:
+                  type: string
+                  description: market symbol
+                baseFee:
+                  type: string
+                  description: base fee, see asset value format
+                quoteFee:
+                  type: string
+                  description: quote fee, see asset value format
+                status:
+                  type: string
+                  description: order status
+                statusReason:
+                  type: string
+                  description: status reason, describes why the order is in a specific state
+                statusReasonCode:
+                  type: string
+                  description: status reason code, see details
+                createdAtDatetime:
+                  type: string
+                  description: denotes the time the order was ACK'd by the exchange, ISO 8601 with millisecond as string
+                createdAtTimestamp:
+                  type: string
+                  description: denotes the time the order was ACK'd by the exchange
+                baseCurrentQuantity:
+                  type: string
+                  description: amount of base asset this AMM instruction currently holds, only for AMM instruction with OPEN
+                    status
+                baseInvestQuantity:
+                  type: string
+                  description: initial base investment
+                basePrice:
+                  type: string
+                  description: current price of base asset
+                baseWithdrawQuantity:
+                  type: string
+                  description: amount of base asset returned when AMM instruction is terminated
+                currentValue:
+                  type: string
+                  description: value of assets (base and quote) in USD amount that this AMM instruction currently holds
+                feeTierId:
+                  type: string
+                  description: unique fee tier id, see Get Market By Symbol
+                finalValue:
+                  type: string
+                  description: value of assets (base and quote) in USD amount when AMM instruction was terminated, only for
+                    AMM instruction with CLOSED status
+                impermanentLoss:
+                  type: string
+                  description: impermanent loss
+                liquidity:
+                  type: string
+                  description: liquidity amount
+                lastDistributedPrice:
+                  type: string
+                  description: (Perpetual market only) The price used at the time of settlement for AMM Instructions that
+                    can be used to determine mtmPnl and the actual Pnl
+                lowerBound:
+                  type: string
+                  description: lower bound of price range, in quote currency
+                price:
+                  type: string
+                  description: current price of AMM, see Get Tick By Symbol
+                quoteCurrentQuantity:
+                  type: string
+                  description: amount of quote asset this AMM instruction currently holds, only for AMM instruction with OPEN
+                    status
+                quoteInvestQuantity:
+                  type: string
+                  description: initial quote investment
+                quotePrice:
+                  type: string
+                  description: current price of quote asset
+                quoteWithdrawQuantity:
+                  type: string
+                  description: amount of quote asset returned when AMM instruction is terminated
+                requestID:
+                  type: string
+                  description: unique request id
+                updatedAtDatetime:
+                  type: string
+                  description: denotes the time the AMM instruction was updated by the exchange, ISO 8601 with millisecond
+                    as string
+                updatedAtTimestamp:
+                  type: string
+                  description: denotes the time the AMM instruction was updated by the exchange
+                upperBound:
+                  type: string
+                  description: upper bound of price range, in quote currency
+              example:
+                instructionId: '100'
+                symbol: BTCUSDC
+                baseFee: '1.00000000'
+                quoteFee: '1.0000'
+                status: OPEN
+                statusReason: Ok
+                statusReasonCode: '1001'
+                createdAtDatetime: '2021-05-20T01:01:01.000Z'
+                createdAtTimestamp: '1621490985000'
+                baseCurrentQuantity: '0.00000000'
+                baseInvestQuantity: '0.00000008'
+                basePrice: '345.67000000'
+                baseWithdrawQuantity: '0.00000010'
+                currentValue: '0.0000'
+                feeTierId: '1'
+                finalValue: '0.0001'
+                impermanentLoss: '0.0000'
+                liquidity: '0.0001'
+                lowerBound: '0.0013'
+                price: '456.7800'
+                quoteCurrentQuantity: '0.0000'
+                quoteInvestQuantity: '0.0009'
+                quotePrice: '1.0000'
+                quoteWithdrawQuantity: '0.0011'
+                lastDistributedPrice: null
+                requestId: '197735387747975680'
+                updatedAtDatetime: '2021-05-20T01:01:01.000Z'
+                updatedAtTimestamp: '1621490985000'
+                upperBound: '14000.0000'
+      subscribe-msg-0-mmpTrigger:
+        title: Snapshot
+        summary: Initial full state of the subscribed MMP trigger data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAMMPTrigger"'
+              example: V1TAMMPTrigger
+            data:
+              type: array
+              description: List of MMP triggers
+              items:
+                type: object
+                properties:
+                  tradingAccountId:
+                    type: string
+                    description: id of the trading account
+                  mmpTriggerId:
+                    type: string
+                    description: unique MMP trigger id
+                  underlyingAssetSymbol:
+                    type: string
+                    description: underlying asset symbol
+                  triggeredBy:
+                    type: string
+                    description: trigger reason
+                  frozenTimeInSecond:
+                    type: string
+                    description: duration for which a market maker's trading activity is temporarily halted after a protective
+                      measure is triggered
+                  frozenStartTime:
+                    type: string
+                    description: start time of the MMP trigger in epoch milliseconds
+                  frozenUntil:
+                    type: string
+                    description: end time of the MMP trigger in epoch milliseconds
+              example:
+              - mmpTriggerId: '100000000000000'
+                tradingAccountId: '111000000000000'
+                underlyingAssetSymbol: BTC
+                triggeredBy: Delta Limit
+                frozenTimeInSecond: '10'
+                frozenStartTime: '1611082473000'
+                frozenUntil: '1611082483000'
+      subscribe-msg-1-mmpTrigger:
+        title: Update
+        summary: Incremental update to the subscribed MMP trigger data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAMMPTrigger"'
+              example: V1TAMMPTrigger
+            data:
+              description: A MMP trigger
+              type: object
+              properties:
+                tradingAccountId:
+                  type: string
+                  description: id of the trading account
+                mmpTriggerId:
+                  type: string
+                  description: unique MMP trigger id
+                underlyingAssetSymbol:
+                  type: string
+                  description: underlying asset symbol
+                triggeredBy:
+                  type: string
+                  description: trigger reason
+                frozenTimeInSecond:
+                  type: string
+                  description: duration for which a market maker's trading activity is temporarily halted after a protective
+                    measure is triggered
+                frozenStartTime:
+                  type: string
+                  description: start time of the MMP trigger in epoch milliseconds
+                frozenUntil:
+                  type: string
+                  description: end time of the MMP trigger in epoch milliseconds
+              example:
+                mmpTriggerId: '100000000000000'
+                tradingAccountId: '111000000000000'
+                underlyingAssetSymbol: BTC
+                triggeredBy: Delta Limit
+                frozenTimeInSecond: '10'
+                frozenStartTime: '1611082473000'
+                frozenUntil: '1611082483000'
+      subscribe-msg-0-mmpRequest:
+        title: Snapshot
+        summary: Initial full state of the subscribed trade data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"snapshot"'
+              example: snapshot
+            dataType:
+              type: string
+              description: '"V1TAMMPConfigRequest"'
+              example: V1TAMMPConfigRequest
+            data:
+              type: array
+              description: List of orders
+              items:
+                type: object
+                properties:
+                  tradingAccountId:
+                    type: string
+                    description: id of the trading account
+                  requestId:
+                    type: string
+                    description: id of the request
+                  assetSymbol:
+                    type: string
+                    description: underlying asset symbol
+                  windowTimeInSecond:
+                    type: string
+                    description: time window during which the MMP checks are conducted
+                  frozenTimeInSecond:
+                    type: string
+                    description: duration for which a market maker's trading activity is temporarily halted after a protective
+                      measure is triggered
+                  quantityLimit:
+                    type: string
+                    description: cap on the total number of contracts that a market maker can trade within windowTimeInSeconds
+                  deltaLimit:
+                    type: string
+                    description: net delta exposure that a market maker can accumulate within windowTimeInSeconds
+                  status:
+                    type: string
+                    description: status of the request
+                  statusReason:
+                    type: string
+                    description: status reason, describes why the request is in a specific state
+                  isReset:
+                    type: string
+                    description: boolean value that indicates if it was a set or reset MMP configuration request
+                  createdAt:
+                    type: string
+                    description: denotes the time the request was ACK'd by the exchange
+              example:
+              - requestId: '1'
+                tradingAccountId: '111000000000000'
+                assetSymbol: BTC
+                windowTimeInSecond: '10'
+                frozenTimeInSecond: '10'
+                quantityLimit: '1000'
+                deltaLimit: '500'
+                status: CLOSED
+                statusReason: Ok
+                isReset: 'false'
+                createdAt: '1611082473000'
+      subscribe-msg-1-mmpRequest:
+        title: Update
+        summary: Incremental update to the subscribed order data
+        payload:
+          type: object
+          properties:
+            type:
+              type: string
+              description: '"update"'
+              example: update
+            dataType:
+              type: string
+              description: '"V1TAMMPConfigRequest"'
+              example: V1TAMMPConfigRequest
+            data:
+              description: An order
+              type: object
+              properties:
+                tradingAccountId:
+                  type: string
+                  description: id of the trading account
+                requestId:
+                  type: string
+                  description: id of the request
+                assetSymbol:
+                  type: string
+                  description: underlying asset symbol
+                windowTimeInSecond:
+                  type: string
+                  description: time window during which the MMP checks are conducted
+                frozenTimeInSecond:
+                  type: string
+                  description: duration for which a market maker's trading activity is temporarily halted after a protective
+                    measure is triggered
+                quantityLimit:
+                  type: string
+                  description: cap on the total number of contracts that a market maker can trade within windowTimeInSeconds
+                deltaLimit:
+                  type: string
+                  description: net delta exposure that a market maker can accumulate within windowTimeInSeconds
+                status:
+                  type: string
+                  description: status of the request
+                statusReason:
+                  type: string
+                  description: status reason, describes why the request is in a specific state
+                isReset:
+                  type: string
+                  description: boolean value that indicates if it was a set or reset MMP configuration request
+                createdAt:
+                  type: string
+                  description: denotes the time the request was ACK'd by the exchange
+              example:
+                requestId: '1'
+                tradingAccountId: '111000000000000'
+                assetSymbol: BTC
+                windowTimeInSecond: '10'
+                frozenTimeInSecond: '10'
+                quantityLimit: '1000'
+                deltaLimit: '500'
+                status: CLOSED
+                statusReason: Ok
+                isReset: 'false'
+                createdAt: '1611082473000'
+      subscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be subscribed
+        payload:
+          $ref: '#/components/schemas/PrivateDataRejectionPayload'
+      keepalive-ping:
+        title: Keepalive Ping
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"keepalivePing"'
+              example: keepalivePing
+            params:
+              type: object
+            id:
+              $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/PrivateDataJsonRpcCommandType'
+      keepalive-pong:
+        title: Keepalive Pong
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: integer
+                  description: '200'
+                  example: 200
+                message:
+                  type: string
+                  description: '"Keep alive pong"'
+                  example: Keep alive pong
+      unsubscribe:
+        title: Unsubscription
+        summary: Let you unsubscribe from an opened subscription
+        payload:
+          type: object
+          required:
+          - id
+          - method
+          - params
+          properties:
+            method:
+              type: string
+              description: '"unsubscribe"'
+              example: unsubscribe
+            id:
+              $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+            type:
+              $ref: '#/components/schemas/PrivateDataJsonRpcCommandType'
+            params:
+              type: object
+              required:
+              - topic
+              - tradingAccountId
+              properties:
+                topic:
+                  type: string
+                  description: 'Topic to unsubscribe from, among the topics that can be
+
+                    subscribed to (see the subscribe message)
+
+                    '
+                  example: assetAccounts
+                tradingAccountId:
+                  type: string
+                  description: Trading account Id the subscription was opened for
+                  example: '111379412510893'
+      unsubscribe-ack:
+        title: Acknowledgment
+        summary: Confirm the subscription was closed
+        payload:
+          type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+            jsonrpc:
+              $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+            result:
+              type: object
+              properties:
+                responseCodeName:
+                  type: string
+                  description: '"OK"'
+                  example: OK
+                responseCode:
+                  type: string
+                  description: '200'
+                  example: '200'
+                message:
+                  type: string
+                  description: Confirmation of what has been unsubscribed. The trailing numeric field identifies the trading
+                    account id unsubscribed from.
+                  example: Successfully unsubscribed (assetAccounts 111379412510893)
+      unsubscribe-nack:
+        title: Rejection
+        summary: Explain why the topic could not be unsubscribed
+        payload:
+          $ref: '#/components/schemas/PrivateDataRejectionPayload'
+operations:
+  orderbook-subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: '## Subscribe
+
+      Multiple subscriptions could be opened within the same websocket.
+
+
+      The order book of different markets to be subscribed are controlled by the parameters in the subscription message listed
+      below.
+
+
+      See [connect to multi-order book WebSocket](https://github.com/bullish-exchange/api-examples/blob/master/websocket/multi_orderbook_web_socket.py)
+      for a sample Python script.
+
+      '
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/subscribe'
+  orderbook-subscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: 'After subscribing, the server sends :
+
+      - an acknowledgement
+
+
+      Then (L1 / L2 depending on your topic):
+
+      - an initial snapshot
+
+      - followed by incremental updates
+
+      '
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/subscribe-ack'
+    - $ref: '#/channels/orderbook-data/messages/subscribe-msg-0'
+    - $ref: '#/channels/orderbook-data/messages/subscribe-msg-1'
+  orderbook-subscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: In case of *invalid* subscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/subscribe-nack'
+  orderbook-keepalive-ping:
+    action: send
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: '## Keepalive
+
+      In case nothing is subscribed to, keep the websocket connection alive.
+
+      '
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/keepalive-ping'
+  orderbook-keepalive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: 'Acknowledgement returned by the server in response to a keepalive-ping.
+
+      '
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/keepalive-pong'
+  orderbook-unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: '## Unsubscribe
+
+      Let you unsubscribe a specific topic while keeping your websocket opened.
+
+      '
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/unsubscribe'
+  orderbook-unsubscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: After unsubscribing, the server sends an acknowledgement.
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/unsubscribe-ack'
+  orderbook-unsubscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook-data'
+    description: In case of *invalid* unsubscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/orderbook-data/messages/unsubscribe-nack'
+  trades-subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/trades-data'
+    description: '## Subscribe
+
+      Multiple subscriptions could be opened within the same websocket.
+
+
+      The trades of different markets to be subscribed are controlled by the parameters in
+
+      the subscription message listed below.
+
+      '
+    messages:
+    - $ref: '#/channels/trades-data/messages/subscribe'
+  trades-subscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/trades-data'
+    description: 'After subscribing, the server sends :
+
+      - an acknowledgement
+
+      - then an initial snapshot with the latest 100 trades upon subscription.
+
+      - followed by incremental updates.
+
+      '
+    messages:
+    - $ref: '#/channels/trades-data/messages/subscribe-ack'
+    - $ref: '#/channels/trades-data/messages/subscribe-msg-0'
+    - $ref: '#/channels/trades-data/messages/subscribe-msg-1'
+  trades-subscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/trades-data'
+    description: In case of *invalid* subscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/trades-data/messages/subscribe-nack'
+  trades-keepalive-ping:
+    action: send
+    channel:
+      $ref: '#/channels/trades-data'
+    description: '## Keepalive
+
+      In case nothing is subscribed to, keep the websocket connection alive.
+
+      '
+    messages:
+    - $ref: '#/channels/trades-data/messages/keepalive-ping'
+  trades-keepalive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/trades-data'
+    description: 'Acknowledgement returned by the server in response to a keepalive-ping.
+
+      '
+    messages:
+    - $ref: '#/channels/trades-data/messages/keepalive-pong'
+  trades-unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/trades-data'
+    description: '## Unsubscribe
+
+      Let you unsubscribe a specific topic while keeping your websocket opened.
+
+      '
+    messages:
+    - $ref: '#/channels/trades-data/messages/unsubscribe'
+  trades-unsubscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/trades-data'
+    description: After unsubscribing, the server sends an acknowledgement.
+    messages:
+    - $ref: '#/channels/trades-data/messages/unsubscribe-ack'
+  trades-unsubscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/trades-data'
+    description: In case of *invalid* unsubscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/trades-data/messages/unsubscribe-nack'
+  ticks-subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: '## Subscribe
+
+      Multiple subscriptions could be opened within the same websocket.
+
+
+      The index price of different ticks to be subscribed are controlled by the parameters in the subscription message listed
+      below.
+
+      '
+    messages:
+    - $ref: '#/channels/ticks-data/messages/subscribe'
+  ticks-subscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: 'After subscribing, the server sends :
+
+      - an acknowledgement
+
+      - followed by a snapshot
+
+      - followed by incremental updates
+
+      '
+    messages:
+    - $ref: '#/channels/ticks-data/messages/subscribe-ack'
+    - $ref: '#/channels/ticks-data/messages/subscribe-msg-0'
+    - $ref: '#/channels/ticks-data/messages/subscribe-msg-1'
+  ticks-subscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: In case of *invalid* subscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/ticks-data/messages/subscribe-nack'
+  ticks-keepalive-ping:
+    action: send
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: '## Keepalive
+
+      In case nothing is subscribed to, keep the websocket connection alive.
+
+      '
+    messages:
+    - $ref: '#/channels/ticks-data/messages/keepalive-ping'
+  ticks-keepalive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: 'Acknowledgement returned by the server in response to a keepalive-ping.
+
+      '
+    messages:
+    - $ref: '#/channels/ticks-data/messages/keepalive-pong'
+  ticks-unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: '## Unsubscribe
+
+      Closes every open subscription matching the given topic and symbol,
+
+      while keeping your websocket opened.
+
+      '
+    messages:
+    - $ref: '#/channels/ticks-data/messages/unsubscribe'
+  ticks-unsubscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: After unsubscribing, the server sends an acknowledgement.
+    messages:
+    - $ref: '#/channels/ticks-data/messages/unsubscribe-ack'
+  ticks-unsubscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/ticks-data'
+    description: In case of *invalid* unsubscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/ticks-data/messages/unsubscribe-nack'
+  auction-subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/auction-data'
+    description: '## Subscribe
+
+      Multiple subscriptions could be opened within the same websocket.
+
+
+      The auction data of different markets to be subscribed are controlled by the parameters in
+
+      the subscription message listed below.
+
+
+      Two topics are available:
+
+      - `noii` — Net Order Imbalance Indicator updates (available during Lockdown phase only)
+
+      - `phase` — Auction phase transition notifications
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/subscribe'
+  auction-subscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: 'After subscribing, the server sends an acknowledgement, followed by a
+
+      snapshot and incremental updates for each subscribed topic.
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/subscribe-ack'
+  auction-receive-noii:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: '## Receive NOII
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/subscribe-msg-0-noii'
+    - $ref: '#/channels/auction-data/messages/subscribe-msg-1-noii'
+  auction-receive-phase:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: '## Receive Phase
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/subscribe-msg-0-phase'
+    - $ref: '#/channels/auction-data/messages/subscribe-msg-1-phase'
+  auction-subscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: In case of *invalid* subscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/auction-data/messages/subscribe-nack'
+  auction-keepalive-ping:
+    action: send
+    channel:
+      $ref: '#/channels/auction-data'
+    description: '## Keepalive
+
+      In case nothing is subscribed to, keep the websocket connection alive.
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/keepalive-ping'
+  auction-keepalive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: 'Acknowledgement returned by the server in response to a keepalive-ping.
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/keepalive-pong'
+  auction-unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/auction-data'
+    description: '## Unsubscribe
+
+      Closes every open subscription matching the given topic and symbol,
+
+      while keeping your websocket opened.
+
+      '
+    messages:
+    - $ref: '#/channels/auction-data/messages/unsubscribe'
+  auction-unsubscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: After unsubscribing, the server sends an acknowledgement.
+    messages:
+    - $ref: '#/channels/auction-data/messages/unsubscribe-ack'
+  auction-unsubscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/auction-data'
+    description: In case of *invalid* unsubscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/auction-data/messages/unsubscribe-nack'
+  index-data-subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: '## Subscribe
+
+      Multiple subscriptions could be opened within the same websocket.
+
+
+      The index price of different assets to be subscribed are controlled by the parameters in the subscription message listed
+      below.
+
+      '
+    messages:
+    - $ref: '#/channels/index-data-data/messages/subscribe'
+  index-data-subscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: 'After subscribing, the server sends :
+
+      - an acknowledgement
+
+      - followed by a snapshot
+
+      - followed by incremental updates.
+
+      '
+    messages:
+    - $ref: '#/channels/index-data-data/messages/subscribe-ack'
+    - $ref: '#/channels/index-data-data/messages/subscribe-msg-0'
+    - $ref: '#/channels/index-data-data/messages/subscribe-msg-1'
+  index-data-subscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: In case of *invalid* subscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/index-data-data/messages/subscribe-nack'
+  index-data-keepalive-ping:
+    action: send
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: '## Keepalive
+
+      In case nothing is subscribed to, keep the websocket connection alive.
+
+      '
+    messages:
+    - $ref: '#/channels/index-data-data/messages/keepalive-ping'
+  index-data-keepalive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: 'Acknowledgement returned by the server in response to a keepalive-ping.
+
+      '
+    messages:
+    - $ref: '#/channels/index-data-data/messages/keepalive-pong'
+  index-data-unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: '## Unsubscribe
+
+      Closes every open subscription matching the given topic and asset symbol,
+
+      while keeping your websocket opened.
+
+      '
+    messages:
+    - $ref: '#/channels/index-data-data/messages/unsubscribe'
+  index-data-unsubscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: After unsubscribing, the server sends an acknowledgement.
+    messages:
+    - $ref: '#/channels/index-data-data/messages/unsubscribe-ack'
+  index-data-unsubscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/index-data-data'
+    description: In case of *invalid* unsubscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/index-data-data/messages/unsubscribe-nack'
+  private-data-subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Subscribe
+
+      Multiple subscriptions could be opened within the same websocket.
+
+
+      The topics & accounts to be subscribed are controlled by the parameters in
+
+      the subscription message listed below.
+
+
+      After subscribing, the server sends :
+
+      - an acknowledgement
+
+      - then an initial snapshot
+
+      - followed by incremental updates.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe'
+  private-data-subscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: 'After subscribing, the server sends an acknowledgement, then an initial
+
+      snapshot, followed by incremental updates for each subscribed topic.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-ack'
+  private-data-subscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: 'In case of *invalid* subscription message, an error rejection would be sent.
+
+
+      This also includes trading account [access rejections](/websocket/protocol/authentication#websocket-subscription)
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-nack'
+  private-data-receive-orders:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive Orders
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-orders'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-orders'
+  private-data-receive-trades:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive Trades
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-trades'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-trades'
+  private-data-receive-assetAccounts:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive Asset Accounts
+
+      **V1TAAssetAccount** provides a more granular view of the assets in your trading account compared to **V1TASpotAccount**.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-assetAccounts'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-assetAccounts'
+  private-data-receive-tradingAccounts:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive Trading Accounts
+
+      - Provides a summary of the total borrowed and total collateral values on the specific trading account id.
+
+      **totalBorrowedQuantity** and **totalCollateralQuantity** do not represent the absolute quantity of the borrowed assets
+
+      and are notional values represented in the reference asset.
+
+      - **Snapshot** contains a list with a single entry corresponding to the trading account id specified in
+
+      the **tradingAccountId** query parameter when opening the WebSocket connection.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-tradingAccounts'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-tradingAccounts'
+  private-data-receive-derivativesPositionsV2:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive Derivatives Positions (V2)
+
+      Provide a detail view of the derivative position of each market.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-derivativesPositionsV2'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-derivativesPositionsV2'
+  private-data-receive-ammInstructions:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive AMM Instructions
+
+      - Provides updates of the active AMM instructions on the specific trading account id.
+
+      - This topic *does not* provide snapshot
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-ammInstructions'
+  private-data-receive-mmpTrigger:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive MMP Triggers
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-mmpTrigger'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-mmpTrigger'
+  private-data-receive-mmpRequest:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Receive MMP Requests
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-0-mmpRequest'
+    - $ref: '#/channels/private-data-data/messages/subscribe-msg-1-mmpRequest'
+  private-data-keepalive-ping:
+    action: send
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Keepalive
+
+      In case nothing is subscribed to, keep the websocket connection alive.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/keepalive-ping'
+  private-data-keepalive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: 'Acknowledgement returned by the server in response to a keepalive-ping.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/keepalive-pong'
+  private-data-unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: '## Unsubscribe
+
+      Closes the subscription opened for the given topic and trading account,
+
+      while keeping your websocket opened.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/unsubscribe'
+  private-data-unsubscribe-ack:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: 'After unsubscribing, the server sends an acknowledgement naming the
+
+      topic and trading account.
+
+      '
+    messages:
+    - $ref: '#/channels/private-data-data/messages/unsubscribe-ack'
+  private-data-unsubscribe-nack:
+    action: receive
+    channel:
+      $ref: '#/channels/private-data-data'
+    description: In case of *invalid* unsubscription message, an error rejection would be sent.
+    messages:
+    - $ref: '#/channels/private-data-data/messages/unsubscribe-nack'
+components:
+  schemas:
+    MarketDataOrderbookJsonRpcRequestId:
+      type: string
+      description: Client-supplied request identifier, echoed back by the server in the acknowledgement
+      example: '1611082473000'
+    MarketDataOrderbookJsonRpcVersion:
+      description: Version of the Json RPC protocol
+      example: '2.0'
+    MarketDataOrderbookJsonRpcCommandType:
+      description: '"command"'
+      example: command
+    MarketDataOrderbookRejectionPayload:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/MarketDataOrderbookJsonRpcRequestId'
+        jsonrpc:
+          $ref: '#/components/schemas/MarketDataOrderbookJsonRpcVersion'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: a high-level code for the error
+              example: '-32602'
+            errorCode:
+              type: string
+              description: a precise typed error code
+              example: '29013'
+            errorCodeName:
+              type: string
+              description: An explanation of which value was invalid
+              example: '''abcde'' is not a valid topic'
+    MarketDataOrderbookTopicSubscriptionParams:
+      type: object
+      required:
+      - topic
+      - symbol
+      properties:
+        topic:
+          type: string
+          description: '- l1Orderbook (l1 order book)
+
+            - l2Orderbook (l2 order book)
+
+            '
+          example: l1Orderbook
+        symbol:
+          type: string
+          description: Market symbol, such as BTCUSD or ETHUSDC
+          example: BTCUSD
+    MarketDataTradesJsonRpcRequestId:
+      type: string
+      description: Client-supplied request identifier, echoed back by the server in the acknowledgement
+      example: '1611082473000'
+    MarketDataTradesJsonRpcVersion:
+      description: Version of the Json RPC protocol
+      example: '2.0'
+    MarketDataTradesJsonRpcCommandType:
+      description: '"command"'
+      example: command
+    MarketDataTradesAnonymousTrade:
+      type: object
+      properties:
+        tradeId:
+          type: string
+          description: Unique trade id
+        symbol:
+          type: string
+          description: Market symbol
+        price:
+          type: string
+          description: Price, see asset value format
+        quantity:
+          type: string
+          description: Quantity, see asset value format
+        side:
+          type: string
+          description: Order side
+        isTaker:
+          type: boolean
+          description: Denotes whether this is a taker's trade
+        otcMatchId:
+          type: string
+          description: Unique OTC match id
+        otcTradeId:
+          type: string
+          description: Unique Bullish OTC trade id
+        clientOtcTradeId:
+          type: string
+          description: Unique client OTC trade id
+        createdAtTimestamp:
+          type: string
+          description: Denotes the time the order was ACK'd by the exchange
+        createdAtDatetime:
+          type: string
+          description: Denotes the time the order was ACK'd by the exchange, ISO 8601 with millisecond as string
+        publishedAtTimestamp:
+          type: string
+          description: Denotes the time the update was broadcasted to connected WebSockets
+        auctionId:
+          type: string
+          description: Unique Bullish auction identifier. Present only for auction trades
+    MarketDataTradesRejectionPayload:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/MarketDataTradesJsonRpcRequestId'
+        jsonrpc:
+          $ref: '#/components/schemas/MarketDataTradesJsonRpcVersion'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: a high-level code for the error
+              example: '-32602'
+            errorCode:
+              type: string
+              description: a precise typed error code
+              example: '29013'
+            errorCodeName:
+              type: string
+              description: An explanation of which value was invalid
+              example: '''abcde'' is not a valid topic'
+    MarketDataTradesTopicSubscriptionParams:
+      type: object
+      required:
+      - topic
+      - symbol
+      properties:
+        topic:
+          type: string
+          description: '"anonymousTrades"'
+          example: anonymousTrades
+        symbol:
+          type: string
+          description: Market symbol, such as BTCUSD or ETHUSDC
+          example: BTCUSD
+    MarketDataTicksJsonRpcRequestId:
+      type: string
+      description: Client-supplied request identifier, echoed back by the server in the acknowledgement
+      example: '1611082473000'
+    MarketDataTicksJsonRpcVersion:
+      description: Version of the Json RPC protocol
+      example: '2.0'
+    MarketDataTicksJsonRpcCommandType:
+      description: '"command"'
+      example: command
+    MarketDataTicksRejectionPayload:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/MarketDataTicksJsonRpcRequestId'
+        jsonrpc:
+          $ref: '#/components/schemas/MarketDataTicksJsonRpcVersion'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: a high-level code for the error
+              example: '-32602'
+            errorCode:
+              type: string
+              description: a precise typed error code
+              example: '29013'
+            errorCodeName:
+              type: string
+              description: An explanation of which value was invalid
+              example: '''abcde'' is not a valid topic'
+    MarketDataTicksUnsubscriptionParams:
+      type: object
+      required:
+      - topic
+      - symbol
+      properties:
+        topic:
+          type: string
+          description: '"tick"'
+          example: tick
+        symbol:
+          type: string
+          description: Market symbol subscribed to, such as BTCUSD or ETHUSDC
+          example: BTCUSD
+    AuctionNoii:
+      type: object
+      properties:
+        auctionId:
+          type: string
+          description: Auction identifier
+        eventType:
+          type: string
+          description: UPDATE (periodic NOII during lockdown) or CROSS (auction cross completed)
+          enum:
+          - UPDATE
+          - CROSS
+          example: UPDATE
+        symbol:
+          type: string
+          description: Market symbol
+          example: BTCUSDC
+        timestamp:
+          type: string
+          description: Event timestamp, ISO 8601 with millisecond as string
+        clearingPrice:
+          type: string
+          description: Final clearing price (applicable for CROSS eventType)
+        farPrice:
+          type: string
+          description: Indicative clearing price from auction orders (applicable for UPDATE eventType)
+        referencePrice:
+          type: string
+          description: Last Trade Price on Regular Continuous Orderbook; if not available, then Index Price
+        imbalanceDirection:
+          type: string
+          description: BUY, SELL, or NONE
+          enum:
+          - BUY
+          - SELL
+          - NONE
+          example: BUY
+        imbalanceQuantity:
+          type: string
+          description: Imbalance quantity
+        pairedQuantity:
+          type: string
+          description: Matched volume
+    AuctionPhase:
+      type: object
+      properties:
+        auctionId:
+          type: string
+          description: Auction identifier
+        eventType:
+          type: string
+          description: AUCTION_STARTED, AUCTION_LOCKDOWN, AUCTION_CROSS_POSTPONED, or AUCTION_CROSS_COMPLETED
+          enum:
+          - AUCTION_STARTED
+          - AUCTION_LOCKDOWN
+          - AUCTION_CROSS_POSTPONED
+          - AUCTION_CROSS_COMPLETED
+          example: AUCTION_STARTED
+        phase:
+          type: string
+          description: Current auction phase
+          enum:
+          - ACCUMULATION
+          - LOCKDOWN
+          - CROSS
+          - COOLING
+          example: ACCUMULATION
+        symbol:
+          type: string
+          description: Market symbol
+          example: BTCUSDC
+        timestamp:
+          type: string
+          description: Event timestamp, ISO 8601 with millisecond as string
+        startTime:
+          type: string
+          description: Accumulation start time, ISO 8601 with millisecond as string
+        lockdownTime:
+          type: string
+          description: Lockdown start time, ISO 8601 with millisecond as string
+        scheduledCrossTime:
+          type: string
+          description: Scheduled cross time, ISO 8601 with millisecond as string
+        createAuctionOrderEnabled:
+          type: boolean
+          description: Whether new auction orders can be placed in the current phase
+        amendAuctionOrderEnabled:
+          type: boolean
+          description: Whether existing auction orders can be amended in the current phase
+        cancelAuctionOrderEnabled:
+          type: boolean
+          description: Whether existing auction orders can be cancelled in the current phase
+        message:
+          type: string
+          description: Optional message (e.g. reason for postponement)
+        createdAt:
+          type: string
+          description: denotes the time the phase event was created, ISO 8601 with millisecond as string
+        updatedAt:
+          type: string
+          description: denotes the time the phase event was last updated, ISO 8601 with millisecond as string
+    AuctionRejectionPayload:
+      type: object
+      properties:
+        jsonrpc:
+          $ref: '#/components/schemas/AuctionJsonRpcVersion'
+        id:
+          $ref: '#/components/schemas/AuctionJsonRpcRequestId'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: a high-level code for the error
+              example: '-32602'
+            errorCode:
+              type: string
+              description: a precise typed error code
+              example: '29013'
+            errorCodeName:
+              type: string
+              description: An explanation of which value was invalid
+              example: '''abcde'' is not a valid topic'
+    AuctionUnsubscriptionParams:
+      type: object
+      required:
+      - topic
+      - symbol
+      properties:
+        topic:
+          type: string
+          description: '"noii" or "phase"'
+          example: noii
+        symbol:
+          type: string
+          description: Market symbol subscribed to, such as BTCUSDC
+          example: BTCUSDC
+    AuctionJsonRpcRequestId:
+      type: string
+      description: Client-supplied request identifier, echoed back by the server in the acknowledgement
+      example: '1'
+    AuctionJsonRpcVersion:
+      type: string
+      description: '"2.0"'
+      example: '2.0'
+    AuctionJsonRpcCommandType:
+      description: '"command"'
+      example: command
+    IndexDataRejectionPayload:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/IndexDataJsonRpcRequestId'
+        jsonrpc:
+          $ref: '#/components/schemas/IndexDataJsonRpcVersion'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: a high-level code for the error
+              example: '-32602'
+            errorCode:
+              type: string
+              description: a precise typed error code
+              example: '29013'
+            errorCodeName:
+              type: string
+              description: An explanation of which value was invalid
+              example: '''abcde'' is not a valid topic'
+    IndexDataUnsubscriptionParams:
+      type: object
+      required:
+      - topic
+      - assetSymbol
+      properties:
+        topic:
+          type: string
+          description: '"indexPrice"'
+          example: indexPrice
+        assetSymbol:
+          type: string
+          description: Asset symbol subscribed to, such as BTC or USDC. Matched case-insensitively against the symbol used
+            at subscribe time.
+          example: USDC
+    IndexDataJsonRpcRequestId:
+      type: string
+      description: Client-supplied request identifier, echoed back by the server in the acknowledgement
+      example: '1611082473000'
+    IndexDataJsonRpcVersion:
+      description: Version of the Json RPC protocol
+      example: '2.0'
+    IndexDataJsonRpcCommandType:
+      description: '"command"'
+      example: command
+    PrivateDataJsonRpcRequestId:
+      type: string
+      description: Client-supplied request identifier, echoed back by the server in the acknowledgement
+      example: '1611082473000'
+    PrivateDataJsonRpcVersion:
+      description: Version of the Json RPC protocol
+      example: '2.0'
+    PrivateDataJsonRpcCommandType:
+      description: '"command"'
+      example: command
+    PrivateDataRejectionPayload:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/PrivateDataJsonRpcRequestId'
+        jsonrpc:
+          $ref: '#/components/schemas/PrivateDataJsonRpcVersion'
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: a high-level code for the error
+              example: '-32602'
+            errorCode:
+              type: string
+              description: a precise typed error code
+              example: '29013'
+            errorCodeName:
+              type: string
+              description: An explanation of which value was invalid
+              example: '''abcde'' is not a valid topic'

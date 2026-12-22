@@ -1,0 +1,5203 @@
+# Vendored official spec 2026-12-23 from https://docs.bulk.trade/api-reference/openapi.yaml. 
+openapi: 3.0.3
+info:
+  title: Bulk Trade API
+  description: '# BULK TRADE (HTTP & WebSocket) API
+
+
+    One Exchange Infinite Markets.
+
+
+    ## Scheduled 4 October 2026 upgrade
+
+
+    The new post-only modes, size metadata, and account-local/aggregate margin
+
+    guidance in this specification apply after the scheduled upgrade.
+
+    Public account snapshots retain `margin`; optional `agg*` fields report
+
+    parent-plus-isolated totals. Internal SDK `metrics` and `aggregate` objects
+
+    are not public response fields.
+
+
+    ## API Structure
+
+
+    This API is divided into three main sections:
+
+
+    ### 1. Market Data Endpoints (Public, Read-only)
+
+    - Exchange information and symbols
+
+    - Market statistics and tickers
+
+    - Historical candles (OHLCV)
+
+    - Order book snapshots
+
+    - **HTTP**: REST endpoints for queries
+
+    - **WebSocket**: Real-time streams for live data
+
+
+    ### 2. Account Endpoints (Public, Unsigned)
+
+    - Query account state (positions, orders, margin)
+
+    - Query fill history
+
+    - **No signature required** - read-only operations
+
+    - Does not mutate state
+
+
+    ### 3. Transaction Endpoint (Signed, State-Mutating)
+
+    - Single `POST /order` endpoint for all operations
+
+    - Place orders (limit, market), cancel, faucet, settings, agent wallets
+
+    - Unified `Transaction` model with `actions` array
+
+    - **Signature required** - Ed25519 signature of transaction
+
+    - Mutates account state
+
+
+    ## Base URLs
+
+
+    - **HTTP REST (primary)**: `https://mainnet-api1.bulk.trade/api/v1`
+
+    - **WebSocket (primary)**: `wss://mainnet-ws1.bulk.trade`
+
+    - **Testnet HTTP REST**: `https://exchange-api.bulk.trade/api/v1`
+
+    - **Testnet WebSocket**: `wss://exchange-ws1.bulk.trade`
+
+
+    ## Glossary
+
+
+    ### Field Notation
+
+
+    Bulk uses compact field names to minimize bandwidth (critical for HFT):
+
+
+    | Short | Full Name | Description |
+
+    |-------|-----------|-------------|
+
+    | `s` | symbol | Market symbol (e.g., BTC-USD) |
+
+    | `c` | coin | Market symbol in orders / cancel |
+
+    | `px` | price | Price level |
+
+    | `sz` | size | Order/position size |
+
+    | `b` | is_buy | Buy/sell direction (true=buy, false=sell) |
+
+    | `r` | reduce_only | Order only reduces position |
+
+    | `tif` | time_in_force | Order lifetime (GTC/IOC/ALO/ALO_SLIDE/ALO_JOIN) |
+
+    | `o` | open | Open price (candles) |
+
+    | `h` | high | High price (candles) |
+
+    | `l` | low | Low price (candles) |
+
+    | `v` | volume | Trading volume |
+
+    | `n` | count | Number of trades/orders |
+
+    | `T` | close_time | Close timestamp |
+
+    | `oid` | order_id | Order identifier (base58) |
+
+    | `u` | user | User public key |
+
+    | `a` | agent | Agent public key |
+
+    | `d` | delete | Delete flag |
+
+    | `m` | max_leverage | Leverage settings map |
+
+    | `reason` | reason | Fill reason (normal/liquidation/adl) |
+
+
+    ### Order Types
+
+
+    | Action Type | TIF | Description | Use Case |
+
+    |-------------|-----|-------------|----------|
+
+    | `l` | **GTC** | Good Till Cancel | Standard limit order, rests on book |
+
+    | `l` | **IOC** | Immediate or Cancel | Fill available quantity immediately; cancel the remainder |
+
+    | `l` | **ALO** | Add Liquidity Only | Maker-only (post-only) |
+
+    | `m` | N/A | Market Order | Immediate execution at best price |
+
+
+    ### Market Terminology
+
+
+    - **Perpetual**: Perpetual futures contract (no expiry)
+
+    - **Mark Price**: Fair value price (used for margin calculations)
+
+    - **Oracle Price**: External reference price
+
+    - **Open Interest**: Exposure in base/contract units; ticker is one-sided, while stats reports gross long-plus-short exposure
+
+    - **Funding Rate**: Periodic payment between longs and shorts
+
+    - **Maker**: Liquidity provider (resting order)
+
+    - **Taker**: Liquidity consumer (aggressive order)
+
+    - **Tick Size**: Minimum price increment
+
+    - **Lot Size**: Minimum order size
+
+
+    ### Timestamp Formats
+
+
+    - Candles, stats, and impact snapshots use Unix milliseconds.
+
+    - Ticker and account event timestamps use Unix nanoseconds.
+
+    - Signed nonces use fresh Unix nanoseconds; use decimal strings for precision.
+
+    - Slot counters are not timestamps. See the API Overview timestamp table.
+
+    '
+  version: 3.0.10
+  contact:
+    name: Junbug
+    url: https://x.com/junbug_sol
+  license:
+    name: Custom
+    url: https://www.custom.com/license
+servers:
+- url: https://mainnet-api1.bulk.trade/api/v1
+  description: Mainnet (Primary)
+- url: https://exchange-api.bulk.trade/api/v1
+  description: Testnet
+tags:
+- name: Market Data
+  description: '**Public, read-only endpoints**
+
+
+    Real-time and historical market data. No authentication required.
+
+
+    **HTTP**: Query historical data
+
+    **WebSocket**: Subscribe to real-time updates
+
+    '
+- name: Account (Unsigned)
+  description: '**Public, read-only, no signature required**
+
+
+    Query account information. Does not mutate state.
+
+    Anyone can query any account''s public data.
+
+    '
+- name: Trading (Signed)
+  description: '**Authenticated, state-mutating endpoints**
+
+
+    Place and cancel orders. Requires Ed25519 signature.
+
+    See "Transaction Signing" section for details.
+
+    '
+x-tagGroups:
+- name: Public (Read-only)
+  tags:
+  - Market Data
+  - Account (Unsigned)
+- name: Authenticated (Write)
+  tags:
+  - Trading (Signed)
+paths:
+  /metrics:
+    get:
+      tags:
+      - Market Data
+      summary: Get runtime metrics snapshot
+      description: 'Returns current runtime metrics as JSON.
+
+
+        If metrics callback wiring is disabled, returns:
+
+        `{ "error": "metrics not configured" }`.
+
+
+        When the validator metrics callback is enabled, the payload includes ingress authentication
+
+        counters under `wire_auth` (`tx_auth_bad_signature`, `tx_auth_unauthorized_signer`).
+
+        '
+      operationId: getMetrics
+      responses:
+        '200':
+          description: Metrics payload
+          content:
+            application/json:
+              examples:
+                runtime:
+                  summary: Illustrative authentication counters (minimal payload)
+                  value:
+                    wire_auth:
+                      tx_auth_bad_signature: 0
+                      tx_auth_unauthorized_signer: 0
+                notConfigured:
+                  summary: Metrics callback not configured
+                  value:
+                    error: metrics not configured
+              schema:
+                type: object
+  /verify:
+    get:
+      tags:
+      - Market Data
+      summary: Verify ledger and committed metrics consistency
+      description: 'Returns ledger verification values (`tx_count`, `tx_xor`, `latest_round`)
+
+        and compares them with committed metrics values when available.
+
+        '
+      operationId: getVerify
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              examples:
+                consistent:
+                  summary: Ledger and committed metrics agree
+                  value:
+                    ledger:
+                      tx_count: 2048
+                      tx_xor: '0000000000000000'
+                      latest_round: 8192
+                    metrics:
+                      committed_count: 2048
+                      committed_xor: '0000000000000000'
+                    match: true
+              schema:
+                type: object
+                properties:
+                  ledger:
+                    type: object
+                    properties:
+                      tx_count:
+                        type: integer
+                      tx_xor:
+                        type: string
+                      latest_round:
+                        type: integer
+                        nullable: true
+                  metrics:
+                    type: object
+                    properties:
+                      committed_count:
+                        type: integer
+                      committed_xor:
+                        type: string
+                  match:
+                    type: boolean
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /exchangeInfo:
+    get:
+      tags:
+      - Market Data
+      summary: Get exchange info
+      description: 'Returns information about all available markets.
+
+        '
+      operationId: getExchangeInfo
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketInfo'
+              example:
+              - symbol: BTC-USD
+                baseAsset: BTC
+                quoteAsset: USD
+                status: TRADING
+                pricePrecision: 1
+                sizeDecimals: 8
+                tickSize: 0.1
+                sizeIncrement: 1.0e-08
+                minNotional: 10.0
+                maxLeverage: 10
+                orderTypes:
+                - LIMIT
+                - MARKET
+                - STOP
+                - TAKE_PROFIT
+                - RANGE
+                - TRIGGER
+                - TRAILING
+                timeInForces:
+                - GTC
+                - IOC
+                - ALO
+                - ALO_SLIDE
+                - ALO_JOIN
+        '500':
+          description: Internal endpoint error
+  /ticker/{symbol}:
+    get:
+      tags:
+      - Market Data
+      summary: Get market statistics
+      description: 'Returns 24-hour statistics for a specific symbol.
+
+        '
+      operationId: getTicker
+      parameters:
+      - $ref: '#/components/parameters/SymbolPath'
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              examples:
+                market:
+                  summary: Illustrative BTC market statistics
+                  value:
+                    symbol: BTC-USD
+                    priceChange: 2500
+                    priceChangePercent: 2.5
+                    lastPrice: 102500
+                    highPrice: 103200
+                    lowPrice: 99750
+                    volume: 1234.56
+                    quoteVolume: 126542400
+                    markPrice: 102480
+                    oraclePrice: 102475
+                    openInterest: 243.9
+                    fundingRate: 0.0001
+                    regime: 0
+                    regimeDt: 6
+                    regimeVol: 0.012
+                    regimeMv: 0
+                    fairBookPx: 102480
+                    fairVol: 0.012
+                    fairBias: 0
+                    timestamp: 1704067200000000000
+              schema:
+                $ref: '#/components/schemas/MarketStats'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /klines:
+    get:
+      tags:
+      - Market Data
+      summary: Get candle history (OHLCV)
+      description: 'Returns historical candlestick data for charting.
+
+
+        **Supported intervals**: 10s, 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d, 3d, 1w, 1M
+
+        '
+      operationId: getKlines
+      parameters:
+      - $ref: '#/components/parameters/SymbolQuery'
+      - $ref: '#/components/parameters/Interval'
+      - $ref: '#/components/parameters/StartTime'
+      - $ref: '#/components/parameters/EndTime'
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              examples:
+                candles:
+                  summary: One illustrative BTC candle
+                  value:
+                  - t: 1704067200000
+                    T: 1704067259999
+                    o: 102400
+                    h: 102550
+                    l: 102350
+                    c: 102500
+                    v: 12.5
+                    n: 42
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Candle'
+        '400':
+          description: Invalid symbol, interval, or timestamp
+        '404':
+          description: No candle data found for the requested market
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /l2book:
+    get:
+      tags:
+      - Market Data
+      summary: Get L2 order book
+      description: 'Returns current order book snapshot with optional filtering.
+
+        '
+      operationId: getL2Book
+      parameters:
+      - name: type
+        in: query
+        required: true
+        description: Must be "l2book"
+        schema:
+          type: string
+          enum:
+          - l2book
+      - name: coin
+        in: query
+        required: true
+        description: Market symbol
+        schema:
+          type: string
+          example: BTC-USD
+      - name: nlevels
+        in: query
+        required: false
+        description: Number of price levels to return per side
+        schema:
+          type: integer
+          example: 10
+      - name: aggregation
+        in: query
+        required: false
+        description: Price increment for aggregation (in quote currency)
+        schema:
+          type: number
+          format: double
+          example: 0.5
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              examples:
+                snapshot:
+                  summary: BTC snapshot with one level per side
+                  value:
+                    updateType: snapshot
+                    symbol: BTC-USD
+                    levels:
+                    - - px: 102499.9
+                        sz: 0.5
+                        n: 2
+                    - - px: 102500.1
+                        sz: 0.75
+                        n: 3
+                    timestamp: 1704067200000
+              schema:
+                $ref: '#/components/schemas/BookUpdate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /stats:
+    get:
+      tags:
+      - Market Data
+      summary: Get exchange statistics
+      description: 'Returns exchange statistics with optional symbol filtering.
+
+
+        Only rolling 24h statistics are available. Aggregate queries (`symbol` omitted) are
+
+        cached with 600s TTL; symbol-specific queries bypass cache. The markets array is sorted by
+
+        `quoteVolume` descending.
+
+
+        `period` accepts `1d` or `24h`; other values return HTTP 400. Responses always use `1d`.
+
+        Open interest is gross long-plus-short exposure (twice the one-sided ticker value).
+
+        Funding rates are hourly decimals; annualized rates multiply by 24 × 365 without compounding.
+
+        '
+      operationId: getExchangeStats
+      parameters:
+      - name: period
+        in: query
+        required: false
+        description: 'Rolling 24-hour period. Use `1d` (one day) or its alias `24h`.
+
+          If omitted, defaults to `1d`.
+
+          '
+        schema:
+          type: string
+          enum:
+          - 1d
+          - 24h
+          default: 1d
+        examples:
+          default:
+            value: 1d
+          alias:
+            value: 24h
+      - name: symbol
+        in: query
+        required: false
+        description: Optional symbol filter (e.g. BTC-USD)
+        schema:
+          type: string
+          example: BTC-USD
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeStats'
+              examples:
+                aggregate:
+                  summary: Aggregate stats across all markets
+                  value:
+                    timestamp: 1704067200000
+                    period: 1d
+                    volume:
+                      totalUsd: 126542400.0
+                    openInterest:
+                      totalUsd: 49989744.0
+                    funding:
+                      rates:
+                        BTC-USD:
+                          current: 0.0001
+                          annualized: 0.876
+                    markets:
+                    - symbol: BTC-USD
+                      volume: 1234.56
+                      quoteVolume: 126542400.0
+                      openInterest: 487.8
+                      fundingRate: 0.0001
+                      fundingRateAnnualized: 0.876
+                      lastPrice: 102500.0
+                      markPrice: 102480.0
+                symbolFiltered:
+                  summary: Symbol-filtered stats
+                  value:
+                    timestamp: 1704067200000
+                    period: 1d
+                    volume:
+                      totalUsd: 126542400.0
+                    openInterest:
+                      totalUsd: 49989744.0
+                    funding:
+                      rates:
+                        BTC-USD:
+                          current: 0.0001
+                          annualized: 0.876
+                    markets:
+                    - symbol: BTC-USD
+                      volume: 1234.56
+                      quoteVolume: 126542400.0
+                      openInterest: 487.8
+                      fundingRate: 0.0001
+                      fundingRateAnnualized: 0.876
+                      lastPrice: 102500.0
+                      markPrice: 102480.0
+                unknownSymbol:
+                  summary: Unknown symbol still returns 200 with empty/zero stats
+                  value:
+                    timestamp: 1704067200000
+                    period: 1d
+                    volume:
+                      totalUsd: 0.0
+                    openInterest:
+                      totalUsd: 0.0
+                    funding:
+                      rates: {}
+                    markets: []
+        '400':
+          description: Unsupported period; only 1d and 24h are accepted
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /riskSurfaces:
+    get:
+      tags:
+      - Market Data
+      summary: Get all regime risk surfaces for a market
+      description: 'Returns the complete risk configuration surface set for one market across all regimes.
+
+        This is a read-only snapshot endpoint and does not mutate state.
+
+        '
+      operationId: getRiskSurfaces
+      parameters:
+      - name: market
+        in: query
+        required: true
+        description: Market symbol or coin symbol (for example `BTC-USD` or `BTC`)
+        schema:
+          type: string
+          example: BTC-USD
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              examples:
+                surface:
+                  summary: Illustrative two-by-two risk grid
+                  value:
+                    symbol: BTC-USD
+                    liveRegime: 0
+                    leverage:
+                      min: 5
+                      max: 40
+                      margin_0: 250000
+                      margin_half: 2500000
+                    surfaces:
+                    - regime: 0
+                      leverage:
+                      - 5
+                      - 10
+                      notionals:
+                      - 10000
+                      - 100000
+                      buy:
+                      - - mmrO: 0.04
+                          mmrE: 0.03
+                          p: 0.98
+                        - mmrO: 0.05
+                          mmrE: 0.04
+                          p: 0.98
+                      - - mmrO: 0.05
+                          mmrE: 0.04
+                          p: 0.98
+                        - mmrO: 0.06
+                          mmrE: 0.05
+                          p: 0.98
+                      sell:
+                      - - mmrO: 0.04
+                          mmrE: 0.03
+                          p: 0.98
+                        - mmrO: 0.05
+                          mmrE: 0.04
+                          p: 0.98
+                      - - mmrO: 0.05
+                          mmrE: 0.04
+                          p: 0.98
+                        - mmrO: 0.06
+                          mmrE: 0.05
+                          p: 0.98
+                    corrs: []
+              schema:
+                $ref: '#/components/schemas/RiskSurfaces'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /impact:
+    get:
+      tags:
+      - Market Data
+      summary: Get the latest size-impact curve for a market
+      description: 'Returns the latest executor-published liquidation-size impact curve cached for one market.
+
+        Returns `404` until the first curve has been published for the requested symbol.
+
+        '
+      operationId: getImpact
+      parameters:
+      - name: market
+        in: query
+        required: true
+        description: Exact market symbol, for example `BTC-USD`
+        schema:
+          type: string
+          example: BTC-USD
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Latest cached impact curve
+          content:
+            application/json:
+              examples:
+                curves:
+                  summary: Illustrative symmetric buy and sell impact curves
+                  value:
+                    symbol: BTC-USD
+                    timestamp: 1704067200000
+                    full:
+                      buy: &id001
+                        logMin: 0
+                        logRange: 4.605170185988092
+                        bps:
+                        - 1
+                        - 1.02
+                        - 1.04
+                        - 1.06
+                        - 1.08
+                        - 1.1
+                        - 1.12
+                        - 1.14
+                        - 1.16
+                        - 1.18
+                        - 1.2
+                        - 1.22
+                        - 1.24
+                        - 1.26
+                        - 1.28
+                        - 1.3
+                        - 1.32
+                        - 1.34
+                        - 1.36
+                        - 1.38
+                        - 1.4
+                        - 1.42
+                        - 1.44
+                        - 1.46
+                        - 1.48
+                        - 1.5
+                        - 1.52
+                        - 1.54
+                        - 1.56
+                        - 1.58
+                        - 1.6
+                        - 1.62
+                        - 1.64
+                        - 1.66
+                        - 1.68
+                        - 1.7
+                        - 1.72
+                        - 1.74
+                        - 1.76
+                        - 1.78
+                        - 1.8
+                        - 1.82
+                        - 1.84
+                        - 1.86
+                        - 1.88
+                        - 1.9
+                        - 1.92
+                        - 1.94
+                        - 1.96
+                        - 1.98
+                        - 2
+                        - 2.02
+                        - 2.04
+                        - 2.06
+                        - 2.08
+                        - 2.1
+                        - 2.12
+                        - 2.14
+                        - 2.16
+                        - 2.18
+                        - 2.2
+                        - 2.22
+                        - 2.24
+                        - 2.26
+                        - 2.28
+                        - 2.3
+                        - 2.32
+                        - 2.34
+                        - 2.36
+                        - 2.38
+                        - 2.4
+                        - 2.42
+                        - 2.44
+                        - 2.46
+                        - 2.48
+                        - 2.5
+                        - 2.52
+                        - 2.54
+                        - 2.56
+                        - 2.58
+                        - 2.6
+                        - 2.62
+                        - 2.64
+                        - 2.66
+                        - 2.68
+                        - 2.7
+                        - 2.72
+                        - 2.74
+                        - 2.76
+                        - 2.78
+                        - 2.8
+                        - 2.82
+                        - 2.84
+                        - 2.86
+                        - 2.88
+                        - 2.9
+                        - 2.92
+                        - 2.94
+                        - 2.96
+                        - 2.98
+                        - 3
+                        - 3.02
+                        - 3.04
+                        - 3.06
+                        - 3.08
+                        - 3.1
+                        - 3.12
+                        - 3.14
+                        - 3.16
+                        - 3.18
+                        - 3.2
+                        - 3.22
+                        - 3.24
+                        - 3.26
+                        - 3.28
+                        - 3.3
+                        - 3.32
+                        - 3.34
+                        - 3.36
+                        - 3.38
+                        - 3.4
+                        - 3.42
+                        - 3.44
+                        - 3.46
+                        - 3.48
+                        - 3.5
+                        - 3.52
+                        - 3.54
+                        - 3.56
+                        - 3.58
+                        - 3.6
+                        - 3.62
+                        - 3.64
+                        - 3.66
+                        - 3.68
+                        - 3.7
+                        - 3.72
+                        - 3.74
+                        - 3.76
+                        - 3.78
+                        - 3.8
+                        - 3.82
+                        - 3.84
+                        - 3.86
+                        - 3.88
+                        - 3.9
+                        - 3.92
+                        - 3.94
+                        - 3.96
+                        - 3.98
+                        - 4
+                        - 4.02
+                        - 4.04
+                        - 4.06
+                        - 4.08
+                        - 4.1
+                        - 4.12
+                        - 4.14
+                        - 4.16
+                        - 4.18
+                        - 4.2
+                        - 4.22
+                        - 4.24
+                        - 4.26
+                        - 4.28
+                        - 4.3
+                        - 4.32
+                        - 4.34
+                        - 4.36
+                        - 4.38
+                        - 4.4
+                        - 4.42
+                        - 4.44
+                        - 4.46
+                        - 4.48
+                        - 4.5
+                        - 4.52
+                        - 4.54
+                        - 4.56
+                        - 4.58
+                        - 4.6
+                        - 4.62
+                        - 4.64
+                        - 4.66
+                        - 4.68
+                        - 4.7
+                        - 4.72
+                        - 4.74
+                        - 4.76
+                        - 4.78
+                        - 4.8
+                        - 4.82
+                        - 4.84
+                        - 4.86
+                        - 4.88
+                        - 4.9
+                        - 4.92
+                        - 4.94
+                        - 4.96
+                        - 4.98
+                        - 5
+                        - 5.02
+                        - 5.04
+                        - 5.06
+                        - 5.08
+                        - 5.1
+                        - 5.12
+                        - 5.14
+                        - 5.16
+                        - 5.18
+                        - 5.2
+                        - 5.22
+                        - 5.24
+                        - 5.26
+                        - 5.28
+                        - 5.3
+                        - 5.32
+                        - 5.34
+                        - 5.36
+                        - 5.38
+                        - 5.4
+                        - 5.42
+                        - 5.44
+                        - 5.46
+                        - 5.48
+                        - 5.5
+                        - 5.52
+                        - 5.54
+                        - 5.56
+                        - 5.58
+                        - 5.6
+                        - 5.62
+                        - 5.64
+                        - 5.66
+                        - 5.68
+                        - 5.7
+                        - 5.72
+                        - 5.74
+                        - 5.76
+                        - 5.78
+                        - 5.8
+                        - 5.82
+                        - 5.84
+                        - 5.86
+                        - 5.88
+                        - 5.9
+                        - 5.92
+                        - 5.94
+                        - 5.96
+                        - 5.98
+                      sell: *id001
+                    book:
+                      buy: &id002
+                        logMin: 0
+                        logRange: 4.605170185988092
+                        bps:
+                        - 0.5
+                        - 0.51
+                        - 0.52
+                        - 0.53
+                        - 0.54
+                        - 0.55
+                        - 0.56
+                        - 0.57
+                        - 0.58
+                        - 0.59
+                        - 0.6
+                        - 0.61
+                        - 0.62
+                        - 0.63
+                        - 0.64
+                        - 0.65
+                        - 0.66
+                        - 0.67
+                        - 0.68
+                        - 0.69
+                        - 0.7
+                        - 0.71
+                        - 0.72
+                        - 0.73
+                        - 0.74
+                        - 0.75
+                        - 0.76
+                        - 0.77
+                        - 0.78
+                        - 0.79
+                        - 0.8
+                        - 0.81
+                        - 0.82
+                        - 0.83
+                        - 0.84
+                        - 0.85
+                        - 0.86
+                        - 0.87
+                        - 0.88
+                        - 0.89
+                        - 0.9
+                        - 0.91
+                        - 0.92
+                        - 0.93
+                        - 0.94
+                        - 0.95
+                        - 0.96
+                        - 0.97
+                        - 0.98
+                        - 0.99
+                        - 1
+                        - 1.01
+                        - 1.02
+                        - 1.03
+                        - 1.04
+                        - 1.05
+                        - 1.06
+                        - 1.07
+                        - 1.08
+                        - 1.09
+                        - 1.1
+                        - 1.11
+                        - 1.12
+                        - 1.13
+                        - 1.14
+                        - 1.15
+                        - 1.16
+                        - 1.17
+                        - 1.18
+                        - 1.19
+                        - 1.2
+                        - 1.21
+                        - 1.22
+                        - 1.23
+                        - 1.24
+                        - 1.25
+                        - 1.26
+                        - 1.27
+                        - 1.28
+                        - 1.29
+                        - 1.3
+                        - 1.31
+                        - 1.32
+                        - 1.33
+                        - 1.34
+                        - 1.35
+                        - 1.36
+                        - 1.37
+                        - 1.38
+                        - 1.39
+                        - 1.4
+                        - 1.41
+                        - 1.42
+                        - 1.43
+                        - 1.44
+                        - 1.45
+                        - 1.46
+                        - 1.47
+                        - 1.48
+                        - 1.49
+                        - 1.5
+                        - 1.51
+                        - 1.52
+                        - 1.53
+                        - 1.54
+                        - 1.55
+                        - 1.56
+                        - 1.57
+                        - 1.58
+                        - 1.59
+                        - 1.6
+                        - 1.61
+                        - 1.62
+                        - 1.63
+                        - 1.64
+                        - 1.65
+                        - 1.66
+                        - 1.67
+                        - 1.68
+                        - 1.69
+                        - 1.7
+                        - 1.71
+                        - 1.72
+                        - 1.73
+                        - 1.74
+                        - 1.75
+                        - 1.76
+                        - 1.77
+                        - 1.78
+                        - 1.79
+                        - 1.8
+                        - 1.81
+                        - 1.82
+                        - 1.83
+                        - 1.84
+                        - 1.85
+                        - 1.86
+                        - 1.87
+                        - 1.88
+                        - 1.89
+                        - 1.9
+                        - 1.91
+                        - 1.92
+                        - 1.93
+                        - 1.94
+                        - 1.95
+                        - 1.96
+                        - 1.97
+                        - 1.98
+                        - 1.99
+                        - 2
+                        - 2.01
+                        - 2.02
+                        - 2.03
+                        - 2.04
+                        - 2.05
+                        - 2.06
+                        - 2.07
+                        - 2.08
+                        - 2.09
+                        - 2.1
+                        - 2.11
+                        - 2.12
+                        - 2.13
+                        - 2.14
+                        - 2.15
+                        - 2.16
+                        - 2.17
+                        - 2.18
+                        - 2.19
+                        - 2.2
+                        - 2.21
+                        - 2.22
+                        - 2.23
+                        - 2.24
+                        - 2.25
+                        - 2.26
+                        - 2.27
+                        - 2.28
+                        - 2.29
+                        - 2.3
+                        - 2.31
+                        - 2.32
+                        - 2.33
+                        - 2.34
+                        - 2.35
+                        - 2.36
+                        - 2.37
+                        - 2.38
+                        - 2.39
+                        - 2.4
+                        - 2.41
+                        - 2.42
+                        - 2.43
+                        - 2.44
+                        - 2.45
+                        - 2.46
+                        - 2.47
+                        - 2.48
+                        - 2.49
+                        - 2.5
+                        - 2.51
+                        - 2.52
+                        - 2.53
+                        - 2.54
+                        - 2.55
+                        - 2.56
+                        - 2.57
+                        - 2.58
+                        - 2.59
+                        - 2.6
+                        - 2.61
+                        - 2.62
+                        - 2.63
+                        - 2.64
+                        - 2.65
+                        - 2.66
+                        - 2.67
+                        - 2.68
+                        - 2.69
+                        - 2.7
+                        - 2.71
+                        - 2.72
+                        - 2.73
+                        - 2.74
+                        - 2.75
+                        - 2.76
+                        - 2.77
+                        - 2.78
+                        - 2.79
+                        - 2.8
+                        - 2.81
+                        - 2.82
+                        - 2.83
+                        - 2.84
+                        - 2.85
+                        - 2.86
+                        - 2.87
+                        - 2.88
+                        - 2.89
+                        - 2.9
+                        - 2.91
+                        - 2.92
+                        - 2.93
+                        - 2.94
+                        - 2.95
+                        - 2.96
+                        - 2.97
+                        - 2.98
+                        - 2.99
+                      sell: *id002
+              schema:
+                $ref: '#/components/schemas/Impact'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /account:
+    post:
+      tags:
+      - Account (Unsigned)
+      summary: Query account (unsigned)
+      description: 'Query account information. **No signature required** - read-only operation.
+
+
+        Accepts a JSON body with POST request.
+
+
+        **Query types**:
+
+
+        | `type` | Returns |
+
+        |---|---|
+
+        | `fullAccount` | Complete state (margin + positions + orders + leverage settings) |
+
+        | `openOrders` | Resting live orders (includes conditional orders parked in conditional books) |
+
+        | `feeTier` | Account-only fee-tier quote snapshot (`symbol` optional). For global fee state use `GET /feeState`.
+        |
+
+        | `fills` | Paginated trade fills |
+
+        | `positions` | Paginated closed positions |
+
+        | `fundingHistory` | Paginated funding payments |
+
+        | `orderHistory` | Paginated terminal order states |
+
+        | `activityHistory` | Paginated account activity |
+
+        | `riskHistory` | Paginated liquidation, ADL, and risk-vault events |
+
+
+        History queries return a plain typed `{data, page}` object; current-state queries retain
+
+        their existing array response. History `limit` defaults to 5000 and is
+
+        bounded to 1–5000. A first page may include inclusive `startSlot` and
+
+        `endSlot` bounds. A continuation includes the same `type` and `user`,
+
+        `cursor`, and an optional changed `limit`; it cannot include slot bounds.
+
+        '
+      operationId: getAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountQuery'
+            examples:
+              fullAccount:
+                summary: Get full account state
+                value:
+                  type: fullAccount
+                  user: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+              openOrders:
+                summary: Get open orders only
+                value:
+                  type: openOrders
+                  user: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+              feeTier:
+                summary: Get account fee tier quote
+                value:
+                  type: feeTier
+                  user: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  symbol: BTC-USD
+              fills:
+                summary: Get the first page of fills
+                value:
+                  type: fills
+                  user: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  limit: 500
+                  startSlot: 12000
+                  endSlot: 13000
+              fillsContinuation:
+                summary: Continue a fills page
+                value:
+                  type: fills
+                  user: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  limit: 1000
+                  cursor: opaque-base64url-cursor
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '200':
+          description: Current-state array or complete/default-policy typed history page
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/AccountData'
+                - $ref: '#/components/schemas/HistoryFillPage'
+                - $ref: '#/components/schemas/ClosedPositionHistoryPage'
+                - $ref: '#/components/schemas/FundingPaymentHistoryPage'
+                - $ref: '#/components/schemas/TerminalOrderHistoryPage'
+                - $ref: '#/components/schemas/AccountActivityHistoryPage'
+                - $ref: '#/components/schemas/RiskEventHistoryPage'
+        '206':
+          description: Incomplete history page when partial reads are enabled
+          headers:
+            X-Bulk-History-Status:
+              description: '`partial` or `unknown`'
+              schema:
+                type: string
+                enum:
+                - partial
+                - unknown
+            X-Bulk-History-Min-Available-Slot:
+              description: Earliest authoritative available slot; omitted when unknown
+              schema:
+                type: integer
+                format: int64
+                minimum: 0
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/HistoryFillPage'
+                - $ref: '#/components/schemas/ClosedPositionHistoryPage'
+                - $ref: '#/components/schemas/FundingPaymentHistoryPage'
+                - $ref: '#/components/schemas/TerminalOrderHistoryPage'
+                - $ref: '#/components/schemas/AccountActivityHistoryPage'
+                - $ref: '#/components/schemas/RiskEventHistoryPage'
+        '400':
+          $ref: '#/components/responses/HistoryBadRequest'
+        '404':
+          $ref: '#/components/responses/AccountNotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '409':
+          $ref: '#/components/responses/HistoryConflict'
+        '410':
+          $ref: '#/components/responses/HistoryCursorExpired'
+        '422':
+          $ref: '#/components/responses/AccountUnprocessable'
+        '500':
+          $ref: '#/components/responses/AccountServerError'
+        '503':
+          $ref: '#/components/responses/HistoryUnavailable'
+  /feeState:
+    get:
+      tags:
+      - Account (Unsigned)
+      summary: Query protocol fee state (unsigned)
+      description: 'Returns active fee policy/schedule state for protocol/global scopes.
+
+        This endpoint is read-only and unsigned.
+
+        '
+      operationId: getProtocolFeeState
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              examples:
+                state:
+                  summary: Illustrative protocol fee state without an account quote
+                  value:
+                    stamp: 1704067200000000000
+                    slot: 8192
+                    globalPolicyActive: true
+                    instrumentOverridesActive: 0
+                    scheduledGlobalDepth: 0
+                    scheduledTotalDepth: 0
+                    nextActivationSlot: null
+                    settledFills: 42
+                    totalMakerFees: 12.5
+                    totalTakerFees: 25
+                    totalProtocolSettlement: 37.5
+                    scopes: []
+                    accountQuote: null
+              schema:
+                $ref: '#/components/schemas/FeeState'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /order:
+    post:
+      tags:
+      - Trading (Signed)
+      summary: Submit transaction (signed)
+      description: 'Unified endpoint for all state-mutating operations. **Requires Ed25519 signature**.
+
+
+        Uses a unified `Transaction` model with an `actions` array containing any combination of
+
+        action types. Each action is a tagged object in the `actions` array.
+
+
+        **Action types**:
+
+
+        | Tag | Action |
+
+        |---|---|
+
+        | `l` | Place a resting limit order (GTC, IOC, ALO) |
+
+        | `m` | Execute at market price |
+
+        | `mod` | Modify an existing order |
+
+        | `cx` | Cancel a specific order by ID |
+
+        | `cxa` | Cancel all orders (by symbol or all) |
+
+        | `st` | Place stop conditional order |
+
+        | `tp` | Place take-profit conditional order |
+
+        | `rng` | Place range/OCO conditional order |
+
+        | `trig` | Place trigger basket order |
+
+        | `trl` | Place trailing-stop conditional order |
+
+        | `of` | Place an embedded market/limit trigger and register one-shot on-fill consequents |
+
+        | `faucet` | Request testnet funds |
+
+        | `agentWalletCreation` | Register/remove agent wallet |
+
+        | `abc` | Approve a builder-code recipient |
+
+        | `rbc` | Revoke a builder-code recipient |
+
+        | `updateUserSettings` | Update leverage settings |
+
+        | `createSubAccount` | Create a sub-account under the signing master |
+
+        | `removeSubAccount` | Remove a sub-account and sweep margin back |
+
+        | `renameSubAccount` | Rename an existing sub-account |
+
+        | `transfer` | Transfer margin between accounts (internal/external; per-instrument isolated-account top-up) |
+
+        | `whitelistFaucet` | Whitelist account for faucet (admin) |
+
+        | `px` | Submit price action (admin) |
+
+        | `o` | Batch Pyth oracle prices (admin) |
+
+
+        **Batch example**: Cancel an existing order and place new ones:
+
+        ```json
+
+        {"actions": [{"cx": {"c": "BTC-USD", "oid": "..."}}, {"l": {...}}, {"l": {...}}], "nonce": ..., "account": "...",
+        "signer": "...", "signature": "..."}
+
+        ```
+
+
+        **Builder codes**: builder codes are builder-code fees on the wire. Omit `builderCode` when absent.
+
+        Use `{"builderCode":{"to":"...","fee":5}}` on `m`, `l`, `st`, `tp`, `rng`, or `trl` only after
+
+        the account has approved the recipient with `abc`.
+
+        `"builderCode": null` is rejected by the JSON API.
+
+
+        **Signing**: See [Transaction Signing](/api-reference/signing) for complete wincode serialization and signing details.
+
+
+        **Optional header**: `x-bulk-sig-mode: raw | offchain | base58` hints which signature verifier path to try first.
+        Use the mode matching the signed bytes; raw restricts verification to raw, and omission tries raw then base58. See
+        [Offchain Signing Mode](/api-reference/signing#offchain-signing-mode).
+
+        '
+      operationId: submitTransaction
+      parameters:
+      - in: header
+        name: x-bulk-sig-mode
+        required: false
+        description: 'Signature-mode hint. Raw tries only raw; omission tries raw then base58. Offchain and base58 hints try
+          that mode first, then the other supported modes.
+
+          Omit to use the default raw canonical-binary verification path. Set to `offchain` when the
+
+          transaction was signed using the [v0 Solana offchain envelope](/api-reference/signing#offchain-signing-mode).
+
+          '
+        schema:
+          type: string
+          enum:
+          - raw
+          - offchain
+          - base58
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Transaction'
+            examples:
+              limitGTC:
+                summary: GTC Limit Order
+                value:
+                  actions:
+                  - l:
+                      c: BTC-USD
+                      b: true
+                      px: 100000.0
+                      sz: 0.1
+                      tif: GTC
+                      r: false
+                      i: false
+                  nonce: '1704067200000000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              limitIsolated:
+                summary: GTC Limit Order routed into the per-instrument isolated account
+                value:
+                  actions:
+                  - l:
+                      c: BTC-USD
+                      b: true
+                      px: 100000.0
+                      sz: 0.1
+                      tif: GTC
+                      r: false
+                      i: true
+                  nonce: '1704067200030000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              limitFromSubAccount:
+                summary: GTC Limit Order placed from a sub-account (master signs, account = sub pubkey)
+                value:
+                  actions:
+                  - l:
+                      c: BTC-USD
+                      b: true
+                      px: 100000.0
+                      sz: 0.1
+                      tif: GTC
+                      r: false
+                      i: false
+                  nonce: '1704067200031000000'
+                  account: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              marketOrder:
+                summary: Market Order
+                value:
+                  actions:
+                  - m:
+                      c: BTC-USD
+                      b: true
+                      sz: 0.1
+                      r: false
+                      i: false
+                  nonce: '1704067200001000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              marketOrderWithBuilderCode:
+                summary: Market Order with Builder Code
+                value:
+                  actions:
+                  - m:
+                      c: BTC-USD
+                      b: true
+                      sz: 0.1
+                      r: false
+                      i: false
+                      builderCode:
+                        to: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                        fee: 5
+                  nonce: '1704067200021000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              modifyOrder:
+                summary: Modify Order Size
+                value:
+                  actions:
+                  - mod:
+                      oid: Fpa3oVuL3UzjNANAMZZdmrn6D1Zhk83GmBuJpuAWG51F
+                      c: BTC-USD
+                      sz: '0.05'
+                  nonce: '1704067200008000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              cancelSingle:
+                summary: Cancel Single Order
+                value:
+                  actions:
+                  - cx:
+                      c: BTC-USD
+                      oid: order_hash_base58
+                  nonce: '1704067200002000000'
+                  account: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                  signer: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                  signature: rpkxJezRft2xqfFxaqYRCTRtoobV4Z2Btqj6P52bEcAKczLn5Rgf2Yfm37UN4HGJwywR4QkuDjJUkwZ93DB2Fw9
+              cancelAll:
+                summary: Cancel All Orders
+                value:
+                  actions:
+                  - cxa:
+                      c:
+                      - BTC-USD
+                  nonce: '1704067200003000000'
+                  account: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                  signer: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                  signature: rpkxJezRft2xqfFxaqYRCTRtoobV4Z2Btqj6P52bEcAKczLn5Rgf2Yfm37UN4HGJwywR4QkuDjJUkwZ93DB2Fw9
+              stopOrder:
+                summary: Stop Conditional Order
+                value:
+                  actions:
+                  - st:
+                      c: BTC-USD
+                      d: false
+                      sz: 0.25
+                      tr: 98000.0
+                      lim: 97950.0
+                      i: false
+                  nonce: '1704067200011000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              takeProfitOrder:
+                summary: Take-Profit Conditional Order
+                value:
+                  actions:
+                  - tp:
+                      c: BTC-USD
+                      d: true
+                      sz: 0.25
+                      tr: 104000.0
+                      lim: 103950.0
+                      i: false
+                  nonce: '1704067200012000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              rangeOrder:
+                summary: Range / OCO Conditional Order
+                value:
+                  actions:
+                  - rng:
+                      c: BTC-USD
+                      d: true
+                      sz: 0.5
+                      pmin: 96000.0
+                      pmax: 106000.0
+                      lmin: 95950.0
+                      lmax: 105950.0
+                      i: false
+                  nonce: '1704067200013000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              triggerBasket:
+                summary: Trigger Basket Order
+                value:
+                  actions:
+                  - trig:
+                      c: BTC-USD
+                      d: true
+                      tr: 105000.0
+                      actions:
+                      - m:
+                          c: BTC-USD
+                          b: true
+                          sz: 0.1
+                          r: false
+                          i: false
+                      - cx:
+                          c: BTC-USD
+                          oid: old_order_hash_base58
+                  nonce: '1704067200014000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              faucet:
+                summary: Request Faucet Funds
+                value:
+                  actions:
+                  - faucet:
+                      u: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  nonce: '1704067200004000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: rpkxJezRft2xqfFxaqYRCTRtoobV4Z2Btqj6P52bEcAKczLn5Rgf2Yfm37UN4HGJwywR4QkuDjJUkwZ93DB2Fw9
+              agentWallet:
+                summary: Register Agent Wallet
+                value:
+                  actions:
+                  - agentWalletCreation:
+                      a: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                      d: false
+                  nonce: '1704067200005000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5JX7N4f2r2qsLheHyvCpwzs4iXQjLPp1UZH1Ec4a7B4wJQi8Np4ncn3tDrEVW9BLjLVWm2nqFaGgk9T3o4WdTgpx
+              approveBuilderCode:
+                summary: Approve Builder-Code Recipient
+                value:
+                  actions:
+                  - abc:
+                      to: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                      fee: 5
+                  nonce: '1704067200022000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              revokeBuilderCode:
+                summary: Revoke Builder-Code Recipient
+                value:
+                  actions:
+                  - rbc:
+                      to: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                  nonce: '1704067200023000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              updateSettings:
+                summary: Update Leverage Settings
+                value:
+                  actions:
+                  - updateUserSettings:
+                      m:
+                        BTC-USD: 5.0
+                        ETH-USD: 3.0
+                  nonce: '1704067200006000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5JXWgp1fW6px2Gjhw6YHhQ4wEqb6FqMam6m4yg4uRcCksH9WxSv9dVjizGfD4StGtv1z9gR71unZY6tQ6dNDdJ3K
+              batch:
+                summary: Batch (Cancel + Place)
+                value:
+                  actions:
+                  - cx:
+                      c: BTC-USD
+                      oid: old_order_hash_base58
+                  - l:
+                      c: BTC-USD
+                      b: true
+                      px: 100000.0
+                      sz: 0.1
+                      tif: GTC
+                      r: false
+                  nonce: '1704067200007000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              whitelistFaucet:
+                summary: Whitelist Faucet (Admin)
+                value:
+                  actions:
+                  - whitelistFaucet:
+                      target: 9J8TUdEWrrcADK913r1Cs7DdqX63VdVU88imfDzT1ypt
+                      whitelist: true
+                  nonce: '1704067200009000000'
+                  account: ADMIN_PUBKEY_BASE58
+                  signer: ADMIN_PUBKEY_BASE58
+                  signature: 5j7s...base58...
+              oraclePrice:
+                summary: Oracle Price Update (Admin)
+                value:
+                  actions:
+                  - px:
+                      t: 1704067200000000000
+                      c: BTC-USD
+                      px: 102500.0
+                  nonce: '1704067200010000000'
+                  account: ORACLE_PUBKEY_BASE58
+                  signer: ORACLE_PUBKEY_BASE58
+                  signature: 5j7s...base58...
+              createSubAccountMinimal:
+                summary: Create Sub-Account (no initial margin)
+                value:
+                  actions:
+                  - createSubAccount:
+                      name: desk-1
+                  nonce: '1704067200019000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              createSubAccount:
+                summary: Create Sub-Account (with initial margin)
+                value:
+                  actions:
+                  - createSubAccount:
+                      name: desk-1
+                      marginAmount: 1000.0
+                  nonce: '1704067200020000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              removeSubAccount:
+                summary: Remove Sub-Account
+                value:
+                  actions:
+                  - removeSubAccount:
+                      toRemove: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+                  nonce: '1704067200021000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              renameSubAccount:
+                summary: Rename Sub-Account
+                value:
+                  actions:
+                  - renameSubAccount:
+                      a: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+                      n: desk-2
+                  nonce: '1704067200022000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              transferInternal:
+                summary: Transfer (internal, master to sub-account)
+                value:
+                  actions:
+                  - transfer:
+                      k: internal
+                      from: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                      to: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+                      marginAmount: 100.0
+                  nonce: '1704067200022000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              transferIsoTopUp:
+                summary: Transfer (top up a per-instrument isolated account via isoPubkey)
+                value:
+                  actions:
+                  - transfer:
+                      k: internal
+                      from: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                      to: ISO_ACCOUNT_PUBKEY_BASE58
+                      marginAmount: 100.0
+                  nonce: '1704067200023000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+              transferExternal:
+                summary: Transfer (external, to any account on the network)
+                value:
+                  actions:
+                  - transfer:
+                      k: external
+                      from: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                      to: 5Am6JkEHAjYG1itNWRMGpQrxvY8AaqkXCo1TZvenqVux
+                      marginAmount: 50.0
+                  nonce: '1704067200024000000'
+                  account: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signer: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+                  signature: 5j7s...base58...
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '200':
+          description: 'Transaction response.
+
+
+            Note: authentication failures are returned as HTTP 200 with
+
+            `status: "error"` and `statuses: [{"error":{"message":"bad signature"}}]`
+
+            or `statuses: [{"error":{"message":"unauthorized signer"}}]`.
+
+            '
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+              examples:
+                accepted:
+                  summary: Accepted transaction (resting order)
+                  value:
+                    status: ok
+                    response:
+                      type: order
+                      data:
+                        statuses:
+                        - resting:
+                            oid: Fpa3oVuL3UzjNANAMZZdmrn6D1Zhk83GmBuJpuAWG51F
+                authBadSignature:
+                  summary: Authentication reject - bad signature
+                  value:
+                    status: error
+                    response:
+                      type: order
+                      data:
+                        statuses:
+                        - error:
+                            message: bad signature
+                authUnauthorizedSigner:
+                  summary: Authentication reject - unauthorized signer
+                  value:
+                    status: error
+                    response:
+                      type: order
+                      data:
+                        statuses:
+                        - error:
+                            message: unauthorized signer
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  parameters:
+    SymbolPath:
+      name: symbol
+      in: path
+      required: true
+      description: Market symbol
+      schema:
+        type: string
+        example: BTC-USD
+    SymbolQuery:
+      name: symbol
+      in: query
+      required: true
+      description: Market symbol
+      schema:
+        type: string
+        example: BTC-USD
+    Interval:
+      name: interval
+      in: query
+      required: true
+      description: Candle timeframe
+      schema:
+        type: string
+        enum:
+        - 10s
+        - 1m
+        - 3m
+        - 5m
+        - 15m
+        - 30m
+        - 1h
+        - 2h
+        - 4h
+        - 6h
+        - 8h
+        - 12h
+        - 1d
+        - 3d
+        - 1w
+        - 1M
+        example: 1m
+    StartTime:
+      name: startTime
+      in: query
+      required: false
+      description: Start timestamp (milliseconds)
+      schema:
+        type: integer
+        format: int64
+    EndTime:
+      name: endTime
+      in: query
+      required: false
+      description: End timestamp (milliseconds)
+      schema:
+        type: integer
+        format: int64
+  responses:
+    BadRequest:
+      description: Bad Request - Invalid parameters or transaction type
+    NotFound:
+      description: Not Found - Symbol or account doesn't exist
+    Timeout:
+      description: Response timeout (60 seconds for orders, 5 seconds for current-state snapshot requests). An order may still
+        execute; reconcile before submitting a replacement.
+    ServerError:
+      description: Internal endpoint error - Database or channel error
+    TooManyRequests:
+      description: Request or action rate limit reached. Back off before retrying; the body may be plain text or empty.
+    ServiceUnavailable:
+      description: API disabled or required data/service unavailable. API_LOCKED uses the JSON example; other unavailable
+        responses may be empty.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code:
+                type: string
+              error:
+                type: string
+          example:
+            code: API_LOCKED
+            error: api disabled until an admin enables it
+    HistoryBadRequest:
+      description: Invalid current-state request or malformed history query, limit, slot range, or cursor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HistoryErrorEnvelope'
+    AccountNotFound:
+      description: The current-state account or history scope was not found. History requests return the structured error
+        envelope when a JSON body is present.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HistoryErrorEnvelope'
+    AccountServerError:
+      description: Current-state request failure or history storage/decoding failure. History requests return the structured
+        error envelope when a JSON body is present.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HistoryErrorEnvelope'
+    AccountUnprocessable:
+      description: Unsupported query type or malformed current-state account body
+      content:
+        text/plain:
+          schema:
+            type: string
+    HistoryConflict:
+      description: Strict coverage cannot satisfy the requested history range
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HistoryErrorEnvelope'
+    HistoryCursorExpired:
+      description: History scope, coverage, backfill, or retention changed after cursor issuance
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HistoryErrorEnvelope'
+    HistoryUnavailable:
+      description: History state is not ready, bounded read capacity is saturated, or the API is locked
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: '#/components/schemas/HistoryErrorEnvelope'
+            - type: object
+              required:
+              - code
+              - error
+              properties:
+                code:
+                  type: string
+                  enum:
+                  - API_LOCKED
+                error:
+                  type: string
+  schemas:
+    ScaledNumber:
+      description: Decimal quantity or price; canonical binary encoding rounds value × 1e8 to an unsigned 64-bit integer
+      oneOf:
+      - type: number
+      - type: string
+    OptionalScaledNumber:
+      oneOf:
+      - type: number
+        nullable: true
+      - type: string
+    HistoryPageInfo:
+      type: object
+      required:
+      - nextCursor
+      - hasMore
+      - asOfSlot
+      - startSlot
+      - endSlot
+      - coverage
+      properties:
+        nextCursor:
+          type: string
+          nullable: true
+          description: Opaque exclusive continuation; null exactly when hasMore is false
+        hasMore:
+          type: boolean
+        asOfSlot:
+          type: integer
+          format: int64
+          minimum: 0
+        startSlot:
+          type: integer
+          format: int64
+          minimum: 0
+        endSlot:
+          type: integer
+          format: int64
+          minimum: 0
+        coverage:
+          type: string
+          enum:
+          - complete
+          - partial
+          - unknown
+          description: Coverage of the effective inclusive range. Backfill proof is fixed at its inclusive cutoff and is not
+            advanced by newer live rows.
+        minAvailableSlot:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Earliest authoritative slot for this direct or aggregate history scope; primary and parent-alias retention
+            floors are independent. Omitted when unknown.
+    HistoryErrorEnvelope:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          $ref: '#/components/schemas/HistoryErrorBody'
+    HistoryErrorBody:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          enum:
+          - INVALID_HISTORY_QUERY
+          - INVALID_HISTORY_LIMIT
+          - INVALID_SLOT_RANGE
+          - CURSOR_INVALID
+          - ACCOUNT_NOT_FOUND
+          - HISTORY_NOT_COVERED
+          - CURSOR_EXPIRED
+          - HISTORY_STATE_NOT_READY
+          - HISTORY_BUSY
+          - HISTORY_STORAGE_ERROR
+        message:
+          type: string
+    HistoryFillPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryFillRow'
+        page:
+          $ref: '#/components/schemas/HistoryPageInfo'
+    ClosedPositionHistoryPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClosedPositionHistoryRow'
+        page:
+          $ref: '#/components/schemas/HistoryPageInfo'
+    FundingPaymentHistoryPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FundingPaymentHistoryRow'
+        page:
+          $ref: '#/components/schemas/HistoryPageInfo'
+    TerminalOrderHistoryPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TerminalOrderHistoryRow'
+        page:
+          $ref: '#/components/schemas/HistoryPageInfo'
+    AccountActivityHistoryPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountActivityHistoryRow'
+        page:
+          $ref: '#/components/schemas/HistoryPageInfo'
+    RiskEventHistoryPage:
+      type: object
+      required:
+      - data
+      - page
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RiskEventHistoryRow'
+        page:
+          $ref: '#/components/schemas/HistoryPageInfo'
+    HistoryFillRow:
+      allOf:
+      - $ref: '#/components/schemas/Fill'
+      - type: object
+        required:
+        - maker
+        - taker
+        - orderIdMaker
+        - orderIdTaker
+        - isBuy
+        - symbol
+        - amount
+        - price
+        - makerFee
+        - takerFee
+        - fee
+        - reasonCode
+        - iso
+        - slot
+        - timestamp
+        - sequence
+    ClosedPositionHistoryRow:
+      allOf:
+      - $ref: '#/components/schemas/ClosedPosition'
+      - type: object
+        required:
+        - owner
+        - symbol
+        - quantity
+        - maxQuantity
+        - totalVolume
+        - avgOpenPrice
+        - avgClosePrice
+        - realizedPnl
+        - fees
+        - funding
+        - openTime
+        - closeTime
+        - closeReason
+        - iso
+        - closeSlot
+        - sequence
+    FundingPaymentHistoryRow:
+      allOf:
+      - $ref: '#/components/schemas/FundingPayment'
+      - type: object
+        required:
+        - owner
+        - symbol
+        - size
+        - payment
+        - fundingRate
+        - markPrice
+        - iso
+        - slot
+        - timestamp
+        - sequence
+    TerminalOrderHistoryRow:
+      allOf:
+      - $ref: '#/components/schemas/OrderHistoryEntry'
+      - type: object
+        required:
+        - orderId
+        - symbol
+        - side
+        - orderType
+        - tif
+        - price
+        - vwap
+        - originalSize
+        - executedSize
+        - reduceOnly
+        - status
+        - iso
+        - slot
+        - timestamp
+        - sequence
+    AccountActivityHistoryRow:
+      allOf:
+      - $ref: '#/components/schemas/ActivityHistoryEntry'
+      - type: object
+        required:
+        - activityType
+        - status
+        - from
+        - to
+        - symbol
+        - amount
+        - iso
+        - slot
+        - timestamp
+        - sequence
+    RiskEventHistoryRow:
+      allOf:
+      - $ref: '#/components/schemas/RiskEvent'
+      - type: object
+        required:
+        - owner
+        - symbol
+        - isBuy
+        - amount
+        - price
+        - eventType
+        - iso
+        - slot
+        - timestamp
+        - sequence
+    MarketInfo:
+      type: object
+      description: Market configuration and trading rules
+      properties:
+        symbol:
+          type: string
+          example: BTC-USD
+        baseAsset:
+          type: string
+          description: Base currency
+          example: BTC
+        quoteAsset:
+          type: string
+          description: Quote currency
+          example: USD
+        status:
+          type: string
+          enum:
+          - TRADING
+          - SUSPENDED
+          - CLOSED
+        pricePrecision:
+          type: integer
+          description: Decimal places for price
+        sizeDecimals:
+          type: integer
+          description: Maximum order-size decimal width, capped at eight wire decimal places
+        tickSize:
+          type: number
+          description: Minimum price increment
+        sizeIncrement:
+          type: number
+          description: Smallest representable order-size increment (10^-sizeDecimals), not the minimum trade notional
+        minNotional:
+          type: number
+          description: Minimum order value (price × size)
+        maxLeverage:
+          type: integer
+          description: Maximum allowed leverage
+        orderTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - LIMIT
+            - MARKET
+            - STOP
+            - STOP_LIMIT
+            - TAKE_PROFIT
+            - RANGE
+            - TRIGGER
+            - TRAILING
+          description: Supported order types for this market.
+        timeInForces:
+          type: array
+          items:
+            type: string
+            enum:
+            - GTC
+            - IOC
+            - ALO
+            - ALO_SLIDE
+            - ALO_JOIN
+    MarketStats:
+      type: object
+      description: 24-hour market statistics
+      properties:
+        symbol:
+          type: string
+        priceChange:
+          type: number
+          description: Absolute price change (24h)
+        priceChangePercent:
+          type: number
+          description: Percentage price change (24h)
+        lastPrice:
+          type: number
+          description: Last traded price
+        highPrice:
+          type: number
+          description: 24h high
+        lowPrice:
+          type: number
+          description: 24h low
+        volume:
+          type: number
+          description: 24h volume (base currency)
+        quoteVolume:
+          type: number
+          description: 24h base volume multiplied by last price (quote-value estimate)
+        markPrice:
+          type: number
+          description: Fair value price (for margin calculations)
+        oraclePrice:
+          type: number
+          description: External reference price
+        openInterest:
+          type: number
+          description: One-sided open interest in base/contract units
+        fundingRate:
+          type: number
+          description: Current hourly funding rate as a decimal
+        regime:
+          type: integer
+          description: Current market regime identifier
+        regimeDt:
+          type: integer
+          description: Regime duration in 10s intervals
+        regimeVol:
+          type: number
+          description: Regime-adjusted volatility
+        regimeMv:
+          type: number
+          description: Regime mean value
+        fairBookPx:
+          type: number
+          description: Fair price derived from order book
+        fairVol:
+          type: number
+          description: Fair volatility estimate
+        fairBias:
+          type: number
+          description: Fair price bias
+        timestamp:
+          type: integer
+          format: int64
+          description: Timestamp (nanoseconds)
+    RiskPoint:
+      type: object
+      description: Risk point at a specific notional/leverage grid coordinate
+      properties:
+        mmrO:
+          type: number
+          description: Start-of-regime maintenance margin ratio
+        mmrE:
+          type: number
+          description: End-of-regime maintenance margin ratio
+        p:
+          type: number
+          description: Probability of remaining in regime
+    RiskSurface:
+      type: object
+      description: Risk surface for one regime
+      properties:
+        regime:
+          type: integer
+          description: Regime index
+        leverage:
+          type: array
+          items:
+            type: number
+          description: Leverage knot points
+        notionals:
+          type: array
+          items:
+            type: number
+          description: Notional knot points
+        buy:
+          type: array
+          description: 2D buy-side grid [notional_idx][leverage_idx]
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RiskPoint'
+        sell:
+          type: array
+          description: 2D sell-side grid [notional_idx][leverage_idx]
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/RiskPoint'
+    RiskSurfaces:
+      type: object
+      description: Complete risk surfaces for a market across all regimes
+      properties:
+        symbol:
+          type: string
+          description: Market symbol
+          example: BTC-USD
+        liveRegime:
+          type: integer
+          description: Currently active regime index
+        leverage:
+          type: object
+          description: Maximum-leverage curve for the market
+          required:
+          - min
+          - max
+          - margin_0
+          - margin_half
+          properties:
+            min:
+              type: number
+              description: Asymptotic minimum leverage
+            max:
+              type: number
+              description: Maximum leverage for small positions
+            margin_0:
+              type: number
+              description: Margin threshold where leverage begins to decay
+            margin_half:
+              type: number
+              description: Additional margin at which leverage is halfway between max and min
+        surfaces:
+          type: array
+          description: Regime surfaces sorted by regime ascending
+          items:
+            $ref: '#/components/schemas/RiskSurface'
+        corrs:
+          type: array
+          description: Correlation tuples [pair, rho]
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              oneOf:
+              - type: string
+              - type: number
+    ImpactCurve:
+      type: object
+      required:
+      - logMin
+      - logRange
+      - bps
+      properties:
+        logMin:
+          type: number
+          format: double
+          description: Natural logarithm of the first size knot
+        logRange:
+          type: number
+          format: double
+          description: Natural-log distance between the first and last size knots
+        bps:
+          type: array
+          minItems: 250
+          maxItems: 250
+          description: Impact in basis points at 250 log-uniform size knots
+          items:
+            type: number
+            format: double
+    ImpactSides:
+      type: object
+      required:
+      - buy
+      - sell
+      properties:
+        buy:
+          description: Buy-side curve, or null when depth is insufficient
+          oneOf:
+          - $ref: '#/components/schemas/ImpactCurve'
+          - type: object
+            nullable: true
+            enum:
+            - null
+        sell:
+          description: Sell-side curve, or null when depth is insufficient
+          oneOf:
+          - $ref: '#/components/schemas/ImpactCurve'
+          - type: object
+            nullable: true
+            enum:
+            - null
+    Impact:
+      type: object
+      required:
+      - symbol
+      - timestamp
+      - full
+      - book
+      properties:
+        symbol:
+          type: string
+          example: BTC-USD
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp in milliseconds
+          example: 1720000000000
+        full:
+          description: Adjusted total impact by execution side
+          allOf:
+          - $ref: '#/components/schemas/ImpactSides'
+        book:
+          description: Raw order-book sweep cost by execution side
+          allOf:
+          - $ref: '#/components/schemas/ImpactSides'
+    ExchangeStats:
+      type: object
+      description: Aggregate exchange statistics
+      properties:
+        timestamp:
+          type: integer
+          format: int64
+          description: Network timestamp (milliseconds)
+        period:
+          type: string
+          description: Daily window, always 1d
+          enum:
+          - 1d
+          example: 1d
+        volume:
+          type: object
+          properties:
+            totalUsd:
+              type: number
+              description: Sum of market quote-value estimates (24h base volume × last price)
+        openInterest:
+          type: object
+          properties:
+            totalUsd:
+              type: number
+              description: Gross long-plus-short exposure converted per market to USD using mark price, with last-price fallback
+        funding:
+          type: object
+          properties:
+            rates:
+              type: object
+              description: Funding rates by market symbol
+              additionalProperties:
+                type: object
+                properties:
+                  current:
+                    type: number
+                    description: Current hourly funding rate, as a decimal
+                  annualized:
+                    type: number
+                    description: Current hourly rate multiplied by 24 × 365, without compounding
+        markets:
+          type: array
+          description: Per-market breakdown (sorted by quoteVolume desc)
+          items:
+            type: object
+            properties:
+              symbol:
+                type: string
+              volume:
+                type: number
+                description: 24h volume in base currency
+              quoteVolume:
+                type: number
+                description: 24h base volume multiplied by last price (USD quote-value estimate)
+              openInterest:
+                type: number
+                description: Gross long-plus-short exposure in base/contracts, twice the one-sided ticker open interest
+              fundingRate:
+                type: number
+                description: Current hourly funding rate, as a decimal
+              fundingRateAnnualized:
+                type: number
+                description: Current hourly rate multiplied by 24 × 365, without compounding
+              lastPrice:
+                type: number
+              markPrice:
+                type: number
+    Candle:
+      type: object
+      description: OHLCV candlestick data
+      required:
+      - t
+      - T
+      - o
+      - h
+      - l
+      - c
+      - v
+      - n
+      properties:
+        t:
+          type: integer
+          format: int64
+          description: Open timestamp (ms)
+        T:
+          type: integer
+          format: int64
+          description: Close timestamp (ms)
+        o:
+          type: number
+          description: Open price
+        h:
+          type: number
+          description: High price
+        l:
+          type: number
+          description: Low price
+        c:
+          type: number
+          description: Close price
+        v:
+          type: number
+          description: Volume
+        n:
+          type: integer
+          description: Number of trades
+    BookUpdate:
+      type: object
+      description: Order book snapshot or delta
+      properties:
+        updateType:
+          type: string
+          enum:
+          - snapshot
+          - delta
+          description: '`snapshot` = full order book state (both sides populated).
+
+            `delta` = incremental update (only one side has levels, other is an empty array).
+
+            '
+        symbol:
+          type: string
+          description: Market symbol
+        levels:
+          type: array
+          description: 'Array with exactly 2 elements: `[bids, asks]`
+
+            - Index 0: Bid levels (highest to lowest price)
+
+            - Index 1: Ask levels (lowest to highest price)
+
+            - For deltas: Only one side will have levels, the other will be an empty array `[]`
+
+            '
+          minItems: 2
+          maxItems: 2
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Level'
+        timestamp:
+          type: integer
+          format: int64
+          description: Timestamp in milliseconds
+    Level:
+      type: object
+      description: Price level in order book
+      properties:
+        px:
+          type: number
+          description: Price level
+        sz:
+          type: number
+          description: Total size at this price level
+        n:
+          type: integer
+          description: 'Number of orders at this price level.
+
+            - For snapshots: Actual count of orders
+
+            - For deltas: Always `0` (order count not tracked in deltas)
+
+            '
+    AccountQuery:
+      type: object
+      additionalProperties: false
+      description: Unsigned current-state or paginated-history query
+      required:
+      - type
+      - user
+      properties:
+        type:
+          type: string
+          enum:
+          - fullAccount
+          - openOrders
+          - feeTier
+          - fills
+          - positions
+          - fundingHistory
+          - orderHistory
+          - activityHistory
+          - riskHistory
+          description: '`feeTier` returns the account-only fee-tier quote; use `GET /feeState` for global fee policy/schedule
+            snapshots.'
+        user:
+          type: string
+          description: Account public key (base58)
+          example: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+        symbol:
+          type: string
+          description: Optional market symbol for `feeTier`
+          example: BTC-USD
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          default: 5000
+          description: Optional page size for history queries
+        startSlot:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Optional inclusive lower slot bound for the first history page
+        endSlot:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Optional inclusive upper slot bound for the first history page
+        cursor:
+          type: string
+          description: Opaque history continuation; cannot be combined with slot bounds
+    AccountData:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - fullAccount
+        properties:
+          fullAccount:
+            $ref: '#/components/schemas/FullAccount'
+      - type: object
+        additionalProperties: false
+        required:
+        - openOrder
+        properties:
+          openOrder:
+            $ref: '#/components/schemas/OrderState'
+      - type: object
+        additionalProperties: false
+        required:
+        - feeTier
+        properties:
+          feeTier:
+            $ref: '#/components/schemas/FeeTierAccountQuote'
+    FullAccount:
+      type: object
+      description: Complete account state with account tree, margin, positions, orders, and leverage settings
+      properties:
+        kind:
+          type: string
+          description: Account kind
+        parent:
+          type: string
+          nullable: true
+          description: Parent account pubkey, omitted on master responses
+        name:
+          type: string
+          nullable: true
+          description: 'Sub-account display name. Present on responses where `kind: "SubAccount"`
+
+            (i.e. when the sub-account pubkey was passed as `user`); null on master responses.
+
+            '
+        subAccounts:
+          type: array
+          description: 'Child sub-accounts owned by this master (empty for non-master kinds).
+
+            The list contains pubkeys only; query a sub-account directly with `type: "fullAccount"`
+
+            (HTTP) or subscribe to its account stream (WS) to see its `name`.
+
+            '
+          items:
+            type: object
+            required:
+            - pubkey
+            properties:
+              pubkey:
+                type: string
+                description: Sub-account pubkey (base58)
+        authorizedAgentWallets:
+          type: array
+          description: 'Agent wallets registered on this account that may sign on its behalf.
+
+            Agents registered on a master are also authorized to sign for any of the master''s sub-accounts. Sub-accounts
+            can additionally register their own agents independently.
+
+            '
+          items:
+            type: string
+        builderCodeApprovals:
+          type: array
+          description: Approved builder-code recipients for this account. Builder codes are builder-code fees on the wire.
+          items:
+            $ref: '#/components/schemas/BuilderCodeApproval'
+        margin:
+          $ref: '#/components/schemas/Margin'
+        reserve:
+          type: object
+          description: Per-symbol liquidation reserve tuples [reserve in basis points, execution-impact reserve factor]
+          additionalProperties:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+        positions:
+          type: array
+          description: Open positions with full risk metrics. For master/sub accounts, includes per-instrument isolated-account
+            rows (`iso=true`).
+          items:
+            $ref: '#/components/schemas/Position'
+        openOrders:
+          type: array
+          description: Resting live orders, including conditional orders parked in conditional books. For master/sub accounts,
+            includes per-instrument isolated-account rows (`iso=true`).
+          items:
+            $ref: '#/components/schemas/OrderState'
+        pendingOnFill:
+          type: array
+          description: Registered on-fill plans waiting for parent order fill
+          items:
+            $ref: '#/components/schemas/PendingOnFillPlan'
+        feeTiers:
+          type: array
+          description: Effective fee tier snapshot rows for global and instrument scopes
+          items:
+            $ref: '#/components/schemas/FeeTierQuote'
+        leverageSettings:
+          type: array
+          description: Per-symbol leverage settings
+          items:
+            $ref: '#/components/schemas/LeverageEntry'
+        lockedAmounts:
+          type: array
+          description: Margin locked while a transfer or withdrawal is in progress; omitted when empty
+          items:
+            $ref: '#/components/schemas/LockedAmount'
+    LockedAmount:
+      type: object
+      description: Per-transfer or withdrawal margin lock
+      properties:
+        hash:
+          type: string
+          description: Transfer or withdrawal action hash (base58)
+        symbol:
+          type: string
+          description: Locked instrument symbol, for example USDC
+        amount:
+          type: number
+          description: Locked amount in instrument units
+        lockedAt:
+          type: integer
+          format: int64
+          description: Nanosecond timestamp when margin was locked
+    BuilderCodeApproval:
+      type: object
+      properties:
+        recipient:
+          type: string
+          description: Approved builder-code recipient public key (base58)
+        maxFee:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 15
+          description: Maximum approved builder-code fee in basis points
+    PendingOnFillPlan:
+      type: object
+      properties:
+        parentOrderId:
+          type: string
+          description: Parent resting order ID that activates these actions on first fill
+        actions:
+          type: array
+          description: Consequent actions executed when parent order first fills
+          items:
+            type: object
+    FeeTierQuote:
+      type: object
+      properties:
+        symbol:
+          type: string
+          description: Scope symbol (`global` or market symbol)
+        rollingVolume:
+          type: number
+        tierIndex:
+          type: integer
+          format: int32
+        tierThreshold:
+          type: number
+        makerBps:
+          type: number
+        takerBps:
+          type: number
+        windowDays:
+          type: integer
+          format: int32
+    FeeTierAccountQuote:
+      type: object
+      description: 'Account-only fee-tier quote returned by `POST /account` with `type: "feeTier"`.
+
+        For global fee state (policy/schedule/settlement totals), use `GET /feeState`.
+
+        '
+      properties:
+        scopeInstrument:
+          type: string
+          description: Instrument scope resolved for this quote (`global` or a market symbol)
+        rollingVolume:
+          type: number
+          description: Account rolling volume in resolved scope window
+        tierIndex:
+          type: integer
+          format: int32
+          description: Active tier index (0-based)
+        tierThreshold:
+          type: number
+          description: Threshold volume of the active tier row
+        makerBps:
+          type: number
+        takerBps:
+          type: number
+        windowDays:
+          type: integer
+          format: int32
+          description: Rolling window length in days
+    ActivityHistoryEntry:
+      type: object
+      description: Account activity history row (transfers, deposits, builder-code fee credits)
+      required:
+      - activityType
+      - status
+      - from
+      - to
+      - symbol
+      - amount
+      - iso
+      - slot
+      - timestamp
+      - sequence
+      properties:
+        activityType:
+          type: string
+          enum:
+          - transferInternal
+          - transferExternal
+          - deposit
+          - withdrawal
+          - builderCode
+          - unknown
+        status:
+          type: string
+          enum:
+          - completed
+          - failed
+          - ongoing
+          - unknown
+        from:
+          type: string
+          description: Source account pubkey (base58)
+        to:
+          type: string
+          description: Destination account pubkey (base58)
+        symbol:
+          type: string
+          description: Margin asset symbol
+        amount:
+          type: number
+        reason:
+          type: string
+          nullable: true
+          description: Optional failure/details string
+        iso:
+          type: boolean
+          description: '`true` if the row belongs to an implicit isolated-lane owner stream'
+        isoPubkey:
+          type: string
+          nullable: true
+          description: Present only when `iso=true`; isolated-lane account pubkey (base58)
+        slot:
+          type: integer
+          format: int64
+        timestamp:
+          type: integer
+          format: int64
+          description: Event timestamp (nanoseconds)
+        sequence:
+          type: integer
+          format: int64
+    RiskEvent:
+      type: object
+      description: Typed liquidation, ADL, or risk-vault row returned by paginated account history
+      required:
+      - owner
+      - symbol
+      - isBuy
+      - amount
+      - price
+      - eventType
+      - iso
+      - slot
+      - timestamp
+      - sequence
+      properties:
+        owner:
+          type: string
+          description: Account pubkey on which the event was recorded (base58)
+        symbol:
+          type: string
+        isBuy:
+          type: boolean
+          description: Queried account side
+        amount:
+          type: number
+        price:
+          type: number
+        eventType:
+          type: string
+          enum:
+          - liquidation
+          - adl
+          - risk_vault
+        marginPrior:
+          type: number
+          description: Optional margin balance before the event; omitted when unavailable
+        marginAfter:
+          type: number
+          description: Optional margin balance after the event; omitted when unavailable
+        reason:
+          type: string
+          description: Optional human-readable reason; omitted when unavailable
+        iso:
+          type: boolean
+        isoPubkey:
+          type: string
+          description: Present only when `iso=true`; isolated-lane account pubkey (base58)
+        slot:
+          type: integer
+          format: int64
+        timestamp:
+          type: integer
+          format: int64
+          description: Event timestamp (nanoseconds)
+        sequence:
+          type: integer
+          format: int64
+    FeeState:
+      type: object
+      properties:
+        stamp:
+          type: integer
+          format: int64
+        slot:
+          type: integer
+          format: int64
+        globalPolicyActive:
+          type: boolean
+        instrumentOverridesActive:
+          type: integer
+          format: int32
+        scheduledGlobalDepth:
+          type: integer
+          format: int32
+        scheduledTotalDepth:
+          type: integer
+          format: int32
+        nextActivationSlot:
+          type: integer
+          format: int64
+          nullable: true
+        settledFills:
+          type: integer
+          format: int64
+        totalMakerFees:
+          type: number
+        totalTakerFees:
+          type: number
+        totalProtocolSettlement:
+          type: number
+        scopes:
+          type: array
+          items:
+            type: object
+        accountQuote:
+          type: object
+          nullable: true
+    Margin:
+      type: object
+      description: Account-local margin and PnL; optional agg-prefixed fields include attached isolated accounts, not separate
+        sub-accounts
+      properties:
+        totalMargin:
+          type: number
+          description: Account-local margin balance
+        availableMargin:
+          type: number
+          description: Account-local totalMargin minus marginUsed; not the transferable balance
+        executionImpact:
+          type: number
+          description: Non-positive difference between impacted and unrealized PnL
+        transferableBalance:
+          type: number
+          description: Account-local balance eligible for transfer under risk constraints; re-evaluated when a transfer executes
+        marginUsed:
+          type: number
+          description: Total maintenance margin requirement
+        marginBufferRate:
+          type: number
+          description: Configured additional margin buffer as a decimal fraction
+        bufferedMargin:
+          type: number
+          description: marginUsed multiplied by (1 + marginBufferRate)
+        notional:
+          type: number
+          description: Total position notional value
+        realizedPnl:
+          type: number
+          description: Total realized profit/loss
+        unrealizedPnl:
+          type: number
+          description: Total unrealized profit/loss
+        fees:
+          type: number
+          description: Total fees paid
+        funding:
+          type: number
+          description: Total funding payments
+        aggTotalMargin:
+          type: number
+          description: Parent-plus-isolated margin; omitted without attached isolated owners
+        aggAvailableMargin:
+          type: number
+          description: Parent-plus-isolated margin minus maintenance margin
+        aggExecutionImpact:
+          type: number
+          description: Non-positive difference between aggregate impacted and unrealized PnL
+        aggTransferableBalance:
+          type: number
+          description: Sum of parent-plus-isolated transferable balances; not a promise that the parent can directly withdraw
+            isolated collateral
+        aggMarginUsed:
+          type: number
+          description: Parent-plus-isolated maintenance margin
+        aggBufferedMargin:
+          type: number
+          description: Aggregate maintenance margin multiplied by (1 + marginBufferRate)
+        aggNotional:
+          type: number
+          description: Parent-plus-isolated position notional
+        aggRealizedPnl:
+          type: number
+          description: Parent-plus-isolated realized PnL
+        aggUnrealizedPnl:
+          type: number
+          description: Parent-plus-isolated unrealized PnL
+        aggFees:
+          type: number
+          description: Parent-plus-isolated reported fees
+        aggFunding:
+          type: number
+          description: Parent-plus-isolated reported funding
+    Position:
+      type: object
+      properties:
+        symbol:
+          type: string
+          description: Market symbol
+        size:
+          type: number
+          description: Position size (negative=short, positive=long)
+        price:
+          type: number
+          description: Volume-weighted average entry price
+        fairPrice:
+          type: number
+          description: Current fair/mark price
+        notional:
+          type: number
+          description: Position notional value
+        realizedPnl:
+          type: number
+          description: Realized profit/loss
+        unrealizedPnl:
+          type: number
+          description: Unrealized profit/loss at current fair price
+        impact:
+          type: number
+          description: Estimated closeout execution impact for the position
+        leverage:
+          type: number
+          description: Effective leverage
+        liquidationPrice:
+          type: number
+          description: Estimated liquidation price
+        fees:
+          type: number
+          description: Fees paid on this position
+        funding:
+          type: number
+          description: Funding payments for this position
+        maintenanceMargin:
+          type: number
+          description: Maintenance margin requirement
+        reserve:
+          type: array
+          minItems: 2
+          maxItems: 2
+          description: '[minimum liquidation reserve in basis points, additional execution-impact reserve factor]'
+          items:
+            type: number
+        worstCaseMaintenanceMargin:
+          type: number
+          description: Standalone maintenance margin in the adverse extreme regime
+        lambda:
+          type: number
+          description: Risk lambda parameter
+        riskAllocation:
+          type: number
+          description: Fraction of portfolio risk allocated
+        iso:
+          type: boolean
+          description: '`true` if this row belongs to a per-instrument isolated account, otherwise `false`'
+        isoPubkey:
+          type: string
+          nullable: true
+          description: Present only when `iso=true`; base58 pubkey of the isolated account. Supports internal margin transfers
+            and paginated history queries, but not a direct transaction account or current-state query target.
+        protection:
+          allOf:
+          - $ref: '#/components/schemas/PositionProtection'
+          nullable: true
+          description: Optional attached reduce-only protective orders for this symbol
+    PositionProtection:
+      type: object
+      properties:
+        orders:
+          type: array
+          description: Protective order references attached to this position
+          items:
+            $ref: '#/components/schemas/ProtectionOrderRef'
+    ProtectionOrderRef:
+      type: object
+      properties:
+        orderId:
+          type: string
+          description: Protective order ID (base58)
+        orderType:
+          type: string
+          enum:
+          - stop
+          - takeProfit
+          - range
+          - trigger
+          - trailing
+          description: Conditional root order type
+        trigger:
+          allOf:
+          - $ref: '#/components/schemas/TriggerSpec'
+          nullable: true
+          description: Conditional trigger metadata for this protective order
+    TriggerSpec:
+      type: object
+      required:
+      - px
+      properties:
+        isAbove:
+          type: boolean
+          description: Optional trigger direction when encoded; omitted when unavailable
+        px:
+          type: number
+          description: Trigger threshold price
+        lim:
+          type: number
+          description: Optional post-trigger limit price; omitted for market execution
+        oco:
+          type: string
+          description: Optional linked OCO sibling order ID
+        pxHi:
+          type: number
+          description: Optional upper trigger threshold for range/OCO
+        limHi:
+          type: number
+          description: Optional upper post-trigger limit for range/OCO
+        trb:
+          type: integer
+          format: uint32
+          description: Trailing distance in bps (trailing orders only)
+        stb:
+          type: integer
+          format: uint32
+          description: Favorable reset step in bps (trailing orders only)
+    LeverageEntry:
+      type: object
+      properties:
+        symbol:
+          type: string
+          description: Market symbol
+        leverage:
+          type: number
+          description: Maximum leverage (1.0 to 50.0)
+    OrderState:
+      type: object
+      description: Order status and details
+      properties:
+        symbol:
+          type: string
+          description: Market symbol
+        orderId:
+          type: string
+          description: Order ID (base58) - use for cancellation
+        price:
+          type: number
+          description: Order price (for conditional roots this is projected from trigger threshold when direct price is not
+            set)
+        originalSize:
+          type: number
+          description: Original order size (signed; negative values indicate sell-side intent)
+        size:
+          type: number
+          description: Remaining size (signed; negative values indicate sell-side intent; `trigger` baskets use `0` because
+            they are action containers, not direct sized orders)
+        filledSize:
+          type: number
+          description: Filled size
+        vwap:
+          type: number
+          description: Volume-weighted average fill price (0 if no fills)
+        maker:
+          type: boolean
+          description: true if order is maker (resting on book)
+        reduceOnly:
+          type: boolean
+          description: true if reduce-only order
+        orderType:
+          type: string
+          enum:
+          - limit
+          - market
+          - stop
+          - takeProfit
+          - range
+          - trigger
+          - trailing
+          description: Inferred order type for snapshots/open-orders
+        trigger:
+          allOf:
+          - $ref: '#/components/schemas/TriggerSpec'
+          nullable: true
+          description: Trigger metadata for conditional/trigger orders, otherwise `null`
+        tif:
+          type: string
+          enum:
+          - gtc
+          - ioc
+          - postOnly
+          - postOnlySlide
+          - postOnlyJoin
+          description: Time in force
+        status:
+          type: string
+          enum:
+          - pending
+          - placed
+          - resting
+          - working
+          - modified
+          - filled
+          - partiallyFilled
+          - cancelled
+          - cancelledRiskLimit
+          - cancelledSelfCrossing
+          - cancelledReduceOnly
+          - cancelledIoc
+          - rejectedInvalid
+          - rejectedRiskLimit
+          - rejectedCrossing
+          - rejectedDuplicate
+          - triggered
+          - siblingCancelled
+          - triggerFailed
+          description: Order status
+        timestamp:
+          type: integer
+          format: int64
+          description: Order placement time (nanoseconds)
+        iso:
+          type: boolean
+          description: '`true` if this row belongs to a per-instrument isolated account, otherwise `false`'
+    Fill:
+      type: object
+      description: Trade execution (fill)
+      required:
+      - maker
+      - taker
+      - orderIdMaker
+      - orderIdTaker
+      - isBuy
+      - symbol
+      - amount
+      - price
+      - makerFee
+      - takerFee
+      - fee
+      - reasonCode
+      - slot
+      - timestamp
+      - sequence
+      - iso
+      properties:
+        maker:
+          type: string
+          description: Maker public key (base58)
+        taker:
+          type: string
+          description: Taker public key (base58)
+        orderIdMaker:
+          type: string
+          description: Maker order ID (base58)
+        orderIdTaker:
+          type: string
+          description: Taker order ID (base58)
+        isBuy:
+          type: boolean
+          description: Queried account side on paginated history
+        symbol:
+          type: string
+        amount:
+          type: number
+          description: Trade size
+        price:
+          type: number
+          description: Execution price
+        makerFee:
+          type: number
+          description: Maker fee in settlement currency (negative for a charge, positive for a rebate)
+        takerFee:
+          type: number
+          description: Taker fee in settlement currency (negative for a charge, positive for a rebate)
+        fee:
+          type: number
+          description: Effective fee for queried row (`makerFee` for maker row, `takerFee` for taker row)
+        reasonCode:
+          type: integer
+          format: int32
+          enum:
+          - 0
+          - 1
+          - 2
+          - 3
+          description: 'Fill reason code: `0=normal`, `1=liquidation`, `2=adl`, `3=liquidation_sweep`'
+        reason:
+          type: string
+          enum:
+          - liquidation
+          - adl
+          - liquidation_sweep
+          description: Fill reason label (present only if non-normal)
+        counterpartyHint:
+          type: string
+          description: Short counterparty key hint for the queried user (`xxxx..yyyy`)
+        slot:
+          type: integer
+          format: int64
+          description: Slot number
+        timestamp:
+          type: integer
+          format: int64
+          description: Execution time (nanoseconds)
+        sequence:
+          type: integer
+          format: int64
+          description: Event sequence inside slot
+        iso:
+          type: boolean
+          description: '`true` if this row belongs to a per-instrument isolated account, otherwise `false`'
+        isoPubkey:
+          type: string
+          nullable: true
+          description: Present only when `iso=true`; isolated-lane account pubkey (base58)
+    CloseReason:
+      type: string
+      description: Reason for position closure
+      enum:
+      - normal
+      - liquidation
+      - adl
+      - liquidation_sweep
+    ClosedPosition:
+      type: object
+      description: Closed position history record
+      required:
+      - owner
+      - symbol
+      - quantity
+      - maxQuantity
+      - totalVolume
+      - avgOpenPrice
+      - avgClosePrice
+      - realizedPnl
+      - fees
+      - funding
+      - openTime
+      - closeTime
+      - closeReason
+      - closeSlot
+      - sequence
+      - iso
+      properties:
+        owner:
+          type: string
+          description: Owner public key (base58)
+        symbol:
+          type: string
+          description: Market symbol
+        quantity:
+          type: number
+          description: Closed position size (signed; long=positive, short=negative)
+        maxQuantity:
+          type: number
+          description: Legacy alias of quantity (kept for backward compatibility)
+        totalVolume:
+          type: number
+          description: Total traded volume over position lifetime
+        avgOpenPrice:
+          type: number
+          description: Volume-weighted average entry price
+        avgClosePrice:
+          type: number
+          description: Volume-weighted average exit price
+        realizedPnl:
+          type: number
+          description: Total realized profit/loss
+        fees:
+          type: number
+          description: Total fees paid
+        funding:
+          type: number
+          description: Total funding payments (positive=received, negative=paid)
+        openTime:
+          type: integer
+          format: int64
+          description: Position open timestamp (nanoseconds)
+        closeTime:
+          type: integer
+          format: int64
+          description: Position close timestamp (nanoseconds)
+        closeReason:
+          $ref: '#/components/schemas/CloseReason'
+        closeSlot:
+          type: integer
+          format: int64
+          description: Slot in which the position closed
+        sequence:
+          type: integer
+          format: int64
+          description: Event sequence inside closeSlot
+        iso:
+          type: boolean
+          description: '`true` if this row belongs to a per-instrument isolated account, otherwise `false`'
+        isoPubkey:
+          type: string
+          nullable: true
+          description: Present only when `iso=true`; isolated-lane account pubkey (base58)
+    FundingPayment:
+      type: object
+      description: Funding payment record
+      required:
+      - owner
+      - symbol
+      - size
+      - payment
+      - fundingRate
+      - markPrice
+      - slot
+      - timestamp
+      - sequence
+      - iso
+      properties:
+        owner:
+          type: string
+          description: Owner public key (base58)
+        symbol:
+          type: string
+          description: Market symbol
+        size:
+          type: number
+          description: Position size at time of funding (positive=long, negative=short)
+        payment:
+          type: number
+          description: Funding payment amount in USD (positive=received, negative=paid)
+        fundingRate:
+          type: number
+          description: Applied funding rate
+        markPrice:
+          type: number
+          description: Fair price at time of funding
+        slot:
+          type: integer
+          format: int64
+          description: Slot number when funding was applied
+        timestamp:
+          type: integer
+          format: int64
+          description: Timestamp (nanoseconds)
+        sequence:
+          type: integer
+          format: int64
+          description: Event sequence inside slot
+        iso:
+          type: boolean
+          description: '`true` if this row belongs to a per-instrument isolated account, otherwise `false`'
+        isoPubkey:
+          type: string
+          nullable: true
+          description: Present only when `iso=true`; isolated-lane account pubkey (base58)
+    OrderHistoryEntry:
+      type: object
+      description: Terminal order history record
+      required:
+      - orderId
+      - symbol
+      - side
+      - orderType
+      - tif
+      - price
+      - vwap
+      - originalSize
+      - executedSize
+      - reduceOnly
+      - status
+      - slot
+      - timestamp
+      - sequence
+      - iso
+      properties:
+        orderId:
+          type: string
+          description: Order ID (base58)
+        symbol:
+          type: string
+          description: Market symbol
+        side:
+          type: string
+          enum:
+          - buy
+          - sell
+          description: Order side
+        orderType:
+          type: string
+          enum:
+          - limit
+          - market
+          - stop
+          - stopLimit
+          - takeProfit
+          - range
+          - trigger
+          - trailing
+          description: Order type
+        tif:
+          type: string
+          enum:
+          - gtc
+          - ioc
+          - postOnly
+          - postOnlySlide
+          - postOnlyJoin
+          description: Time in force
+        price:
+          type: number
+          description: Order price
+        vwap:
+          type: number
+          description: Volume-weighted average fill price (0 if no fills)
+        originalSize:
+          type: number
+          description: Original order size
+        executedSize:
+          type: number
+          description: Amount filled
+        reduceOnly:
+          type: boolean
+          description: Whether order was reduce-only
+        status:
+          type: string
+          enum:
+          - filled
+          - partiallyFilled
+          - cancelled
+          - cancelledRiskLimit
+          - cancelledSelfCrossing
+          - cancelledReduceOnly
+          - cancelledIoc
+          - rejectedInvalid
+          - rejectedRiskLimit
+          - rejectedCrossing
+          - rejectedDuplicate
+          description: Terminal order status
+        trigger:
+          allOf:
+          - $ref: '#/components/schemas/TriggerSpec'
+          nullable: true
+          description: Trigger metadata for conditional/trigger orders, otherwise `null`
+        reason:
+          type: string
+          nullable: true
+          description: Rejection/cancellation reason (optional)
+        slot:
+          type: integer
+          format: int64
+          description: Slot number when order became terminal
+        timestamp:
+          type: integer
+          format: int64
+          description: Timestamp (nanoseconds)
+        sequence:
+          type: integer
+          format: int64
+          description: Event sequence inside slot
+        iso:
+          type: boolean
+          description: '`true` if this row belongs to a per-instrument isolated account, otherwise `false`'
+        isoPubkey:
+          type: string
+          nullable: true
+          description: Present only when `iso=true`; isolated-lane account pubkey (base58)
+    Transaction:
+      type: object
+      description: 'Unified signed transaction. All state-mutating operations use this model.
+
+
+        The `actions` array can contain permitted action types submitted together.
+
+        Inspect every status; a batch does not provide a general rollback guarantee.
+
+
+        **Must be signed** - see [Transaction Signing](/api-reference/signing) for signing details.
+
+        '
+      required:
+      - actions
+      - nonce
+      - account
+      - signer
+      - signature
+      properties:
+        actions:
+          type: array
+          description: 'Array of actions submitted together. Each action is a tagged object where the key is the compact action
+            tag.
+
+
+            Action types: `l`, `m`, `mod`, `cx`, `cxa`, `st`, `tp`, `rng`, `trig`, `trl`, `of`, `faucet`, `agentWalletCreation`,
+            `abc`, `rbc`, `updateUserSettings`, `createSubAccount`, `removeSubAccount`, `renameSubAccount`, `transfer`, `whitelistFaucet`
+            (admin), `px` (admin), `o` (admin)
+
+            '
+          items:
+            $ref: '#/components/schemas/Action'
+        nonce:
+          description: Fresh Unix nanosecond nonce; use a decimal string to preserve 64-bit precision
+          oneOf:
+          - type: string
+            pattern: ^[0-9]+$
+          - type: integer
+            minimum: 0
+        account:
+          type: string
+          description: 'Account public key (base58) whose account is being acted on. Must be a master pubkey or a sub-account
+            pubkey. Per-instrument isolated accounts are managed implicitly via the `i` flag on order actions and are never
+            set as `account`.
+
+            '
+          example: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+        signer:
+          type: string
+          description: 'Signer public key (base58); who is signing. One of:
+
+            - the `account` itself;
+
+            - when `account` is a sub-account: the parent master, or an [agent wallet](/api-reference/manageAgentWallet) registered
+            on the parent master (automatically authorized for its sub-accounts);
+
+            - an agent wallet registered directly on `account`.
+
+            '
+          example: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+        signature:
+          type: string
+          description: Base58 Ed25519 signature over canonical version-selected action bytes, nonce, account, and network
+            domain. See Transaction Signing for raw, base58, and offchain modes.
+          example: 5j7sVt3k2YxPqH4w...
+    BuilderCodeSpec:
+      type: object
+      description: 'Optional builder-code fee payload on market, limit, stop, take-profit, range, or trailing orders, including
+        nested orders.
+
+        The fee is in basis points and must be pre-approved by the account owner.
+
+        Omit the field when absent; null is rejected. A builder fee anywhere in the action tree selects V3 signing for the
+        whole transaction.
+
+        '
+      required:
+      - to
+      - fee
+      properties:
+        to:
+          type: string
+          description: Builder-code recipient public key (base58)
+        fee:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 15
+          description: Builder-code fee in basis points
+    Action:
+      description: 'Tagged action object. Each action type is an externally tagged enum using compact action tags.
+
+        '
+      oneOf:
+      - title: Limit order (l)
+        type: object
+        description: Place a resting limit order
+        required:
+        - l
+        properties:
+          l:
+            type: object
+            required:
+            - c
+            - b
+            - px
+            - sz
+            - tif
+            - r
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              b:
+                type: boolean
+                description: true = buy, false = sell
+              px:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Limit price
+                example: 100000.0
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Size / quantity
+                example: 0.1
+              tif:
+                type: string
+                enum:
+                - GTC
+                - IOC
+                - ALO
+                - ALO_SLIDE
+                - ALO_JOIN
+                description: GTC may rest; IOC cancels the unfilled remainder; ALO rejects crossing; ALO_SLIDE reprices crossing
+                  orders to a non-crossing tick; ALO_JOIN joins the same-side best quote, falling back to Slide
+              r:
+                type: boolean
+                description: Reduce only
+              i:
+                type: boolean
+                description: 'Optional, defaults to `false`. `true` routes the order into the per-instrument isolated account
+                  under the signing account; `false` keeps base-account routing.
+
+                  The boolean value is included in the signing bytes, including the default `false` when omitted from JSON.
+
+                  '
+              builderCode:
+                $ref: '#/components/schemas/BuilderCodeSpec'
+      - title: Market order (m)
+        type: object
+        description: Execute at market price immediately
+        required:
+        - m
+        properties:
+          m:
+            type: object
+            required:
+            - c
+            - b
+            - sz
+            - r
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              b:
+                type: boolean
+                description: true = buy, false = sell
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Size / quantity
+                example: 0.1
+              r:
+                type: boolean
+                description: Reduce only
+              i:
+                type: boolean
+                description: 'Optional, defaults to `false`. `true` routes the order into the per-instrument isolated account
+                  under the signing account; `false` keeps base-account routing.
+
+                  The boolean value is included in the signing bytes, including the default `false` when omitted from JSON.
+
+                  '
+              builderCode:
+                $ref: '#/components/schemas/BuilderCodeSpec'
+              slippage:
+                description: Optional adverse execution bound from fair price in basis points; uses the market's configured
+                  default when omitted or null. Explicit values require versioned signing.
+                allOf:
+                - $ref: '#/components/schemas/OptionalScaledNumber'
+      - title: Modify order (mod)
+        type: object
+        description: Modify the size of an existing resting order
+        required:
+        - mod
+        properties:
+          mod:
+            type: object
+            required:
+            - oid
+            - c
+            - sz
+            properties:
+              oid:
+                type: string
+                description: Order ID (base58 hash)
+                example: Fpa3oVuL3UzjNANAMZZdmrn6D1Zhk83GmBuJpuAWG51F
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: New order size
+                example: 0.05
+      - title: Cancel order (cx)
+        type: object
+        description: Cancel a specific order by ID
+        required:
+        - cx
+        properties:
+          cx:
+            type: object
+            required:
+            - c
+            - oid
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              oid:
+                type: string
+                description: Order ID (base58 hash)
+                example: Fpa3oVuL3UzjNANAMZZdmrn6D1Zhk83GmBuJpuAWG51F
+      - title: Cancel all (cxa)
+        type: object
+        description: Cancel all orders (optionally filtered by symbol)
+        required:
+        - cxa
+        properties:
+          cxa:
+            type: object
+            required:
+            - c
+            properties:
+              c:
+                type: array
+                description: Symbols to cancel. Empty array `[]` cancels all symbols.
+                items:
+                  type: string
+                example:
+                - BTC-USD
+      - title: Stop (st)
+        type: object
+        description: Place a conditional stop order
+        required:
+        - st
+        properties:
+          st:
+            type: object
+            required:
+            - c
+            - d
+            - sz
+            - tr
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              d:
+                type: boolean
+                description: Trigger direction (`true` = trigger above/equal threshold, `false` = below/equal)
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Size to execute on trigger
+                example: 0.25
+              tr:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Trigger threshold
+                example: 98000.0
+              lim:
+                allOf:
+                - $ref: '#/components/schemas/OptionalScaledNumber'
+                description: Optional triggered limit price. Omit for market-style trigger
+                example: 97950.0
+              i:
+                type: boolean
+                description: 'Optional, defaults to `false`. `true` routes the triggered order into the per-instrument isolated
+                  account under the signing account; `false` keeps base-account routing.
+
+                  The boolean value is included in the signing bytes, including the default `false` when omitted from JSON.
+
+                  '
+              builderCode:
+                $ref: '#/components/schemas/BuilderCodeSpec'
+              slippage:
+                type: number
+                nullable: true
+                description: Optional slippage override in basis points for market-style trigger execution
+      - title: Take profit (tp)
+        type: object
+        description: Place a conditional take-profit order
+        required:
+        - tp
+        properties:
+          tp:
+            type: object
+            required:
+            - c
+            - d
+            - sz
+            - tr
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              d:
+                type: boolean
+                description: Trigger direction (`true` = trigger above/equal threshold, `false` = below/equal)
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Size to execute on trigger
+                example: 0.25
+              tr:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Trigger threshold
+                example: 104000.0
+              lim:
+                allOf:
+                - $ref: '#/components/schemas/OptionalScaledNumber'
+                description: Optional triggered limit price. Omit for market-style trigger
+                example: 103950.0
+              i:
+                type: boolean
+                description: 'Optional, defaults to `false`. `true` routes the triggered order into the per-instrument isolated
+                  account under the signing account; `false` keeps base-account routing.
+
+                  The boolean value is included in the signing bytes, including the default `false` when omitted from JSON.
+
+                  '
+              builderCode:
+                $ref: '#/components/schemas/BuilderCodeSpec'
+              slippage:
+                type: number
+                nullable: true
+                description: Optional slippage override in basis points for market-style trigger execution
+      - title: Range / OCO (rng)
+        type: object
+        description: Place a range collar (OCO) conditional order
+        required:
+        - rng
+        properties:
+          rng:
+            type: object
+            required:
+            - c
+            - d
+            - sz
+            - pmin
+            - pmax
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              d:
+                type: boolean
+                description: Position direction (`true` = buy/long collar, `false` = sell/short collar)
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Size to protect/exit
+                example: 0.5
+              pmin:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Lower trigger threshold
+                example: 96000.0
+              pmax:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Upper trigger threshold
+                example: 106000.0
+              lmin:
+                allOf:
+                - $ref: '#/components/schemas/OptionalScaledNumber'
+                description: Optional limit for the lower-trigger leg
+                example: 95950.0
+              lmax:
+                allOf:
+                - $ref: '#/components/schemas/OptionalScaledNumber'
+                description: Optional limit for the upper-trigger leg
+                example: 105950.0
+              i:
+                type: boolean
+                description: 'Optional, defaults to `false`. `true` routes the triggered legs into the per-instrument isolated
+                  account under the signing account; `false` keeps base-account routing.
+
+                  The boolean value is included in the signing bytes, including the default `false` when omitted from JSON.
+
+                  '
+              builderCode:
+                $ref: '#/components/schemas/BuilderCodeSpec'
+              slSlippage:
+                type: number
+                nullable: true
+                description: Optional stop-loss leg market-execution slippage in basis points
+              tpSlippage:
+                type: number
+                nullable: true
+                description: Optional take-profit leg market-execution slippage in basis points
+      - title: Trigger basket (trig)
+        type: object
+        description: Place a trigger basket order that executes nested actions when threshold is crossed
+        required:
+        - trig
+        properties:
+          trig:
+            type: object
+            required:
+            - c
+            - d
+            - tr
+            - actions
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              d:
+                type: boolean
+                description: Trigger direction (`true` = trigger above/equal threshold, `false` = below/equal)
+              tr:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Trigger threshold
+                example: 105000.0
+              actions:
+                type: array
+                description: 'Nested actions executed when trigger fires.
+
+                  Allowed today: `m`, `l`, `mod`, `cx`, `cxa`, `st`, `tp`, `rng`, `trl`.
+
+                  '
+                items:
+                  type: object
+                  description: Nested action object using the same compact action tags as top-level actions
+      - title: Trailing stop (trl)
+        type: object
+        description: Place a trailing-stop conditional root
+        required:
+        - trl
+        properties:
+          trl:
+            type: object
+            required:
+            - c
+            - b
+            - sz
+            - trb
+            - stb
+            properties:
+              c:
+                type: string
+                description: Symbol
+                example: BTC-USD
+              b:
+                type: boolean
+                description: Protected position direction (`true` = long protection, `false` = short protection)
+              sz:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Size to protect/exit
+                example: 0.25
+              trb:
+                type: integer
+                format: int32
+                description: Trailing distance in bps
+                example: 100
+              stb:
+                type: integer
+                format: int32
+                description: Favorable reset step in bps
+                example: 10
+              lim:
+                allOf:
+                - $ref: '#/components/schemas/OptionalScaledNumber'
+                description: Optional triggered limit price. Omit for market-style trigger
+                example: null
+              i:
+                type: boolean
+                description: 'Optional, defaults to `false`. `true` routes trailing execution into the per-instrument isolated
+                  account under the signing account; `false` keeps base-account routing.
+
+                  The boolean value is included in the signing bytes, including the default `false` when omitted from JSON.
+
+                  '
+              builderCode:
+                $ref: '#/components/schemas/BuilderCodeSpec'
+              slippage:
+                type: number
+                nullable: true
+                description: Optional slippage override in basis points for market-style trigger execution
+      - title: On-fill (of)
+        type: object
+        description: Place an embedded market or limit order and register one-shot consequents for its first fill
+        required:
+        - of
+        properties:
+          of:
+            type: object
+            required:
+            - trigger
+            - actions
+            properties:
+              trigger:
+                type: object
+                description: 'Embedded trigger action. Must contain exactly one `m` or `l` action.
+
+                  Nested market and limit orders use their normal `i` and optional `builderCode` fields.
+
+                  '
+              actions:
+                type: array
+                description: 'One-shot consequents executed on the trigger action''s first fill.
+
+                  Allowed today: `m`, `l`, `mod`, `cx`, `cxa`, `st`, `tp`, `rng`, `trig`, `trl`.
+
+                  '
+                items:
+                  type: object
+                  description: Nested action object using the same compact action tags as top-level actions
+      - title: Faucet (faucet)
+        type: object
+        description: Request a public testnet faucet claim, subject to the deployment cooldown. Unavailable on mainnet.
+        required:
+        - faucet
+        properties:
+          faucet:
+            type: object
+            required:
+            - u
+            properties:
+              u:
+                type: string
+                description: Recipient public key (base58)
+                example: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+              amount:
+                type: number
+                description: Omit for public faucet claims. An explicit amount selects the privileged faucet path and requires
+                  separate authorization.
+                nullable: true
+      - title: Agent wallet (agentWalletCreation)
+        type: object
+        description: Register or remove an agent wallet
+        required:
+        - agentWalletCreation
+        properties:
+          agentWalletCreation:
+            type: object
+            required:
+            - a
+            - d
+            properties:
+              a:
+                type: string
+                description: Agent public key (base58)
+              d:
+                type: boolean
+                description: true = remove agent, false = add agent
+      - title: Approve builder-code recipient (abc)
+        type: object
+        description: Approve a builder-code recipient for this account. Builder codes are builder-code fees on the wire. Must
+          be submitted by a master account.
+        required:
+        - abc
+        properties:
+          abc:
+            type: object
+            required:
+            - to
+            - fee
+            properties:
+              to:
+                type: string
+                description: Builder-code recipient public key (base58)
+              fee:
+                type: integer
+                format: int32
+                minimum: 1
+                maximum: 15
+                description: Maximum approved builder-code fee in basis points
+      - title: Revoke builder-code recipient (rbc)
+        type: object
+        description: Revoke a builder-code recipient for this account. Must be submitted by a master account.
+        required:
+        - rbc
+        properties:
+          rbc:
+            type: object
+            required:
+            - to
+            properties:
+              to:
+                type: string
+                description: Builder-code recipient public key (base58)
+      - title: Update user settings (updateUserSettings)
+        type: object
+        description: Update per-symbol leverage settings
+        required:
+        - updateUserSettings
+        properties:
+          updateUserSettings:
+            type: object
+            required:
+            - m
+            properties:
+              m:
+                type: object
+                description: Map of symbol to max leverage (1.0–50.0)
+                additionalProperties:
+                  type: number
+                example:
+                  BTC-USD: 5.0
+                  ETH-USD: 3.0
+      - title: Whitelist faucet (admin)
+        type: object
+        description: Whitelist or un-whitelist an account for faucet access (admin)
+        required:
+        - whitelistFaucet
+        properties:
+          whitelistFaucet:
+            type: object
+            required:
+            - target
+            - whitelist
+            properties:
+              target:
+                type: string
+                description: Target account public key (base58)
+                example: 9J8TUdEWrrcADK913r1Cs7DdqX63VdVU88imfDzT1ypt
+              whitelist:
+                type: boolean
+                description: true = whitelist, false = un-whitelist
+      - title: Oracle price (px, admin)
+        type: object
+        description: Submit a price action update (admin/oracle feeder)
+        required:
+        - px
+        properties:
+          px:
+            type: object
+            required:
+            - t
+            - c
+            - px
+            properties:
+              t:
+                type: integer
+                format: int64
+                description: Timestamp (nanoseconds)
+              c:
+                type: string
+                description: Asset symbol
+                example: BTC-USD
+              px:
+                allOf:
+                - $ref: '#/components/schemas/ScaledNumber'
+                description: Oracle price
+                example: 102500.0
+      - title: Pyth oracle batch (o, admin)
+        type: object
+        description: Batch Pyth oracle price updates (admin/oracle feeder)
+        required:
+        - o
+        properties:
+          o:
+            type: object
+            required:
+            - oracles
+            properties:
+              oracles:
+                type: array
+                description: Array of Pyth price updates
+                items:
+                  type: object
+                  required:
+                  - t
+                  - fi
+                  - px
+                  - e
+                  properties:
+                    t:
+                      type: integer
+                      format: int64
+                      description: Timestamp (nanoseconds)
+                    fi:
+                      type: integer
+                      format: int64
+                      description: Pyth feed ID
+                    px:
+                      type: integer
+                      format: int64
+                      description: Price (raw integer, apply exponent)
+                    e:
+                      type: integer
+                      format: int16
+                      description: Price exponent (e.g., -8 means price * 10^-8)
+      - title: Create sub-account (createSubAccount)
+        type: object
+        description: 'Create a named sub-account under the signing master account. Sub-accounts hold
+
+          their own margin, positions, and orders evaluated independently by the risk engine.
+
+          See [Sub-Accounts (Signed)](/api-reference/manageSubAccounts).
+
+          '
+        required:
+        - createSubAccount
+        properties:
+          createSubAccount:
+            type: object
+            required:
+            - name
+            properties:
+              name:
+                type: string
+                description: Sub-account display name (1-32 chars, `A-Z a-z 0-9 - _`)
+                example: desk-1
+              marginAmount:
+                type: number
+                nullable: true
+                description: Optional initial USD margin value transferred proportionally from master at creation time. Default
+                  `0.0`. Must be a JSON number (unquoted), e.g. `0` or `1000.0`, not `"0"` or `"1000.0"`.
+                example: 1000.0
+      - title: Remove sub-account (removeSubAccount)
+        type: object
+        description: 'Remove a flat sub-account and sweep any remaining margin back to the parent. Also used to remove an
+          auto-created per-instrument [isolated account](/bulk-exchange/isolated-margin) by passing its `isoPubkey` as `toRemove`
+          (margin is swept back to the master/sub-account that owns it).
+
+          The target must have no open positions or orders, no locked or pending-locked margin, and no attached isolated accounts
+          or child sub-accounts.
+
+          '
+        required:
+        - removeSubAccount
+        properties:
+          removeSubAccount:
+            type: object
+            required:
+            - toRemove
+            properties:
+              toRemove:
+                type: string
+                description: Sub-account or isolated-account public key (base58) to remove
+                example: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+      - title: Rename sub-account (renameSubAccount)
+        type: object
+        description: 'Rename an existing sub-account owned by the signing master. The pubkey is unchanged,
+
+          so cached references and isolated-account links keep working.
+
+          See [Sub-Accounts (Signed)](/api-reference/manageSubAccounts).
+
+          '
+        required:
+        - renameSubAccount
+        properties:
+          renameSubAccount:
+            type: object
+            required:
+            - a
+            - n
+            properties:
+              a:
+                type: string
+                description: Sub-account public key (base58) to rename. Must belong to the signing master.
+                example: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+              n:
+                type: string
+                description: New display name (1-32 chars, `A-Z a-z 0-9 - _`). Must be unique within the master tree.
+                example: desk-2
+      - title: Transfer (transfer)
+        type: object
+        description: 'Transfer margin between accounts (`internal` between master and its sub-accounts / per-instrument isolated
+          accounts,
+
+          `external` to any account on the network). Use `internal` with `to = isoPubkey`
+
+          to top up a per-instrument isolated account. See [Transfer (Signed)](/api-reference/transfer).
+
+          '
+        required:
+        - transfer
+        properties:
+          transfer:
+            type: object
+            required:
+            - from
+            - to
+            - marginAmount
+            properties:
+              k:
+                type: string
+                enum:
+                - internal
+                - external
+                description: Transfer kind. Defaults to `internal`.
+                default: internal
+              from:
+                type: string
+                description: Source account public key (base58)
+                example: FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7
+              to:
+                type: string
+                description: Destination account public key (base58). Use the position row's `isoPubkey` to top up a per-instrument
+                  isolated account.
+                example: 8x7iUti9m6L6Y9yQPXkXj4zD2uP1Qx5Eo9W4vYm6cGmR
+              marginAmount:
+                type: number
+                description: USD value of collateral to transfer proportionally. Must be a JSON number (unquoted), e.g. `100.0`
+                  not `"100.0"`.
+                example: 100.0
+    OrderResponse:
+      type: object
+      required:
+      - status
+      - response
+      description: 'Transaction accepted. One status per execution event in `response.data.statuses`.
+
+
+        Response from `POST /order`. One entry in `response.data.statuses` per execution
+
+        event (e.g. one per order placed, or one for faucet/agent/settings).
+
+        Status variants: resting, working, filled, partiallyFilled, cancelled, cancelledRiskLimit,
+
+        cancelledSelfCrossing, cancelledReduceOnly, cancelledIoc,
+
+        rejectedCrossing, rejectedDuplicate, rejectedRiskLimit, rejectedInvalid, deposit, depositFailed, agentWallet, agentWalletFailed,
+
+        cancelOneRejected, cancelAllRejected, triggered, siblingCancelled, triggerFailed,
+
+        transfer, transferFailed, createSubAccount, createSubAccountFailed,
+
+        removeSubAccount, removeSubAccountFailed,
+
+        renameSubAccount, renameSubAccountFailed,
+
+        error.
+
+        '
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+          description: Top-level status (ok when request was accepted; check each item in statuses for per-action result)
+        response:
+          type: object
+          required:
+          - type
+          - data
+          properties:
+            type:
+              type: string
+              description: Always "order"
+            data:
+              type: object
+              required:
+              - statuses
+              properties:
+                statuses:
+                  type: array
+                  description: One status object per execution event
+                  items:
+                    oneOf:
+                    - title: resting
+                      type: object
+                      description: Order placed and resting on book (non-terminal)
+                      properties:
+                        resting:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: working
+                      type: object
+                      description: Order resting with partial fills (non-terminal)
+                      properties:
+                        working:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            filledSz:
+                              type: number
+                              description: Filled size so far (signed; negative for sell-side)
+                            remainingSz:
+                              type: number
+                              description: Remaining size (signed; negative for sell-side)
+                            vwap:
+                              type: number
+                              description: Volume-weighted average price
+                    - title: filled
+                      type: object
+                      description: Order fully filled (terminal)
+                      properties:
+                        filled:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            totalSz:
+                              type: number
+                              description: Total filled size (signed; negative for sell-side)
+                            avgPx:
+                              type: number
+                              description: Average fill price (VWAP)
+                    - title: partiallyFilled
+                      type: object
+                      description: Order partially filled and terminal
+                      properties:
+                        partiallyFilled:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            totalSz:
+                              type: number
+                              description: Total filled size (signed; negative for sell-side)
+                            avgPx:
+                              type: number
+                              description: Average fill price (VWAP)
+                    - title: cancelled
+                      type: object
+                      description: Order cancelled by user
+                      properties:
+                        cancelled:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: cancelledRiskLimit
+                      type: object
+                      description: Cancelled due to risk limit violation
+                      properties:
+                        cancelledRiskLimit:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            reason:
+                              type: string
+                              nullable: true
+                    - title: cancelledSelfCrossing
+                      type: object
+                      description: Cancelled due to self-crossing (STP)
+                      properties:
+                        cancelledSelfCrossing:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: cancelledReduceOnly
+                      type: object
+                      description: Cancelled - would not reduce position
+                      properties:
+                        cancelledReduceOnly:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: cancelledIoc
+                      type: object
+                      description: IOC expired without full fill
+                      properties:
+                        cancelledIoc:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            filledSz:
+                              type: number
+                              description: Size filled before expiry (signed; negative for sell-side)
+                    - title: rejectedCrossing
+                      type: object
+                      description: Post-only rejected for crossing
+                      properties:
+                        rejectedCrossing:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: rejectedDuplicate
+                      type: object
+                      description: Duplicate order ID
+                      properties:
+                        rejectedDuplicate:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: rejectedRiskLimit
+                      type: object
+                      description: Rejected due to risk limit on submission
+                      properties:
+                        rejectedRiskLimit:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            reason:
+                              type: string
+                              nullable: true
+                    - title: rejectedInvalid
+                      type: object
+                      description: Invalid order parameters
+                      properties:
+                        rejectedInvalid:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            reason:
+                              type: string
+                              nullable: true
+                    - title: deposit
+                      type: object
+                      description: Faucet deposit succeeded
+                      properties:
+                        deposit:
+                          type: object
+                          properties:
+                            amount:
+                              type: number
+                    - title: depositFailed
+                      type: object
+                      description: Faucet deposit failed
+                      properties:
+                        depositFailed:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+                    - title: agentWallet
+                      type: object
+                      description: Agent wallet registered
+                      properties:
+                        agentWallet:
+                          type: object
+                          properties:
+                            agent_wallet:
+                              type: string
+                    - title: agentWalletFailed
+                      type: object
+                      description: Agent wallet operation failed
+                      properties:
+                        agentWalletFailed:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+                    - title: cancelOneRejected
+                      type: object
+                      description: Single cancel rejected
+                      properties:
+                        cancelOneRejected:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                            reason:
+                              type: string
+                    - title: cancelAllRejected
+                      type: object
+                      description: Cancel-all rejected
+                      properties:
+                        cancelAllRejected:
+                          type: object
+                          properties:
+                            reason:
+                              type: string
+                    - title: triggered
+                      type: object
+                      description: Conditional root fired (non-terminal)
+                      properties:
+                        triggered:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: siblingCancelled
+                      type: object
+                      description: OCO sibling auto-cancelled
+                      properties:
+                        siblingCancelled:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                    - title: triggerFailed
+                      type: object
+                      description: Trigger execution failed
+                      properties:
+                        triggerFailed:
+                          type: object
+                          properties:
+                            oid:
+                              type: string
+                              description: Order ID (base58)
+                            reason:
+                              type: string
+                              nullable: true
+                    - title: transfer
+                      type: object
+                      description: Margin transfer succeeded
+                      properties:
+                        transfer:
+                          type: object
+                          properties:
+                            from:
+                              type: string
+                              description: Source account pubkey (base58)
+                            to:
+                              type: string
+                              description: Destination account pubkey (base58)
+                            symbol:
+                              type: string
+                              description: Margin asset symbol
+                            amount:
+                              type: number
+                    - title: transferFailed
+                      type: object
+                      description: Margin transfer failed
+                      properties:
+                        transferFailed:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+                    - title: createSubAccount
+                      type: object
+                      description: Sub-account creation succeeded
+                      properties:
+                        createSubAccount:
+                          type: object
+                          properties:
+                            master:
+                              type: string
+                              description: Owning master account pubkey (base58)
+                            sub:
+                              type: string
+                              description: Newly created sub-account pubkey (base58)
+                            name:
+                              type: string
+                              description: Display name
+                            margin:
+                              type: number
+                              description: Initial margin transferred from master at creation (0 when none requested)
+                    - title: createSubAccountFailed
+                      type: object
+                      description: Sub-account creation failed
+                      properties:
+                        createSubAccountFailed:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+                    - title: removeSubAccount
+                      type: object
+                      description: Sub-account removal succeeded; remaining margin is swept back to master
+                      properties:
+                        removeSubAccount:
+                          type: object
+                          properties:
+                            account:
+                              type: string
+                              description: Removed sub-account pubkey (base58)
+                            marginMoved:
+                              type: number
+                              description: Margin amount returned to the master account
+                    - title: removeSubAccountFailed
+                      type: object
+                      description: Sub-account removal failed
+                      properties:
+                        removeSubAccountFailed:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+                    - title: renameSubAccount
+                      type: object
+                      description: Sub-account rename succeeded
+                      properties:
+                        renameSubAccount:
+                          type: object
+                          properties:
+                            master:
+                              type: string
+                              description: Owning master account pubkey (base58)
+                            account:
+                              type: string
+                              description: Sub-account pubkey that was renamed (base58)
+                            name:
+                              type: string
+                              description: New display name
+                    - title: renameSubAccountFailed
+                      type: object
+                      description: Sub-account rename failed
+                      properties:
+                        renameSubAccountFailed:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+                    - title: error
+                      type: object
+                      description: Generic error
+                      properties:
+                        error:
+                          type: object
+                          properties:
+                            message:
+                              type: string
+x-websocket-api: 'The WebSocket reference is maintained in the dedicated pages:
+
+  - [Connection and heartbeat](/api-reference/ws-connection)
+
+  - [Market data](/api-reference/ws-market-data)
+
+  - [Account streams](/api-reference/ws-account)
+
+  - [Trading requests and responses](/api-reference/ws-trading)
+
+  HTTP response schemas do not imply identical WebSocket payloads.
+
+  '
