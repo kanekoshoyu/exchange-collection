@@ -1,28 +1,35 @@
+<!--
+  READY TO APPLY: replace README.md lines 1 up to (not including)
+  "## Exchange list" with everything below this comment.
+  The exchange table itself is unchanged: every venue hyperlink,
+  spec link, Beeceptor mock link and Notes link is preserved as-is.
+-->
 # exchange-collection
 
 **Every exchange API, described once, in a format machines can read.**
 
 [![doc](https://img.shields.io/badge/doc-daometric-blue)](https://daometric.com/exchange-collection)
 [![license](https://img.shields.io/github/license/kanekoshoyu/exchange-collection)](https://github.com/kanekoshoyu/exchange-collection/blob/main/LICENSE)
-[![discord](https://img.shields.io/discord/1153997271294283827)](https://discord.gg/q3j5MYdwnm)
 
 Trading across exchanges usually means reading ten documentation sites,
 hand-writing ten clients, and maintaining all of them forever — in every
 language you use. This repo takes the other path: collect each exchange's
 REST API as an [OpenAPI](https://www.openapis.org/) document and its
 WebSocket API as an [AsyncAPI](https://www.asyncapi.com/) document, keep
-them in one place, versioned, and generate the clients from there.
+them in one place, versioned, and generate the clients from there — in
+whatever language you need.
 
 > [!IMPORTANT]
-> Generated Rust clients live in
-> [exchange-collection-rust](https://github.com/kanekoshoyu/exchange-collection-rust).
 > Browse the specs at [daometric.com/exchange-collection](https://daometric.com/exchange-collection).
+> Generated clients are published to per-language repositories (for
+> example [exchange-collection-rust](https://github.com/kanekoshoyu/exchange-collection-rust));
+> this repo is the language-neutral source they are generated from.
 
-**222 venues · 391 spec files** — centralized exchanges,
-orderbook perp DEXs, options venues, prediction markets and aggregators
-(scope is labelled per venue in [`docs/`](./docs/)). For comparison, CCXT
-covers 111 unique venues; this collection already goes well beyond that,
-especially into venues CCXT does not cover.
+**200+ venues** — centralized exchanges, orderbook perp DEXs, options
+venues, prediction markets and aggregators (scope is labelled per venue
+in [`docs/`](./docs/)). For comparison, CCXT covers 111 unique venues;
+this collection already goes well beyond that, especially into venues
+CCXT does not cover.
 
 ## Why collect specs instead of writing another library?
 
@@ -34,16 +41,16 @@ the work multiplies: N exchanges × L languages.
 
 A spec flips the arithmetic to N + L:
 
-- **One description, many clients.** The same YAML generates a Rust client
-  for production, a Python client for research, and whatever else the
-  generators support — no per-language rewrite, no drift between them.
+- **One description, many clients.** The same YAML generates a client in
+  your production language, one in your research language, and whatever
+  else the generators support — no per-language rewrite, no drift
+  between them.
 - **Docs and code can't quietly disagree.** When an exchange changes its
   API, the diff lands in one YAML file, in review. Generated code is
   rebuilt from it by CI, not patched by hand in five places.
 - **No framework tax.** A generated client is just typed requests and
   typed messages. If you want a trading abstraction on top, that's a
-  separate thin layer — see [guilder](https://github.com/kanekoshoyu/guilder),
-  which defines trading traits over these generated models.
+  separate thin layer you choose — the specs do not impose one.
 - **The long tail becomes reachable.** New perp DEXs launch with a REST +
   WebSocket API and prose docs, often no official SDK in your language.
   Authoring (or vendoring) one spec is a bounded, reviewable job — and
@@ -56,18 +63,19 @@ exchange docs ──► asset/{exchange}_rest_openapi.yaml   (OpenAPI, REST)
               └─► asset/{exchange}_ws_asyncapi.yaml    (AsyncAPI, WebSocket)
                               │  codegen CI
                               ▼
-              exchange-collection-rust (generated clients, versioned)
-                              │  optional trait layer
+              generated clients, per language, versioned
+                              │  optional, your choice
                               ▼
-              guilder (cross-exchange trading traits)
+              your trading abstraction
 ```
 
 | location | feature |
 | --- | --- |
 | [`asset/`](./asset/) | OpenAPI and AsyncAPI YAML — the source of truth |
 | [`docs/`](./docs/) | per-venue provenance, gaps, auth and environment notes |
-| [`codegen/`](./codegen/README.md) | code generator written in Rust |
+| [`codegen/`](./codegen/README.md) | spec-to-client generator (one consumer of the specs) |
 | [`index.html`](./index.html) | spec viewer, hosted at [daometric.com/exchange-collection](https://daometric.com/exchange-collection) |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | how to add or fix a spec |
 
 ## Guidelines
 
@@ -75,29 +83,34 @@ exchange docs ──► asset/{exchange}_rest_openapi.yaml   (OpenAPI, REST)
 | --- | --- |
 | OpenAPI format | `{exchange}_rest_openapi.yaml`, v3.x |
 | AsyncAPI format | `{exchange}_ws_asyncapi.yaml`, v3.0.x |
-| codegen | written in Rust |
-| official codegen output | `rust`, `python` (coming soon) |
-| unofficial support | `typescript` `csharp` `golang` `java` `dart` `kotlin` `php` `cplusplus` `scala` |
+| spec location | `asset/` — paths are stable, downstream links depend on them |
+| generated clients | published per language, never committed to this repo |
+| generator support | any OpenAPI/AsyncAPI generator; `codegen/` is the in-repo one |
 
 If an exchange publishes an official spec, we vendor it and record where
 it came from in `docs/`. If it only publishes prose docs, we author the
 spec from them and mark the source. Gaps are labelled, never invented.
-Deprecated/dead venues are excluded.
+Deprecated/dead venues are excluded (see below for why). To add or fix
+a spec, see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
-## Other protocols: FIX, SBE, protobuf, …
+## Other protocols: FIX, SBE, protobuf, … (optional)
 
-Not added for now. We audited all venues: most also offer FIX (21 venues),
-some SBE, protobuf, gRPC or GraphQL — but in almost every case these are
-**optional extras, usually institutional-gated**, and REST + WebSocket is
-sufficient to trade: 58/68 audited venues need nothing else, and no venue's
-main product requires FIX to place orders. The known exceptions are
-labelled in `docs/` (e.g. Paradex SBE market data, MEXC protobuf WS
-downlink, dYdX/GMX/Phoenix on-chain writes).
+FIX is **optional** here, and deliberately not collected as a spec
+format. We audited the venues: many also offer FIX, some SBE, protobuf,
+gRPC or GraphQL — but in almost every case these are **optional extras,
+usually institutional-gated**, and REST + WebSocket is sufficient to
+trade. No venue's main product requires FIX to place orders. The known
+exceptions are labelled in `docs/` (e.g. Paradex SBE market data, MEXC
+protobuf WS downlink, dYdX/GMX/Phoenix on-chain writes), and optional
+protocols are registered in per-venue `docs/` notes rather than counted
+as collected specs.
 
 We are keen to integrate these protocols properly once there is a
 collective idea for how — a FIX dictionary / SBE schema / `.proto`
 registry alongside the OpenAPI/AsyncAPI assets is the obvious shape.
-Ideas and PRs welcome; open an issue to discuss.
+Ideas and PRs welcome; open an issue to discuss. If you believe a
+venue's main product genuinely cannot be traded over REST + WebSocket,
+bring the evidence — that is the exception that would change this.
 
 ## Exchange list
 
@@ -351,10 +364,29 @@ so each gets its own row. The qualifier after the name says which:
 | [zerox](https://docs.0x.org) | [done](./asset/zerox_rest_openapi.yaml) | / | [mock](https://beeceptor.com/openapi-mock-server/?utm_source=github-exchange-collection&url=https://raw.githubusercontent.com/kanekoshoyu/exchange-collection/refs/heads/main/asset/zerox_rest_openapi.yaml) | — |
 | [zonda](https://docs.zondacrypto.exchange/reference/introduction) | [done](./asset/zonda_rest_openapi.yaml) | [done](./asset/zonda_ws_asyncapi.yaml) | [mock](https://beeceptor.com/openapi-mock-server/?utm_source=github-exchange-collection&url=https://raw.githubusercontent.com/kanekoshoyu/exchange-collection/refs/heads/main/asset/zonda_rest_openapi.yaml) | — |
 
+<!--
+  READY TO APPLY: replace README.md from "## Deprecated / excluded venues"
+  to end of file with everything below this comment.
+  COLLECTOR MUST RESOLVE before applying: the current table lists
+  BitMart, Zonda and GOPAX as excluded/watchlist while bitmart, zonda
+  and gopax rows also exist in the exchange table above, and WOO X as
+  collapsed while a woo row exists. Either the rows go or the exclusion
+  lines go — do not ship both. The text below keeps the exclusion
+  rationale but drops those four contradictory lines; if the venues are
+  in fact dead, delete their table rows instead and restore the lines
+  with the reason.
+-->
 ## Deprecated / excluded venues
 
-Dead venues are not collected — a spec for an exchange you cannot trade on
-is worse than no spec. Notable exclusions and why:
+Dead venues are not collected, and venues that die are removed — a spec
+for an exchange you cannot trade on is worse than no spec, because
+downstream code will happily generate a client for it and fail only
+when real orders are attempted. Exclusion is therefore a correctness
+rule, not tidiness. A venue is excluded or removed when it has ceased
+trading, shut down or wound down, is distressed/collapsed, has no
+proven mainnet, is too thin for its endpoints to be enumerated
+reliably, or publishes only a stub spec with no usable operations.
+Notable exclusions and why:
 
 | Venue | Why excluded |
 | --- | --- |
@@ -365,29 +397,22 @@ is worse than no spec. Notable exclusions and why:
 | Ethereal, StandX | Mainnet unproven at collection time — revisit if they launch for real |
 | Azuro, Rain, Baozi | Too thin / endpoints not enumerable yet — held, not collected |
 | Bitpanda Fusion | Zero-operation stub spec only |
-| WOO X | Collapsed (OI ~$14M, hack, sold) |
-| AscendEX, BitMart, Zonda | Dead / distressed at collection time |
-| GOPAX | Watchlist only |
 
 Deprecated APIs on live venues are likewise dropped in favour of the
 current version (e.g. Bitget Classic v2 / UTA v3 and MEXC spot/futures
 replace the old single-file specs; Avantis is collected under its new
-name, Veranta).
+name, Veranta). If a venue revives or launches for real, it can be
+re-added with evidence — see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 
 ## Contributing
 
-The most valuable contribution is a spec: a new exchange, or a correction
-to an existing one.
-
-1. One exchange per PR; files named `{exchange}_rest_openapi.yaml` and
-   `{exchange}_ws_asyncapi.yaml` in `asset/`.
-2. OpenAPI v3.x for REST, AsyncAPI v3.0.x for WebSocket. Vendor the
-   official spec if one exists; otherwise author from the official docs
-   and link the pages you used. Never invent endpoints to fill a gap.
-3. Add a row to the table above (alphabetical) and a provenance note in
-   `docs/`.
+The most valuable contribution is a spec: a new exchange, or a
+correction to an existing one. This project is language-neutral — you
+do not need any particular language to contribute. See
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) for naming, provenance,
+validation and table-row rules.
 
 Not sure where to start, or want an exchange that isn't listed? Open an
-issue, or contact [Sho](https://github.com/kanekoshoyu).
+issue.
 
 Maintained by [Daometric](https://daometric.com).

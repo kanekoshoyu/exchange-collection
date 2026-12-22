@@ -22,4 +22,4 @@ to stay current; asset files do not need syncing for the viewer itself.
 - GitHub contents API is unauthenticated here (60 req/h per visitor IP);
   fine for a docs viewer. If it ever bites, generate a static
   `asset/index.json` in CI and fetch that instead.
-- After this PR merges, the dropdown auto-discovers all 391 specs.
+- After this PR merges, the dropdown auto-discovers all specs in asset/ (200+ venues).
