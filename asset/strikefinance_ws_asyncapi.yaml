@@ -1,0 +1,352 @@
+# Strike Finance WS - authored 2026-12-23 from official docs (market/user/trade/l3 websocket pages)
+asyncapi: 3.0.0
+info:
+  title: Strike Finance WebSocket API
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from official docs: market https://docs.strikefinance.org/api/market/websocket.md (wss://api.strikefinance.org/ws/price,
+    public, Binance-style <symbol>@<channel> also accepted, server ping 54s), user https://docs.strikefinance.org/api/user/websocket.md
+    (wss://api.strikefinance.org/ws/user-api, session.logon), trade https://docs.strikefinance.org/api/trade/websocket.md
+    (wss://api.strikefinance.org/v2/ws/trade, signed RPC), L3 https://docs.strikefinance.org/api/l3/websocket.md (wss://api.strikefinance.org/ws/l3).
+    Testnet host api-v2-testnet.strikefinance.org, same paths. Payloads envelope-typed; field tables in source pages.'
+  x-source: https://docs.strikefinance.org/llms.txt
+  x-retrieved: '2026-12-23'
+servers:
+  mainnet_price:
+    host: api.strikefinance.org
+    pathname: /ws/price
+    protocol: wss
+  mainnet_user:
+    host: api.strikefinance.org
+    pathname: /ws/user-api
+    protocol: wss
+  mainnet_trade:
+    host: api.strikefinance.org
+    pathname: /v2/ws/trade
+    protocol: wss
+  mainnet_l3:
+    host: api.strikefinance.org
+    pathname: /ws/l3
+    protocol: wss
+  testnet_price:
+    host: api-v2-testnet.strikefinance.org
+    pathname: /ws/price
+    protocol: wss
+  testnet_user:
+    host: api-v2-testnet.strikefinance.org
+    pathname: /ws/user-api
+    protocol: wss
+  testnet_trade:
+    host: api-v2-testnet.strikefinance.org
+    pathname: /v2/ws/trade
+    protocol: wss
+  testnet_l3:
+    host: api-v2-testnet.strikefinance.org
+    pathname: /ws/l3
+    protocol: wss
+channels:
+  price_markprice:
+    address: markprice
+    summary: markprice
+    description: Mark/index price + funding, 3s (symbol required) [wss /ws/price, public]
+    messages:
+      request:
+        name: markpriceRequest
+        payload: &id001
+          type: object
+          required:
+          - method
+          - channel
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+              - ping
+            channel:
+              type: string
+            symbol:
+              type: string
+              description: e.g. BTC-USD (lowercase in Binance-style params)
+            id:
+              type: integer
+      event:
+        name: markpriceEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_markprice_1s:
+    address: markprice_1s
+    summary: markprice_1s
+    description: channel markprice@1s, ~1s [wss /ws/price, public]
+    messages:
+      request:
+        name: markprice_1sRequest
+        payload: *id001
+      event:
+        name: markprice_1sEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_all_markprice:
+    address: all_markprice
+    summary: all_markprice
+    description: channel !markprice@arr, all symbols 3s [wss /ws/price, public]
+    messages:
+      request:
+        name: all_markpriceRequest
+        payload: *id001
+      event:
+        name: all_markpriceEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_kline:
+    address: kline
+    summary: kline
+    description: channel kline_{interval}, intervals 1m..1M [wss /ws/price, public]
+    messages:
+      request:
+        name: klineRequest
+        payload: *id001
+      event:
+        name: klineEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_miniticker:
+    address: miniticker
+    summary: miniticker
+    description: 24h mini ticker 1s [wss /ws/price, public]
+    messages:
+      request:
+        name: minitickerRequest
+        payload: *id001
+      event:
+        name: minitickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_all_miniticker:
+    address: all_miniticker
+    summary: all_miniticker
+    description: channel !miniticker@arr [wss /ws/price, public]
+    messages:
+      request:
+        name: all_minitickerRequest
+        payload: *id001
+      event:
+        name: all_minitickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_depth:
+    address: depth
+    summary: depth
+    description: Full-depth book diffs 100ms; qty 0 removes level; pu continuity [wss /ws/price, public]
+    messages:
+      request:
+        name: depthRequest
+        payload: *id001
+      event:
+        name: depthEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_bookTicker:
+    address: bookTicker
+    summary: bookTicker
+    description: Best bid/ask up to 100ms [wss /ws/price, public]
+    messages:
+      request:
+        name: bookTickerRequest
+        payload: *id001
+      event:
+        name: bookTickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_trade:
+    address: trade
+    summary: trade
+    description: Public trades, seq per symbol [wss /ws/price, public]
+    messages:
+      request:
+        name: tradeRequest
+        payload: *id001
+      event:
+        name: tradeEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_openinterest_1s:
+    address: openinterest_1s
+    summary: openinterest_1s
+    description: channel openinterest@1s [wss /ws/price, public]
+    messages:
+      request:
+        name: openinterest_1sRequest
+        payload: *id001
+      event:
+        name: openinterest_1sEvent
+        payload:
+          type: object
+          additionalProperties: true
+  price_liquidation:
+    address: liquidation
+    summary: liquidation
+    description: Liquidation trades only [wss /ws/price, public]
+    messages:
+      request:
+        name: liquidationRequest
+        payload: *id001
+      event:
+        name: liquidationEvent
+        payload:
+          type: object
+          additionalProperties: true
+  userstream:
+    address: userstream
+    summary: userstream
+    description: Account/order/strategy events ACCOUNT_UPDATE, ORDER_TRADE_UPDATE, strategyUpdate [wss /ws/user-api, session.logon
+      Ed25519 API wallet first]
+    messages:
+      request:
+        name: userstreamRequest
+        payload: *id001
+      event:
+        name: userstreamEvent
+        payload:
+          type: object
+          additionalProperties: true
+  l3:
+    address: '{symbol}@l3'
+    summary: l3
+    description: L3 order-by-order updates l3_update (open/modify/cancel/partial_fill/full_fill/clear), per-symbol sequence,
+      max 10 channels/conn; bootstrap GET /v2/l3/snapshot [wss /ws/l3]
+    messages:
+      request:
+        name: l3Request
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - SUBSCRIBE
+              - UNSUBSCRIBE
+            params:
+              type: array
+              items:
+                type: string
+              description: '["btc-usd@l3"]'
+      event:
+        name: l3Event
+        payload:
+          type: object
+          additionalProperties: true
+  trade_rpc:
+    address: trade
+    summary: tradeRpc
+    description: 'Signed order-entry RPC over WS [wss /v2/ws/trade]: methods order.place, order.placeBatch, order.replaceSymbol,
+      order.cancel, order.cancelAll, order.cancelAllAfter, order.replace, order.replaceBatch, guard.acquire, guard.release,
+      ping; params = matching REST body; Ed25519 signature/timestamp/nonce per request; response {id,status,result|error,request_id}'
+    messages:
+      request:
+        name: tradeRpcRequest
+        payload:
+          type: object
+          required:
+          - method
+          properties:
+            id:
+              type:
+              - string
+              - number
+            method:
+              type: string
+              enum:
+              - order.place
+              - order.placeBatch
+              - order.replaceSymbol
+              - order.cancel
+              - order.cancelAll
+              - order.cancelAllAfter
+              - order.replace
+              - order.replaceBatch
+              - guard.acquire
+              - guard.release
+              - ping
+            params:
+              type: object
+              additionalProperties: true
+            timestamp:
+              type: number
+            nonce:
+              type: string
+            signature:
+              type: string
+            builder_fee_bps:
+              type: number
+      event:
+        name: tradeRpcEvent
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  receive_price_markprice:
+    action: receive
+    channel:
+      $ref: '#/channels/price_markprice'
+  receive_price_markprice_1s:
+    action: receive
+    channel:
+      $ref: '#/channels/price_markprice_1s'
+  receive_price_all_markprice:
+    action: receive
+    channel:
+      $ref: '#/channels/price_all_markprice'
+  receive_price_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/price_kline'
+  receive_price_miniticker:
+    action: receive
+    channel:
+      $ref: '#/channels/price_miniticker'
+  receive_price_all_miniticker:
+    action: receive
+    channel:
+      $ref: '#/channels/price_all_miniticker'
+  receive_price_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/price_depth'
+  receive_price_bookTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/price_bookTicker'
+  receive_price_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/price_trade'
+  receive_price_openinterest_1s:
+    action: receive
+    channel:
+      $ref: '#/channels/price_openinterest_1s'
+  receive_price_liquidation:
+    action: receive
+    channel:
+      $ref: '#/channels/price_liquidation'
+  receive_userstream:
+    action: receive
+    channel:
+      $ref: '#/channels/userstream'
+  receive_l3:
+    action: receive
+    channel:
+      $ref: '#/channels/l3'
+  receive_trade_rpc:
+    action: receive
+    channel:
+      $ref: '#/channels/trade_rpc'

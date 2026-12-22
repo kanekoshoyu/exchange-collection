@@ -1,0 +1,229 @@
+# RISEx WS - authored 2026-12-23 from https://developer.rise.trade/reference/endpoints.md (10 channels)
+asyncapi: 3.0.0
+info:
+  title: RISEx WebSocket API
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from https://developer.rise.trade/reference/endpoints.md + ws-connection.md + ws-messages.md.
+    Read-only feed (orders via REST). One subscription per channel per connection; re-subscribe replaces filter except orderbook
+    (adds market_ids). Server protocol ping 30s, closes after 60s inbound silence. Account channels default to authenticated
+    account (auth_v2) or params.makers. No welcome frame.
+  x-source: https://developer.rise.trade/reference/endpoints.md
+  x-retrieved: '2026-12-23'
+servers:
+  mainnet:
+    host: ws.rise.trade
+    pathname: /ws
+    protocol: wss
+  testnet:
+    host: api.testnet.rise.trade
+    pathname: /ws/
+    protocol: wss
+channels:
+  orderbook:
+    address: orderbook
+    summary: orderbook
+    description: public; snapshot; filter market_ids. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: orderbookRequest
+        payload: &id001
+          type: object
+          required:
+          - method
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+              - auth_v2
+              - auth
+              - ping
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                market_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Numeric market ids; omit = all markets
+                makers:
+                  type: array
+                  items:
+                    type: string
+                  description: Account addresses (account channels)
+      event:
+        name: orderbookEvent
+        payload: &id002
+          type: object
+          properties:
+            channel:
+              type: string
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+              - subscribed
+              - unsubscribed
+            method:
+              type: string
+            market_id:
+              type:
+              - string
+              - 'null'
+            data:
+              type:
+              - array
+              - object
+              additionalProperties: true
+            block_number:
+              type: number
+            log_index:
+              type: number
+            tx_hash:
+              type: string
+            worker_timestamp:
+              type: string
+  trades:
+    address: trades
+    summary: trades
+    description: public; updates only; filter market_ids. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: tradesRequest
+        payload: *id001
+      event:
+        name: tradesEvent
+        payload: *id002
+  oracle:
+    address: oracle
+    summary: oracle
+    description: public; updates only, prices integer wei 18dp; filter market_ids. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: oracleRequest
+        payload: *id001
+      event:
+        name: oracleEvent
+        payload: *id002
+  expected_funding_rate:
+    address: expected_funding_rate
+    summary: expected_funding_rate
+    description: public; updates only; filter market_ids. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: expected_funding_rateRequest
+        payload: *id001
+      event:
+        name: expected_funding_rateEvent
+        payload: *id002
+  system:
+    address: system
+    summary: system
+    description: public; snapshot; filter none. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: systemRequest
+        payload: *id001
+      event:
+        name: systemEvent
+        payload: *id002
+  orders:
+    address: orders
+    summary: orders
+    description: account; snapshot; filter market_ids, makers. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: ordersRequest
+        payload: *id001
+      event:
+        name: ordersEvent
+        payload: *id002
+  positions:
+    address: positions
+    summary: positions
+    description: account; snapshot; filter market_ids, makers. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: positionsRequest
+        payload: *id001
+      event:
+        name: positionsEvent
+        payload: *id002
+  funding:
+    address: funding
+    summary: funding
+    description: account; updates only; filter market_ids, makers. Decimal-string prices except oracle.
+    messages:
+      request:
+        name: fundingRequest
+        payload: *id001
+      event:
+        name: fundingEvent
+        payload: *id002
+  fills:
+    address: fills
+    summary: fills
+    description: account; updates only; filter market_ids, makers (one address). Decimal-string prices except oracle.
+    messages:
+      request:
+        name: fillsRequest
+        payload: *id001
+      event:
+        name: fillsEvent
+        payload: *id002
+  account:
+    address: account
+    summary: account
+    description: account; snapshot; filter makers (one address). Decimal-string prices except oracle.
+    messages:
+      request:
+        name: accountRequest
+        payload: *id001
+      event:
+        name: accountEvent
+        payload: *id002
+operations:
+  receive_orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+  receive_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+  receive_oracle:
+    action: receive
+    channel:
+      $ref: '#/channels/oracle'
+  receive_expected_funding_rate:
+    action: receive
+    channel:
+      $ref: '#/channels/expected_funding_rate'
+  receive_system:
+    action: receive
+    channel:
+      $ref: '#/channels/system'
+  receive_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/orders'
+  receive_positions:
+    action: receive
+    channel:
+      $ref: '#/channels/positions'
+  receive_funding:
+    action: receive
+    channel:
+      $ref: '#/channels/funding'
+  receive_fills:
+    action: receive
+    channel:
+      $ref: '#/channels/fills'
+  receive_account:
+    action: receive
+    channel:
+      $ref: '#/channels/account'

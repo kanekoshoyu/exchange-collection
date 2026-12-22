@@ -1,0 +1,185 @@
+# SX Bet WS - authored 2026-12-23 from https://docs.sx.bet/developers/realtime-reference.md (12 channels)
+asyncapi: 3.0.0
+info:
+  title: SX Bet WebSocket API
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from https://docs.sx.bet/developers/realtime-reference.md + realtime-overview.md. Centrifugo
+    v6.9.1 at wss://realtime.sx.bet/connection/websocket; token via REST POST /user/realtime-token-v3/api-key (see vendored
+    REST spec); max 512 subscriptions/conn, ping 30s/pong 8s, history per namespace in source table.
+  x-source: https://docs.sx.bet/developers/realtime-reference.md
+  x-retrieved: '2026-12-23'
+servers:
+  production:
+    host: realtime.sx.bet
+    pathname: /connection/websocket
+    protocol: wss
+channels:
+  orderbook_v3_marketHash:
+    address: orderbook_v3:{marketHash}
+    summary: orderbook_v3_marketHash
+    description: Full aggregated book, history 1/6h, no client history()
+    messages:
+      event:
+        name: orderbook_v3_marketHashEvent
+        payload:
+          type: object
+          additionalProperties: true
+  orderbook_v3_event_eventId:
+    address: orderbook_v3_event:{eventId}
+    summary: orderbook_v3_event_eventId
+    description: Book for every market in event
+    messages:
+      event:
+        name: orderbook_v3_event_eventIdEvent
+        payload:
+          type: object
+          additionalProperties: true
+  best_odds_v3_global:
+    address: best_odds_v3:global
+    summary: best_odds_v3_global
+    description: Top-of-book changes, no history
+    messages:
+      event:
+        name: best_odds_v3_globalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  recent_trades_v3_global:
+    address: recent_trades_v3:global
+    summary: recent_trades_v3_global
+    description: Anonymized public tape
+    messages:
+      event:
+        name: recent_trades_v3_globalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  markets_global:
+    address: markets:global
+    summary: markets_global
+    description: Market create/update
+    messages:
+      event:
+        name: markets_globalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  main_line_global:
+    address: main_line:global
+    summary: main_line_global
+    description: Main-line changes
+    messages:
+      event:
+        name: main_line_globalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  fixtures_global:
+    address: fixtures:global
+    summary: fixtures_global
+    description: Fixture metadata
+    messages:
+      event:
+        name: fixtures_globalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  fixtures_live_scores:
+    address: fixtures:live_scores
+    summary: fixtures_live_scores
+    description: Live scores
+    messages:
+      event:
+        name: fixtures_live_scoresEvent
+        payload:
+          type: object
+          additionalProperties: true
+  parlay_markets_global:
+    address: parlay_markets:global
+    summary: parlay_markets_global
+    description: Parlay quote requests, no history
+    messages:
+      event:
+        name: parlay_markets_globalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  account_orders_v3_address:
+    address: account:orders_v3_#{address}
+    summary: account_orders_v3_address
+    description: Own order state (token sub must byte-match address)
+    messages:
+      event:
+        name: account_orders_v3_addressEvent
+        payload:
+          type: object
+          additionalProperties: true
+  account_trades_v3_address:
+    address: account:trades_v3_#{address}
+    summary: account_trades_v3_address
+    description: Own bets
+    messages:
+      event:
+        name: account_trades_v3_addressEvent
+        payload:
+          type: object
+          additionalProperties: true
+  account_fills_v3_address:
+    address: account:fills_v3_#{address}
+    summary: account_fills_v3_address
+    description: Own fills
+    messages:
+      event:
+        name: account_fills_v3_addressEvent
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  receive_orderbook_v3_marketHash:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_v3_marketHash'
+  receive_orderbook_v3_event_eventId:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_v3_event_eventId'
+  receive_best_odds_v3_global:
+    action: receive
+    channel:
+      $ref: '#/channels/best_odds_v3_global'
+  receive_recent_trades_v3_global:
+    action: receive
+    channel:
+      $ref: '#/channels/recent_trades_v3_global'
+  receive_markets_global:
+    action: receive
+    channel:
+      $ref: '#/channels/markets_global'
+  receive_main_line_global:
+    action: receive
+    channel:
+      $ref: '#/channels/main_line_global'
+  receive_fixtures_global:
+    action: receive
+    channel:
+      $ref: '#/channels/fixtures_global'
+  receive_fixtures_live_scores:
+    action: receive
+    channel:
+      $ref: '#/channels/fixtures_live_scores'
+  receive_parlay_markets_global:
+    action: receive
+    channel:
+      $ref: '#/channels/parlay_markets_global'
+  receive_account_orders_v3_address:
+    action: receive
+    channel:
+      $ref: '#/channels/account_orders_v3_address'
+  receive_account_trades_v3_address:
+    action: receive
+    channel:
+      $ref: '#/channels/account_trades_v3_address'
+  receive_account_fills_v3_address:
+    action: receive
+    channel:
+      $ref: '#/channels/account_fills_v3_address'
