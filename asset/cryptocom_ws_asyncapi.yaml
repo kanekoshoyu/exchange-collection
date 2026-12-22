@@ -17,12 +17,16 @@ servers:
   productionUser:
     host: stream.crypto.com/exchange/v1/user
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   uatMarket:
     host: uat-stream.3ona.co/exchange/v1/market
     protocol: wss
   uatUser:
     host: uat-stream.3ona.co/exchange/v1/user
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   book_instrument_name_depth:
     address: book.{instrument_name}.{depth}
@@ -2009,6 +2013,18 @@ operations:
       $ref: '#/channels/user_transactions'
     summary: user.transactions updates
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - HMAC-SHA256
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   schemas:
     BookSubscriptionType:
       type: string
