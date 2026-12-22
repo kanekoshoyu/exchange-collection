@@ -1,0 +1,874 @@
+# Poloniex spot+futures v3 REST — expanded 2026-12-23.
+openapi: 3.1.0
+info:
+  title: Poloniex Spot API v3 (+ Futures v3 separate)
+  version: expanded-2026-12-23
+  description: 'Expanded 2026-12-23: spot surface from official SDK/docs excerpts (markets/currencies/timestamp/accounts/smartorders/subaccounts)
+    + Futures V3 surface from official poloniex/polo-skills-hub futures reference. Same host https://api.poloniex.com; spot
+    symbols BTC_USDT, futures BTC_USDT_PERP. Auth HMAC-SHA256 signed headers (spot Ed25519 also documented). GAP: margin/lending/wallet
+    deposit-withdraw endpoints and full parameter/response schemas not transcribed; legacy API retired 2023 excluded.'
+servers:
+- url: https://api.poloniex.com
+  description: Spot production
+paths:
+  /markets:
+    get:
+      summary: Markets/symbols
+      operationId: poloniex_get_markets
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /markets/{symbol}/ticker24h:
+    get:
+      summary: 24h ticker
+      operationId: poloniex_get_markets_symbol_ticker24h
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+  /markets/{symbol}/orderBook:
+    get:
+      summary: Order book
+      operationId: poloniex_get_markets_symbol_orderBook
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: scale
+        in: query
+        required: false
+        schema:
+          type: string
+  /markets/{symbol}/candles:
+    get:
+      summary: Candles
+      operationId: poloniex_get_markets_symbol_candles
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: interval
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: startTime
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: endTime
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+  /markets/{symbol}/trades:
+    get:
+      summary: Trades
+      operationId: poloniex_get_markets_symbol_trades
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+  /accounts:
+    get:
+      summary: Accounts (signed) - verify path
+      operationId: poloniex_get_accounts
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /accounts/balances:
+    get:
+      summary: Balances (signed)
+      operationId: poloniex_get_accounts_balances
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /orders:
+    post:
+      summary: Place order (signed)
+      operationId: poloniex_post_orders
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: Body fields per provenance docs - GAP not fully schematised
+    get:
+      summary: Open orders (signed)
+      operationId: poloniex_get_orders
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+  /orders/{orderId}:
+    delete:
+      summary: Cancel order (signed)
+      operationId: poloniex_delete_orders_orderId
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: Body fields per provenance docs - GAP not fully schematised
+  /orders/history:
+    get:
+      summary: Order history (signed) - verify path
+      operationId: poloniex_get_orders_history
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+  /markets/{symbol}:
+    get:
+      summary: GET /markets/{symbol} (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_markets_symbol
+  /markets/price:
+    get:
+      summary: GET /markets/price (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_markets_price
+  /markets/{symbol}/price:
+    get:
+      summary: GET /markets/{symbol}/price (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_markets_symbol_price
+  /currencies:
+    get:
+      summary: GET /currencies (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: v2
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: includeMultiChainCurrencies
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_currencies
+  /timestamp:
+    get:
+      summary: GET /timestamp (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_timestamp
+  /accounts/{id}/balances:
+    get:
+      summary: GET /accounts/{id}/balances (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_accounts_id_balances
+  /subaccounts/balances:
+    get:
+      summary: GET /subaccounts/balances (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_subaccounts_balances
+  /smartorders:
+    get:
+      summary: GET /smartorders (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_smartorders
+    post:
+      summary: POST /smartorders (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: signed
+      operationId: post_smartorders
+    delete:
+      summary: DELETE /smartorders (cancel all spot smart orders)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: signed
+      operationId: delete_smartorders
+  /smartorders/{id}:
+    get:
+      summary: GET /smartorders/{id} (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_smartorders_id
+    put:
+      summary: PUT /smartorders/{id} (replace spot smart order)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: signed
+      operationId: put_smartorders_id
+  /smartorders/history:
+    get:
+      summary: GET /smartorders/history (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_smartorders_history
+  /accounts/transfer:
+    post:
+      summary: POST /accounts/transfer (spot)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: HMAC-SHA256 signed headers
+      operationId: post_accounts_transfer
+  /v3/account/balance:
+    get:
+      summary: GET /v3/account/balance (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_account_balance
+  /v3/account/bills:
+    get:
+      summary: GET /v3/account/bills (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_account_bills
+  /v3/trade/order/opens:
+    get:
+      summary: GET /v3/trade/order/opens (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_trade_order_opens
+  /v3/trade/order/trades:
+    get:
+      summary: GET /v3/trade/order/trades (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_trade_order_trades
+  /v3/trade/position/opens:
+    get:
+      summary: GET /v3/trade/position/opens (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_trade_position_opens
+  /v3/market/orderBook:
+    get:
+      summary: GET /v3/market/orderBook (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_orderBook
+  /v3/market/candles:
+    get:
+      summary: GET /v3/market/candles (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_candles
+  /v3/market/trades:
+    get:
+      summary: GET /v3/market/trades (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_trades
+  /v3/market/liquidationOrder:
+    get:
+      summary: GET /v3/market/liquidationOrder (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_liquidationOrder
+  /v3/market/tickers:
+    get:
+      summary: GET /v3/market/tickers (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_tickers
+  /v3/market/indexPrice:
+    get:
+      summary: GET /v3/market/indexPrice (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_indexPrice
+  /v3/market/indexPriceCandlesticks:
+    get:
+      summary: GET /v3/market/indexPriceCandlesticks (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_indexPriceCandlesticks
+  /v3/market/markPrice:
+    get:
+      summary: GET /v3/market/markPrice (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_markPrice
+  /v3/market/markPriceCandlesticks:
+    get:
+      summary: GET /v3/market/markPriceCandlesticks (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_markPriceCandlesticks
+  /v3/market/allInstruments:
+    get:
+      summary: GET /v3/market/allInstruments (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_allInstruments
+  /v3/market/instruments:
+    get:
+      summary: GET /v3/market/instruments (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_instruments
+  /v3/market/fundingRate:
+    get:
+      summary: GET /v3/market/fundingRate (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v3_market_fundingRate
+  /v3/trade/order:
+    post:
+      summary: POST /v3/trade/order (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: HMAC-SHA256 signed
+      operationId: post_v3_trade_order
+    delete:
+      summary: DELETE /v3/trade/order (futures v3 cancel)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ordId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clOrdId
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed
+      operationId: delete_v3_trade_order
+  /v3/trade/orders:
+    post:
+      summary: POST /v3/trade/orders (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: HMAC-SHA256 signed
+      operationId: post_v3_trade_orders
+  /v3/trade/position:
+    post:
+      summary: POST /v3/trade/position (futures v3)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: HMAC-SHA256 signed
+      operationId: post_v3_trade_position
+x-provenance:
+  source: Authored from docs.poloniex.com spot reference; legacy API retired 2023 excluded
+  auth: HMAC-SHA256 signed headers (Ed25519 also documented); public market unauthenticated
+  gap: Futures v3 (/v3/market/*,/v3/trade/order on futures host), WS hosts GAP - verify against docs.poloniex.com before codegen.
+    No licence found per workerA.
+  collected: '2026-12-23'
+  batch: ccxt-missing-p0p1

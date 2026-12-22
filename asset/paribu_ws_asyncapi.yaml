@@ -1,0 +1,275 @@
+# Paribu WS — authored from official Streams V2 docs 2026-12-23.
+asyncapi: 3.0.0
+info:
+  title: Paribu WebSocket API (Streams V2 beta)
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from official docs.paribu.com/api/streams-v2/{public,private}-streams.md. Public wss://api.paribu.com/v1/wapi/stream
+    (no auth); private wss://api.paribu.com/v1/wapi/user (API-key auth per connection, see overview page). Subscribe {method:subscribe,channels:[...],id}.
+    Orderbook: snapshot then diff, sq sequence, gap/close 4003 = resubscribe; heartbeat ~5s idle. GAP: overview auth/error-code
+    details and legacy Streams (v1) not modelled.'
+  x-source: https://docs.paribu.com/api/streams-v2/public-streams.md
+  x-retrieved: '2026-12-23'
+servers:
+  public:
+    host: api.paribu.com
+    protocol: wss
+    pathname: /v1/wapi/stream
+  private:
+    host: api.paribu.com
+    protocol: wss
+    pathname: /v1/wapi/user
+channels:
+  orderbook:
+    address: orderbook:{market}
+    summary: Full-depth snapshot then diffs
+    messages:
+      event:
+        name: orderbookEvent
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+            s:
+              type: string
+            r:
+              type: object
+              properties:
+                t:
+                  type: string
+                  enum:
+                  - snapshot
+                  - diff
+                  - heartbeat
+                sq: &id002
+                  type: number
+                b:
+                  type: array
+                  items:
+                    type: array
+                    items: &id001
+                      type: string
+                a:
+                  type: array
+                  items:
+                    type: array
+                    items: *id001
+      subscribe:
+        name: orderbookSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  book_ticker:
+    address: book-ticker:{market}
+    summary: Best bid/ask + qty
+    messages:
+      event:
+        name: book_tickerEvent
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+            s:
+              type: string
+            r:
+              type: object
+              properties:
+                t: *id001
+                b: *id001
+                bq: *id001
+                a: *id001
+                aq: *id001
+                u: *id002
+      subscribe:
+        name: book_tickerSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  match_price:
+    address: match-price:{market}
+    summary: Last match price
+    messages:
+      event:
+        name: match_priceEvent
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+            s:
+              type: string
+            r:
+              type: object
+              properties:
+                t: *id001
+                p: *id001
+                T: *id002
+      subscribe:
+        name: match_priceSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  matches:
+    address: matches:{market}
+    summary: Public trade fills
+    messages:
+      event:
+        name: matchesEvent
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+            s:
+              type: string
+            r:
+              type: object
+              properties:
+                t: *id001
+                i: *id001
+                p: *id001
+                q: *id001
+                S:
+                  type: string
+                  enum:
+                  - BUY
+                  - SELL
+                T: *id002
+      subscribe:
+        name: matchesSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  orders:
+    address: orders
+    summary: Private order lifecycle + fills (e=order|conditional-order, r.t=placed|cancelled|completed|match|created|triggered)
+    messages:
+      event:
+        name: ordersEvent
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+            s:
+              type: string
+            r:
+              type: object
+              properties:
+                t: *id001
+                i: *id001
+                s: *id001
+                p: *id001
+                q: *id001
+                S: *id001
+                rq: *id001
+                tp: *id001
+                rtp: *id001
+                fq: *id001
+                ftp: *id001
+                ap: *id001
+                ot: *id001
+                tif: *id001
+                aa: *id002
+                T: *id002
+                cp: *id001
+                cot: *id001
+                coi: *id001
+                mp: *id001
+                mq: *id001
+                mi: *id001
+                mr: *id001
+      subscribe:
+        name: ordersSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  ledger:
+    address: ledger
+    summary: Private wallet operations (r.t deposit/withdraw/execute-trade/reserve/release/conversion variants)
+    messages:
+      event:
+        name: ledgerEvent
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+            s:
+              type: string
+            r:
+              type: object
+              properties:
+                t: *id001
+                tx: *id001
+                c: *id001
+                bal:
+                  type: object
+                  additionalProperties: true
+      subscribe:
+        name: ledgerSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  receive_orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+  send_orderbook:
+    action: send
+    channel:
+      $ref: '#/channels/orderbook'
+  receive_book_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/book_ticker'
+  send_book_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/book_ticker'
+  receive_match_price:
+    action: receive
+    channel:
+      $ref: '#/channels/match_price'
+  send_match_price:
+    action: send
+    channel:
+      $ref: '#/channels/match_price'
+  receive_matches:
+    action: receive
+    channel:
+      $ref: '#/channels/matches'
+  send_matches:
+    action: send
+    channel:
+      $ref: '#/channels/matches'
+  receive_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/orders'
+  send_orders:
+    action: send
+    channel:
+      $ref: '#/channels/orders'
+  receive_ledger:
+    action: receive
+    channel:
+      $ref: '#/channels/ledger'
+  send_ledger:
+    action: send
+    channel:
+      $ref: '#/channels/ledger'

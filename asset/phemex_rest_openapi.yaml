@@ -1,0 +1,3735 @@
+# Phemex REST OpenAPI — authored from official docs repo phemex/phemex-api-docs, 2026-12-23. See ../README.md
+openapi: 3.0.3
+info:
+  title: Phemex REST API (authored)
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from official docs repo github.com/phemex/phemex-api-docs (contract/spot/hedged-perpetual/transfer
+    markdown; repo last commit 2024-06-17, site phemex-docs.github.io). No official OpenAPI found. Tags separate contract/spot/hedged/transfer
+    surfaces sharing one host. Auth headers x-phemex-access-token/x-phemex-request-expiry/x-phemex-request-signature, HMAC-SHA256(path+query+expiry+body).
+    Scaled-integer fields (Ep/Er/Ev suffixes) per docs. Deprecated spot closed-orders/history-trades excluded. Parameters
+    parsed from doc URL templates + field tables; response payloads not fully typed.
+servers:
+- url: https://api.phemex.com
+  description: Public
+- url: https://vapi.phemex.com
+  description: VIP whitelisted IPs
+- url: https://testnet-api.phemex.com
+  description: Testnet
+tags:
+- name: contract
+- name: spot
+- name: hedged
+- name: transfer
+paths:
+  /public/products:
+    get:
+      summary: Query Product Information
+      tags:
+      - contract
+      operationId: ContractGetPublicProducts
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /orders/create:
+    put:
+      summary: Place order with argument in url query string
+      tags:
+      - contract
+      operationId: ContractPutOrdersCreate
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: &id001
+      - phemexAccessToken: []
+        phemexExpiry: []
+        phemexSignature: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: clOrdID
+        in: query
+        required: true
+        schema: &id002
+          type: string
+        description: 'Yes | client order id, max length is 40 | '
+      - name: symbol
+        in: query
+        required: true
+        schema: &id003
+          type: string
+        description: Yes | Which symbol to place order | [Trading symbols](#symbpricesub)
+      - name: reduceOnly
+        in: query
+        required: false
+        schema: &id004
+          type: boolean
+        description: '- | whether reduce position side only. Enable this flag, i.e. reduceOnly=true, position side won''t
+          change | true, false'
+      - name: closeOnTrigger
+        in: query
+        required: false
+        schema: &id005
+          type: boolean
+        description: '- | implicitly reduceOnly, plus cancel other orders in the same direction(side) when necessary | true,
+          false'
+      - name: orderQty
+        in: query
+        required: true
+        schema: &id006
+          type: integer
+        description: 'Yes | Order quantity | '
+      - name: displayQty
+        in: query
+        required: false
+        schema: &id007
+          type: string
+      - name: ordType
+        in: query
+        required: false
+        schema: &id008
+          type: string
+        description: '- | default to Limit | Market, Limit, Stop, StopLimit, MarketIfTouched, LimitIfTouched'
+      - name: priceEp
+        in: query
+        required: false
+        schema: &id009
+          type: integer
+        description: '- | Scaled price, required for limit order | '
+      - name: side
+        in: query
+        required: true
+        schema: &id010
+          type: string
+        description: Yes | Order direction, Buy or Sell | Buy, Sell
+      - name: text
+        in: query
+        required: false
+        schema: &id011
+          type: string
+      - name: timeInForce
+        in: query
+        required: false
+        schema: &id012
+          type: string
+        description: '- | Time in force. default to GoodTillCancel | GoodTillCancel, ImmediateOrCancel, FillOrKill, PostOnly'
+      - name: stopPxEp
+        in: query
+        required: false
+        schema: &id013
+          type: integer
+        description: '- | Trigger price for stop orders | '
+      - name: takeProfitEp
+        in: query
+        required: false
+        schema: &id014
+          type: integer
+        description: '- | Scaled take profit price | '
+      - name: stopLossEp
+        in: query
+        required: false
+        schema: &id015
+          type: integer
+        description: '- | Scaled stop loss price | '
+      - name: pegOffsetValueEp
+        in: query
+        required: false
+        schema: &id016
+          type: integer
+        description: '- | Trailing offset from current price. Negative value when position is long, positive when position
+          is short | '
+      - name: pegPriceType
+        in: query
+        required: false
+        schema: &id017
+          type: string
+        description: '- | Trailing order price type | TrailingStopPeg, TrailingTakeProfitPeg'
+      - name: trailingStopEp
+        in: query
+        required: false
+        schema: &id018
+          type: string
+      - name: triggerType
+        in: query
+        required: false
+        schema: &id019
+          type: string
+        description: '- | Trigger source, whether trigger by mark price, index price or last price | ByMarkPrice, ByLastPrice'
+      - name: tpTrigger
+        in: query
+        required: false
+        schema: &id020
+          type: string
+        description: '- | Trigger source, by mark-price or last-price | ByMarkPrice, ByLastPrice'
+      - name: tpSlTs
+        in: query
+        required: false
+        schema: &id021
+          type: string
+      - name: slTrigger
+        in: query
+        required: false
+        schema: &id022
+          type: string
+        description: '- | Trigger source, by mark-price or last-price | ByMarkPrice, ByLastPrice'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bizError:
+                  type: string
+                cumQty:
+                  type: string
+                cumValueEv:
+                  type: string
+                leavesQty:
+                  type: string
+                leavesValueEv:
+                  type: string
+              required: []
+  /orders:
+    post:
+      summary: Place Order
+      tags:
+      - contract
+      operationId: ContractPostOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clOrdID: *id002
+                symbol: *id003
+                reduceOnly: *id004
+                closeOnTrigger: *id005
+                orderQty: *id006
+                displayQty: *id007
+                ordType: *id008
+                priceEp: *id009
+                side: *id010
+                text: *id011
+                timeInForce: *id012
+                stopPxEp: *id013
+                takeProfitEp: *id014
+                stopLossEp: *id015
+                pegOffsetValueEp: *id016
+                pegPriceType: *id017
+                trailingStopEp: *id018
+                triggerType: *id019
+                tpTrigger: *id020
+                tpSlTs: *id021
+                slTrigger: *id022
+              description: Fields are the same as the PUT create-order variant (docs).
+    delete:
+      summary: Bulk Cancel Orders
+      tags:
+      - contract
+      operationId: ContractDeleteOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+  /orders/replace:
+    put:
+      summary: Amend order by orderID
+      tags:
+      - contract
+      operationId: ContractPutOrdersReplace
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: order symbol, cannot be changed
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: order id, cannot be changed
+      - name: origClOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: original clOrderID
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new clOrdID
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new order price
+      - name: priceEp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new order price with scale
+      - name: orderQty
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new orderQty
+      - name: stopPx
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop price
+      - name: stopPxEp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop price with scale
+      - name: takeProfit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop profit price
+      - name: takeProfitEp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop profit price with scale
+      - name: stopLoss
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop loss price
+      - name: stopLossEp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop loss price with scale
+      - name: pegOffsetValueEp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: New trailing offset
+      - name: pegPriceType
+        in: query
+        required: false
+        schema:
+          type: string
+        description: New peg price type
+  /orders/cancel:
+    delete:
+      summary: Cancel Single Order by orderID or clOrdID
+      tags:
+      - contract
+      operationId: ContractDeleteOrdersCancel
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+  /orders/all:
+    delete:
+      summary: Cancel All Orders
+      tags:
+      - contract
+      operationId: ContractDeleteOrdersAll
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | which Symbol to cancel | [Trading symbols](#symbpricesub)
+      - name: untriggered
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: No | default to false, default cancel non-conditional order; if intending to cancel conditional order,
+          set this to true | true,false
+      - name: text
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'No | comments of this operation, limited to 40 characters | '
+  /accounts/accountPositions:
+    get:
+      summary: Query trading account and positions
+      tags:
+      - contract
+      operationId: ContractGetAccountsAccountpositions
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+        description: in url query parameter. which trading account | BTC,USD
+  /accounts/positions:
+    get:
+      summary: Query trading account and positions with unrealized-pnl
+      tags:
+      - contract
+      operationId: ContractGetAccountsPositions
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+  /positions/leverage:
+    put:
+      summary: Change leverage
+      tags:
+      - contract
+      operationId: ContractPutPositionsLeverage
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: which postion needs to change | [Trading symbols](#symbpricesub)
+      - name: leverage
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'unscaled leverage | '
+      - name: leverageEr
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'ratio scaled leverage, leverage wins when both leverage and leverageEr provided | '
+  /positions/riskLimit:
+    put:
+      summary: Change position risklimit
+      tags:
+      - contract
+      operationId: ContractPutPositionsRisklimit
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: which postion needs to change | [Trading symbols](#symbpricesub)
+      - name: riskLimit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'unscaled value, reference BTC/USD value scale | '
+      - name: riskLimitEv
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'value scaled risklimit, riskLimitEv wins when both riskLimit and riskLimitEv provided | '
+  /positions/assign:
+    post:
+      summary: Assign position balance in isolated marign mode
+      tags:
+      - contract
+      operationId: ContractPostPositionsAssign
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: which postion needs to change | [Trading symbols](#symbpricesub)
+      - name: posBalance
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'unscaled value | '
+      - name: posBalanceEv
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'value scaled for position balance, posBalanceEv wins when both posBalance and posBalanceEv provided
+          | '
+  /orders/activeList:
+    get:
+      summary: Query open orders by symbol
+      tags:
+      - contract
+      operationId: ContractGetOrdersActivelist
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: which symbol needs to query | [Trading symbols](#symbpricesub)
+  /exchange/order/list:
+    get:
+      summary: Query closed orders by symbol
+      tags:
+      - contract
+      operationId: ContractGetExchangeOrderList
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: which symbol needs to query | [Trading symbols](#symbpricesub)
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'start time range, Epoch millis，available only from the last 2 month | '
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'end time range, Epoch millis | '
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'offset to resultset | '
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'limit of resultset, max 200 | '
+      - name: ordStatus
+        in: query
+        required: false
+        schema:
+          type: string
+        description: order status list filter | New, PartiallyFilled, Untriggered, Filled, Canceled
+      - name: withCount
+        in: query
+        required: false
+        schema:
+          type: string
+  /exchange/order:
+    get:
+      summary: Query user order by orderID or Query user order by client order ID
+      tags:
+      - contract
+      operationId: ContractGetExchangeOrder
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+  /exchange/order/trade:
+    get:
+      summary: Query user trade
+      tags:
+      - contract
+      operationId: ContractGetExchangeOrderTrade
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | Trading symbol | BTCUSD, ETHUSD ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | Epoch time in milli-seconds of range start. available only from the last 2 month | --
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | Epoch time in milli-seconds of range end | --
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | The expected count of returned data-set. Default to 50. Max to 200 | --
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | Offset of total dataset in a range | --
+      - name: withCount
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: No | A flag to tell if the count of total result set is required | --
+      - name: tradeType
+        in: query
+        required: false
+        schema:
+          type: string
+        description: No | Trade type of execution order | Trade,Funding,AdlTrade,LiqTrade
+      - name: TradeTypes
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Trade
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Funding
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: AdlTrade
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: LiqTrade
+        in: query
+        required: false
+        schema:
+          type: string
+  /md/orderbook:
+    get:
+      summary: Query Order Book
+      tags:
+      - contract
+      operationId: ContractGetMdOrderbook
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Contract symbol name | [Trading symbols](#symbpricesub)
+      - name: timestamp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Timestamp in nanoseconds | '
+      - name: priceEp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Scaled book level price | '
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Scaled book level size | '
+      - name: sequence
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'current message sequence | '
+  /exchange/public/md/v2/kline:
+    get:
+      summary: Query kline
+      tags:
+      - contract
+      operationId: ContractGetExchangePublicMdV2Kline
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | symbol name | BTCUSD,ETHUSD,uBTCUSD,cETHUSD,XRPUSD...
+      - name: resolution
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | kline interval | the same as described above
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | start time in seconds | value aligned in resolution boundary
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | end time in seconds | value aligned in resolution boundary; Number of k-lines return between [`from`,
+          `to`) should be less than 1000
+  /exchange/public/md/kline:
+    get:
+      summary: Query kline
+      tags:
+      - contract
+      operationId: ContractGetExchangePublicMdKline
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | symbol name | BTCUSD,ETHUSD,uBTCUSD,cETHUSD,XRPUSD...
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | end time in seconds | value aligned in resolution boundary; Number of k-lines return between [`from`,
+          `to`) should be less than 1000
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | start time in seconds | value aligned in resolution boundary
+      - name: resolution
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | kline interval | the same as described above
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+  /md/trade:
+    get:
+      summary: Query Recent Trades
+      tags:
+      - contract
+      operationId: ContractGetMdTrade
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Contract symbol name | [Trading symbols](#symbpricesub)
+      - name: timestamp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Timestamp in nanoseconds | '
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Trade side string | Buy, Sell
+      - name: priceEp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Scaled trade price | '
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Scaled trade size | '
+      - name: sequence
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Current message sequence | '
+  /v1/md/ticker/24hr:
+    get:
+      summary: Query 24 Hours Ticker
+      tags:
+      - contract
+      operationId: ContractGetV1MdTicker24Hr
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Contract symbol name | [Trading symbols](#symbpricesub)
+      - name: timestamp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Timestamp in nanoseconds | '
+      - name: turnoverEv
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'The scaled turnover value in last 24 hours | '
+      - name: volume
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Symbol trade volume in last 24 hours | '
+  /exchange/public/nomics/trades:
+    get:
+      summary: Query History Trades By symbol
+      tags:
+      - contract
+      operationId: ContractGetExchangePublicNomicsTrades
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: market
+        in: query
+        required: false
+        schema:
+          type: string
+        description: the market of symbol | [Trading symbols](#scalingfactors)
+      - name: since
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Last id of response field, 0-0-0 is from the very initial trade | default 0-0-0
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Epoch time in milli-seconds of range start | '
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Epoch time in milli-seconds of range end | '
+  /exchange/wallets/transferOut:
+    post:
+      summary: Main/parent-client transfer self wallet balance to sub-client wallet. (Or Subclient transfer self wallet balance
+        to main/parent client wallet )
+      tags:
+      - contract
+      operationId: ContractPostExchangeWalletsTransferout
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  description: '- | unscaled amount value to transfer'
+                amountEv:
+                  type: integer
+                  description: '- | scaled amount value to transfer'
+                clientCnt:
+                  type: integer
+                  description: Yes | which client to transfer
+                currency:
+                  type: string
+                  description: Yes | currency name, currently only support BTC
+              required:
+              - clientCnt
+              - currency
+  /exchange/wallets/transferIn:
+    post:
+      summary: Transfer from sub-client wallet. Only main/parent client has priviledge.
+      tags:
+      - contract
+      operationId: ContractPostExchangeWalletsTransferin
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api-data/futures/funding-fees:
+    get:
+      summary: Query Funding Fees History
+      tags:
+      - contract
+      operationId: ContractGetApiDataFuturesFundingFees
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | uBTCUSD ...
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/futures/orders:
+    get:
+      summary: Query Orders History
+      tags:
+      - contract
+      operationId: ContractGetApiDataFuturesOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | uBTCUSD ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/futures/orders/by-order-id:
+    get:
+      summary: Query Orders By Ids
+      tags:
+      - contract
+      operationId: ContractGetApiDataFuturesOrdersByOrderId
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | uBTCUSD ...
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | order id | orderID and clOrdID can not be both empty. If both IDs are given, it will return list
+          of orders which match both orderID or clOrdID
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | client order id | refer to orderID
+  /api-data/futures/trades:
+    get:
+      summary: Query Trades History
+      tags:
+      - contract
+      operationId: ContractGetApiDataFuturesTrades
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | uBTCUSD ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/futures/trading-fees:
+    get:
+      summary: Query Trading Fees History
+      tags:
+      - contract
+      operationId: ContractGetApiDataFuturesTradingFees
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | uBTCUSD ...
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/futures/v2/tradeAccountDetail:
+    get:
+      summary: Query Trading Account Detail
+      tags:
+      - contract
+      operationId: ContractGetApiDataFuturesV2Tradeaccountdetail
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | the currency to query | USDT、USD、BTC、ETH
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'False | TradeAccountBizType Enum | '
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | limit of resultset | default 20
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | offset to resultset, max 1000 | default 0
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time range, Epoch millis | default 0
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time range, Epoch millis | default 0
+      - name: withCount
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | result with total count | default false
+  /exchange/wallets/createWithdraw:
+    post:
+      summary: Request Withdraw
+      tags:
+      - contract
+      operationId: ContractPostExchangeWalletsCreatewithdraw
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: otpCode
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Yes | In URL query, From Google 2FA | '
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Filed:
+                  type: string
+                  description: Description
+                address:
+                  type: string
+                  description: Withdraw target address
+                amountEv:
+                  type: integer
+                  description: Scaled withdraw amount
+                currency:
+                  type: string
+                  description: currency name
+                id:
+                  type: integer
+                  description: withdraw id
+                status:
+                  type: string
+                  description: Withdraw request processing state
+                feeEv:
+                  type: integer
+                  description: Scaled withdraw fee amount
+                txhash:
+                  type: string
+                  description: transaction hash on blockchain
+                submitedAt:
+                  type: integer
+                  description: submitted time in epoch
+                expiredTime:
+                  type: integer
+                  description: expire time in epoch
+              required: []
+  /exchange/wallets/confirm/withdraw:
+    get:
+      summary: Confirm withdraw
+      tags:
+      - contract
+      operationId: ContractGetExchangeWalletsConfirmWithdraw
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+  /exchange/wallets/cancelWithdraw:
+    post:
+      summary: Cancel withdraw
+      tags:
+      - contract
+      operationId: ContractPostExchangeWalletsCancelwithdraw
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /exchange/wallets/withdrawList:
+    get:
+      summary: List withdraws
+      tags:
+      - contract
+      operationId: ContractGetExchangeWalletsWithdrawlist
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: withCount
+        in: query
+        required: false
+        schema:
+          type: string
+  /exchange/wallets/createWithdrawAddress:
+    post:
+      summary: Withdraw address management
+      tags:
+      - contract
+      operationId: ContractPostExchangeWalletsCreatewithdrawaddress
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: otpCode
+        in: query
+        required: false
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address:
+                  type: string
+                  description: Yes | valid BTC address
+                currency:
+                  type: string
+                  description: Yes | Currrently only support `BTC
+                remark:
+                  type: string
+                  description: Yes | Name of this address
+              required:
+              - address
+              - currency
+              - remark
+  /md/spot/ticker/24hr:
+    get:
+      summary: Query 24 Hours Ticker
+      tags:
+      - spot
+      operationId: SpotGetMdSpotTicker24Hr
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: symbol name | [Trading symbols](#productinfo)
+      - name: timestamp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Timestamp in nanoseconds | '
+      - name: turnoverEv
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'The scaled turnover value in last 24 hours | '
+      - name: volumeEv
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'The scaled trade volume in last 24 hours | '
+  /v1/md/orderbook:
+    get:
+      summary: Query Order Book
+      tags:
+      - spot
+      operationId: SpotGetV1MdOrderbook
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Spot symbol name | [Trading symbols](#productinfo)
+      - name: timestamp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Timestamp in nanoseconds | '
+      - name: priceEp
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Scaled book level price | '
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'Scaled book level size | '
+      - name: sequence
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: 'current message sequence | '
+  /spot/orders/create:
+    put:
+      summary: Spot Trading Api List
+      tags:
+      - spot
+      operationId: SpotPutSpotOrdersCreate
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema: &id023
+          type: string
+        description: Yes |  | [Spot Trading symbols](#spotSymList)
+      - name: trigger
+        in: query
+        required: false
+        schema: &id024
+          type: string
+        description: -- | Required in conditional order | ByLastPrice
+      - name: clOrdID
+        in: query
+        required: false
+        schema: &id025
+          type: string
+      - name: priceEp
+        in: query
+        required: false
+        schema: &id026
+          type: number
+        description: ' |  | Scaled price'
+      - name: baseQtyEv
+        in: query
+        required: false
+        schema: &id027
+          type: number
+        description: -- |  | Required when qtyType = ByBase
+      - name: quoteQtyEv
+        in: query
+        required: false
+        schema: &id028
+          type: number
+        description: '-- | Required when qtyType = ByQuote | '
+      - name: stopPxEp
+        in: query
+        required: false
+        schema: &id029
+          type: number
+        description: '-- | used in conditional order | '
+      - name: text
+        in: query
+        required: false
+        schema: &id030
+          type: string
+      - name: side
+        in: query
+        required: true
+        schema: &id031
+          type: string
+        description: Yes |  | Sell, Buy
+      - name: qtyType
+        in: query
+        required: true
+        schema: &id032
+          type: string
+        description: Yes | default ByBase | ByBase, ByQuote
+      - name: ordType
+        in: query
+        required: false
+        schema: &id033
+          type: string
+        description: No | Default to Limit | Market, Limit, Stop, StopLimit, MarketIfTouched, LimitIfTouched
+      - name: timeInForce
+        in: query
+        required: false
+        schema: &id034
+          type: string
+        description: No | Default GoodTillCancel | GoodTillCancel, PostOnly,ImmediateOrCancel,FillOrKill
+      - name: execInst
+        in: query
+        required: false
+        schema: &id035
+          type: string
+  /spot/orders:
+    post:
+      summary: Place order
+      tags:
+      - spot
+      operationId: SpotPostSpotOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                symbol: *id023
+                trigger: *id024
+                clOrdID: *id025
+                priceEp: *id026
+                baseQtyEv: *id027
+                quoteQtyEv: *id028
+                stopPxEp: *id029
+                text: *id030
+                side: *id031
+                qtyType: *id032
+                ordType: *id033
+                timeInForce: *id034
+                execInst: *id035
+              description: Fields are the same as the PUT create-order variant (docs).
+    put:
+      summary: Amend Order
+      tags:
+      - spot
+      operationId: SpotPutSpotOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: origClOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: priceEp
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: baseQtyEV
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: quoteQtyEv
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: stopPxEp
+        in: query
+        required: false
+        schema:
+          type: string
+    delete:
+      summary: Cancel Order
+      tags:
+      - spot
+      operationId: SpotDeleteSpotOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+    get:
+      summary: Query all open orders by symbol
+      tags:
+      - spot
+      operationId: SpotGetSpotOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+  /spot/orders/all:
+    delete:
+      summary: Cancel all order by symbol
+      tags:
+      - spot
+      operationId: SpotDeleteSpotOrdersAll
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | The symbol to cancel
+      - name: untriggered
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: No | set false to cancel non-conditiaonal order, true to conditional order
+  /spot/orders/active:
+    get:
+      summary: Query Open order by clOrdID or orderID
+      tags:
+      - spot
+      operationId: SpotGetSpotOrdersActive
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+  /spot/wallets:
+    get:
+      summary: Query wallets
+      tags:
+      - spot
+      operationId: SpotGetSpotWallets
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+  /exchange/wallets/v2/depositAddress:
+    get:
+      summary: Query deposit address by currency
+      tags:
+      - spot
+      operationId: SpotGetExchangeWalletsV2Depositaddress
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH, USDT ...
+      - name: chainName
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the chain for this currency | BTC, ETH, EOS
+  /exchange/public/cfg/chain-settings:
+    get:
+      summary: Query deposit address by currency
+      tags:
+      - spot
+      operationId: SpotGetExchangePublicCfgChainSettings
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH, USDT ...
+      - name: chainName
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the chain for this currency | BTC, ETH, EOS
+  /exchange/wallets/depositList:
+    get:
+      summary: Query recent deposit history within 3 months
+      tags:
+      - spot
+      operationId: SpotGetExchangeWalletsDepositlist
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH, ...
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+  /api-data/spots/funds:
+    get:
+      summary: Query Funds History
+      tags:
+      - spot
+      operationId: SpotGetApiDataSpotsFunds
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH, USDT ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/spots/orders:
+    get:
+      summary: Query Orders History
+      tags:
+      - spot
+      operationId: SpotGetApiDataSpotsOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | sBTCUSDT ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/spots/orders/by-order-id:
+    get:
+      summary: Query Orders By Ids
+      tags:
+      - spot
+      operationId: SpotGetApiDataSpotsOrdersByOrderId
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | sBTCUSDT ...
+      - name: oderId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | client order id | refer to orderID
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | order id | orderID and clOrdID can not be both empty. If both IDs are given, it will return orderID
+          if there is any, otherwise will try to find clOrdID
+  /api-data/spots/pnls:
+    get:
+      summary: Query PNLs
+      tags:
+      - spot
+      operationId: SpotGetApiDataSpotsPnls
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+  /api-data/spots/trades:
+    get:
+      summary: Query Trades History
+      tags:
+      - spot
+      operationId: SpotGetApiDataSpotsTrades
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | sBTCUSDT ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/spots/trades/by-order-id:
+    get:
+      summary: Query Orders By Ids
+      tags:
+      - spot
+      operationId: SpotGetApiDataSpotsTradesByOrderId
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Spot-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | sBTCUSDT ...
+      - name: oderId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | client order id | refer to orderID
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | order id | orderID and clOrdID can not be both empty. If both IDs are given, it will return orderID
+          if there is any, otherwise will try to find clOrdID
+  /g-orders/create:
+    put:
+      summary: Place order with argument in url query string
+      tags:
+      - hedged
+      operationId: HedgedPutGOrdersCreate
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: clOrdID
+        in: query
+        required: false
+        schema: &id036
+          type: string
+        description: '- | client order id, max length is 40 | '
+      - name: symbol
+        in: query
+        required: true
+        schema: &id037
+          type: string
+        description: Yes | Which symbol to place order | [Trading symbols](#symbpricesub)
+      - name: reduceOnly
+        in: query
+        required: false
+        schema: &id038
+          type: boolean
+        description: '- | whether reduce position side only. Enable this flag, i.e. reduceOnly=true, position side won''t
+          change | true, false'
+      - name: closeOnTrigger
+        in: query
+        required: false
+        schema: &id039
+          type: boolean
+        description: '- | implicitly reduceOnly, plus cancel other orders in the same direction(side) when necessary | true,
+          false'
+      - name: orderQtyRq
+        in: query
+        required: false
+        schema: &id040
+          type: string
+        description: '- | Order real quantity | "1"'
+      - name: ordType
+        in: query
+        required: false
+        schema: &id041
+          type: string
+        description: '- | Order type, default to Limit | Market,Limit,Stop,StopLimit,MarketIfTouched,LimitIfTouched,<br />ProtectedMarket,MarketAsLimit,StopAsLimit,<br
+          />MarketIfTouchedAsLimit,Bracket,BoTpLimit,BoSlLimit,B'
+      - name: priceRp
+        in: query
+        required: false
+        schema: &id042
+          type: string
+        description: '- | Real price, required for limit order | "1"'
+      - name: side
+        in: query
+        required: true
+        schema: &id043
+          type: string
+        description: Yes | Order direction, Buy or Sell | Buy, Sell
+      - name: posSide
+        in: query
+        required: true
+        schema: &id044
+          type: string
+        description: Yes | Position direction | "Merged" for oneway mode , <br />"Long" / "Short" for hedge mode
+      - name: text
+        in: query
+        required: false
+        schema: &id045
+          type: string
+        description: '- | Order comments | '
+      - name: timeInForce
+        in: query
+        required: false
+        schema: &id046
+          type: string
+        description: '- | Time in force. default to GoodTillCancel | GoodTillCancel, ImmediateOrCancel, FillOrKill, PostOnly'
+      - name: stopPxRp
+        in: query
+        required: false
+        schema: &id047
+          type: string
+        description: '- | Trigger price for stop orders | "1"'
+      - name: takeProfitRp
+        in: query
+        required: false
+        schema: &id048
+          type: string
+        description: '- | Real take profit price | "1"'
+      - name: stopLossRp
+        in: query
+        required: false
+        schema: &id049
+          type: string
+        description: '- | Real stop loss price | "1"'
+      - name: pegOffsetValueRp
+        in: query
+        required: false
+        schema: &id050
+          type: string
+        description: '- | Trailing offset from current price. Negative value when position is long, positive when position
+          is short | "1"'
+      - name: pegPriceType
+        in: query
+        required: false
+        schema: &id051
+          type: string
+        description: '- | Trailing order price type | LastPeg, MidPricePeg, MarketPeg, PrimaryPeg, TrailingStopPeg, TrailingTakeProfitPeg'
+      - name: triggerType
+        in: query
+        required: false
+        schema: &id052
+          type: string
+        description: '- | Trigger source | ByMarkPrice, ByIndexPrice, ByLastPrice, ByAskPrice, ByBidPrice, ByMarkPriceLimit,
+          ByLastPriceLimit'
+      - name: tpTrigger
+        in: query
+        required: false
+        schema: &id053
+          type: string
+        description: '- | Trigger source | ByMarkPrice, ByIndexPrice, ByLastPrice, ByAskPrice, ByBidPrice, ByMarkPriceLimit,
+          ByLastPriceLimit'
+      - name: tpSlTs
+        in: query
+        required: false
+        schema: &id054
+          type: string
+      - name: slTrigger
+        in: query
+        required: false
+        schema: &id055
+          type: string
+        description: '- | Trigger source | ByMarkPrice, ByIndexPrice, ByLastPrice, ByAskPrice, ByBidPrice, ByMarkPriceLimit,
+          ByLastPriceLimit'
+  /g-orders:
+    post:
+      summary: Place Order
+      tags:
+      - hedged
+      operationId: HedgedPostGOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clOrdID: *id036
+                symbol: *id037
+                reduceOnly: *id038
+                closeOnTrigger: *id039
+                orderQtyRq: *id040
+                ordType: *id041
+                priceRp: *id042
+                side: *id043
+                posSide: *id044
+                text: *id045
+                timeInForce: *id046
+                stopPxRp: *id047
+                takeProfitRp: *id048
+                stopLossRp: *id049
+                pegOffsetValueRp: *id050
+                pegPriceType: *id051
+                triggerType: *id052
+                tpTrigger: *id053
+                tpSlTs: *id054
+                slTrigger: *id055
+              description: Fields are the same as the PUT create-order variant (docs).
+    delete:
+      summary: Bulk Cancel Orders
+      tags:
+      - hedged
+      operationId: HedgedDeleteGOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | which symbol to cancel order
+      - name: orderID
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | list of order ids to be cancelled, cannot be changed
+      - name: posSide
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | position direction
+  /g-orders/replace:
+    put:
+      summary: Amend order by orderID
+      tags:
+      - hedged
+      operationId: HedgedPutGOrdersReplace
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: order symbol, cannot be changed
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: order id, cannot be changed
+      - name: origClOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: original clOrderID, cannot be changed
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new clOrdID
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: priceRp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new order price, real value
+      - name: orderQtyRq
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new orderQty, real value
+      - name: stopPxRp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop price, real value
+      - name: takeProfitRp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop profit price, real value
+      - name: stopLossRp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new stop loss price, real value
+      - name: pegOffsetValueRp
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new trailing offset, real value
+      - name: pegPriceType
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new peg price type
+      - name: triggerType
+        in: query
+        required: false
+        schema:
+          type: string
+        description: new triggerType
+      - name: posSide
+        in: query
+        required: false
+        schema:
+          type: string
+        description: posSide to check, can not be changed
+  /g-orders/cancel:
+    delete:
+      summary: Cancel Single Order by orderID
+      tags:
+      - hedged
+      operationId: HedgedDeleteGOrdersCancel
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: orderID
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | order id, cannot be changed
+      - name: posSide
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | position direction
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | which symbol to cancel order
+  /g-orders/all:
+    delete:
+      summary: Cancel All Orders
+      tags:
+      - hedged
+      operationId: HedgedDeleteGOrdersAll
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '- | list of symbols to cancel all orders'
+      - name: untriggered
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: '- | '
+      - name: text
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '- | '
+  /g-accounts/accountPositions:
+    get:
+      summary: Query Account Positions
+      tags:
+      - hedged
+      operationId: HedgedGetGAccountsAccountpositions
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Yes | '
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '- | '
+  /g-accounts/positions:
+    get:
+      summary: Query Account Positions with unrealized PNL
+      tags:
+      - hedged
+      operationId: HedgedGetGAccountsPositions
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+  /g-positions/switch-pos-mode-sync:
+    put:
+      summary: Switch Position Mode Synchronously
+      tags:
+      - hedged
+      operationId: HedgedPutGPositionsSwitchPosModeSync
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Yes | symbol to switch position mode | '
+      - name: targetPosMode
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | the target position mode | OneWay, Hedged
+  /g-positions/leverage:
+    put:
+      summary: Set Leverage
+      tags:
+      - hedged
+      operationId: HedgedPutGPositionsLeverage
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: leverageRr
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '- | new leverage value, if leverageRr exists, the position side is merged. <br />either leverageRr or
+          longLeverageRr and shortLeverageRr should exist.'
+      - name: longLeverageRr
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '- | new long leverage value, if  longLeverageRr exists, the position side is hedged.<br />either leverageRr
+          or longLeverageRr and shortLeverageRr should exist.'
+      - name: shortLeverageRr
+        in: query
+        required: false
+        schema:
+          type: string
+        description: '- | new short leverage value, if shortLeverageRr exists, the position side is hedged<br />either leverageRr
+          or longLeverageRr and shortLeverageRr should exist.'
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | symbol to set leverage
+  /g-positions/assign:
+    post:
+      summary: Assign Position Balance
+      tags:
+      - hedged
+      operationId: HedgedPostGPositionsAssign
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: posBalanceRv
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | the position balance value
+      - name: posSide
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | position side to assign position balance
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | symbol to assign position balance
+  /g-orders/activeList:
+    get:
+      summary: Query open orders by symbol
+      tags:
+      - hedged
+      operationId: HedgedGetGOrdersActivelist
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: which symbol needs to query | [Trading symbols](#symbpricesub)
+  /exchange/order/v2/orderList:
+    get:
+      summary: Query closed orders by symbol
+      tags:
+      - hedged
+      operationId: HedgedGetExchangeOrderV2Orderlist
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: No | which symbol needs to query | [Trading symbols](#symbpricesub)
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Yes | which currency needs to query | '
+      - name: ordStatus
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | order status code list filter | New(5), PartiallyFilled(6), Untriggered(1), Filled(7), Canceled(8)
+      - name: ordType
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | order type code list filter | Market(1),Limit(2),Stop(3),StopLimit(4),MarketIfTouched(5),LimitIfTouched(6),ProtectedMarket(7),MarketAsLimit(8),StopAsLimit(9),MarketIfTouchedAsLimit(10),Bracket(11
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | start time range, Epoch millis，available only from the last 2 month
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | end time range, Epoch millis
+      - name: offset
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | offset to resultset
+      - name: limit
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | limit of resultset, max 200
+      - name: withCount
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: No | if true, result info will contains count info. | true,false
+  /exchange/order/v2/tradingList:
+    get:
+      summary: Query user trade
+      tags:
+      - hedged
+      operationId: HedgedGetExchangeOrderV2Tradinglist
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+        description: No | which symbol needs to query | [Trading symbols](#symbpricesub)
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: 'Yes | which currency needs to query | '
+      - name: execType
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: No | order status code list filter | New(5), PartiallyFilled(6), Untriggered(1), Filled(7), Canceled(8)
+      - name: offset
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: 'Yes | offset to resultset | '
+      - name: limit
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: 'Yes | limit of resultset, max 200 | '
+      - name: withCount
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: No | if true, result info will contains count info. | true,false
+      - name: TradeTypes
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Trade
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: Funding
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: AdlTrade
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: LiqTrade
+        in: query
+        required: false
+        schema:
+          type: string
+  /exchange/public/md/v2/kline/list:
+    get:
+      summary: Query kline
+      tags:
+      - hedged
+      operationId: HedgedGetExchangePublicMdV2KlineList
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Yes | symbol name | BTCUSD,ETHUSD,uBTCUSD,cETHUSD,XRPUSD...
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | end time in seconds | value aligned in resolution boundary; Number of k-lines return between [`from`,
+          `to`) should be less than 1000
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | start time in seconds | value aligned in resolution boundary
+      - name: resolution
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: Yes | kline interval | the same as described above
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+  /api-data/g-futures/funding-fees:
+    get:
+      summary: Query Funding Fees History
+      tags:
+      - hedged
+      operationId: HedgedGetApiDataGFuturesFundingFees
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTCUSDT ...
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/g-futures/orders:
+    get:
+      summary: Query Orders History
+      tags:
+      - hedged
+      operationId: HedgedGetApiDataGFuturesOrders
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTCUSDT ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/g-futures/orders/by-order-id:
+    get:
+      summary: Query Orders By Ids
+      tags:
+      - hedged
+      operationId: HedgedGetApiDataGFuturesOrdersByOrderId
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTCUSDT ...
+      - name: orderID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | order id | orderID and clOrdID can not be both empty. If both IDs are given, it will return list
+          of orders which match both orderID or clOrdID
+      - name: clOrdID
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | client order id | refer to orderID
+  /api-data/g-futures/trades:
+    get:
+      summary: Query Trades History
+      tags:
+      - hedged
+      operationId: HedgedGetApiDataGFuturesTrades
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTCUSDT ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /api-data/g-futures/trading-fees:
+    get:
+      summary: Query Trading Fees History
+      tags:
+      - hedged
+      operationId: HedgedGetApiDataGFuturesTradingFees
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Hedged-Perpetual-API.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTCUSDT ...
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /assets/transfer:
+    post:
+      summary: Transfer Between Spot and Futures
+      tags:
+      - transfer
+      operationId: TransferPostAssetsTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountEv:
+                  type: integer
+                  description: True | amountEv to transfer | 100000 ...
+                moveOp:
+                  type: integer
+                  description: True | direction | 1 - futures to spot, 2 - spot to futures
+                currency:
+                  type: string
+                  description: True | currency to transfer | BTC, ETH, USD ...
+              required:
+              - amountEv
+              - moveOp
+              - currency
+    get:
+      summary: Query Transfer History
+      tags:
+      - transfer
+      operationId: TransferGetAssetsTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+      - name: side
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: True | direction | 1 - futures to spot, 2 - spot to futures
+      - name: bizType
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: True | business type | 11 - futures to spot, 10 - spot to futures
+  /assets/spots/sub-accounts/transfer:
+    post:
+      summary: Spot Sub To Main Transfer (for sub-account only)
+      tags:
+      - transfer
+      operationId: TransferPostAssetsSpotsSubAccountsTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountEv:
+                  type: integer
+                  description: True | amountEv to transfer | 100000 ...
+                currency:
+                  type: string
+                  description: True | currency to transfer | BTC, ETH, USD ...
+                requestKey:
+                  type: string
+                  description: False | unique request key | Unique request Key, system will generate if its empty
+              required:
+              - amountEv
+              - currency
+    get:
+      summary: Query Spot Sub To Main Transfer
+      tags:
+      - transfer
+      operationId: TransferGetAssetsSpotsSubAccountsTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /assets/futures/sub-accounts/transfer:
+    post:
+      summary: Futures Sub To Main Transfer (for sub-account only)
+      tags:
+      - transfer
+      operationId: TransferPostAssetsFuturesSubAccountsTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountEv:
+                  type: integer
+                  description: True | amountEv to transfer | 100000 ...
+                currency:
+                  type: string
+                  description: True | currency to transfer | BTC, ETH, USD ...
+                requestKey:
+                  type: string
+                  description: False | unique request key | Unique request Key, system will generate if its empty
+              required:
+              - amountEv
+              - currency
+    get:
+      summary: Query Futures Sub To Main Transfer
+      tags:
+      - transfer
+      operationId: TransferGetAssetsFuturesSubAccountsTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | the currency to query | BTC,ETH ...
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /assets/universal-transfer:
+    post:
+      summary: Universal Transfer(Main account only) - Transfer between sub to main, main to sub or sub to sub
+      tags:
+      - transfer
+      operationId: TransferPostAssetsUniversalTransfer
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fromUserId:
+                  type: integer
+                  description: True | from user id | Will set as main account if not given or 0
+                toUserId:
+                  type: integer
+                  description: True | to user id | Will set as main account if not given or 0
+                amountEv:
+                  type: integer
+                  description: True | amountEv to transfer | 100000 ...
+                bizType:
+                  type: string
+                  description: True | transfer for which biz type | SPOT, PERPETUAL
+                requestKey:
+                  type: string
+                  description: False | unique request key | Unique request Key, system will generate if its empty
+              required:
+              - fromUserId
+              - toUserId
+              - amountEv
+              - bizType
+  /assets/quote:
+    get:
+      summary: RFQ Quote
+      tags:
+      - transfer
+      operationId: TransferGetAssetsQuote
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: fromCurrency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | from currency | BTC,USD ...
+      - name: toCurrency
+        in: query
+        required: true
+        schema:
+          type: string
+        description: True | to currency | BTC,USD ...
+      - name: fromAmountEv
+        in: query
+        required: true
+        schema:
+          type: integer
+        description: True | amountEv to transfer | 100000 ...
+  /assets/convert:
+    post:
+      summary: Convert
+      tags:
+      - transfer
+      operationId: TransferPostAssetsConvert
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                toCurrency:
+                  type: string
+                  description: True | to currency | BTC,USD ...
+                fromCurrency:
+                  type: string
+                  description: True | from currency | BTC,USD ...
+                fromAmountEv:
+                  type: integer
+                  description: False | amountEv to convert | 100000 ...
+                code:
+                  type: string
+                  description: True | encrypted convert args | xxxxxxxx ...
+              required:
+              - toCurrency
+              - fromCurrency
+              - code
+    get:
+      summary: Query Convert History
+      tags:
+      - transfer
+      operationId: TransferGetAssetsConvert
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Transfer-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data} except /md/* market data (see x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: fromCurrency
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | from currency | BTC,USD ...
+      - name: toCurrency
+        in: query
+        required: false
+        schema:
+          type: string
+        description: False | to currency | BTC,USD ...
+      - name: startTime
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | start time in millisecond | default 2 days ago from the end time
+      - name: endTime
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | end time in millisecond | default now
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page start from 0 | start from 0, default 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: False | page size | default 20, max 200
+  /orders/active:
+    get:
+      summary: Query open order by orderID (rate-limit table only; params undocumented)
+      tags:
+      - contract
+      operationId: ContractGetOrdersActive
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Generic-API-Info.en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data}.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /phemex-user/users/children:
+    get:
+      summary: Query client and wallets (docs omit HTTP method; query-string form shown)
+      tags:
+      - contract
+      operationId: ContractGetPhemexUserUsersChildren
+      x-source: https://github.com/phemex/phemex-api-docs/blob/master/Public-Contract-API-en.md
+      security: *id001
+      responses:
+        '200':
+          description: Envelope {code,msg,data}.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+components:
+  securitySchemes:
+    phemexAccessToken:
+      type: apiKey
+      in: header
+      name: x-phemex-access-token
+    phemexExpiry:
+      type: apiKey
+      in: header
+      name: x-phemex-request-expiry
+    phemexSignature:
+      type: apiKey
+      in: header
+      name: x-phemex-request-signature

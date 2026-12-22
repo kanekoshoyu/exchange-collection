@@ -1,0 +1,621 @@
+# Revolut X REST - authored 2026-12-23 from official reference. REST only, no WebSocket API published.
+openapi: 3.0.3
+info:
+  title: Revolut X REST API
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from https://developer.revolut.com/docs/api/revolut-x-crypto-exchange (full reference,
+    26 operations incl. public/authenticated market data, balances, orders active/historical/fills, trades, transactions,
+    replace/cancel-all) plus OTC endpoints from prior pass. Auth: X-Revx-API-Key + X-Revx-Timestamp + Ed25519 X-Revx-Signature
+    over {timestamp}{method}{path}{query}{body}. Public endpoints need no auth; region param EEA/UK etc. REST ONLY: Revolut
+    X publishes no WebSocket API (official docs/client are REST-only) - poll. No testnet/sandbox; funded Revolut account for
+    trading. Response schemas envelope-typed {data,metadata}; field tables in official reference.'
+  x-source: https://developer.revolut.com/docs/api/revolut-x-crypto-exchange
+  x-retrieved: '2026-12-23'
+servers:
+- url: https://revx.revolut.com/api
+paths:
+  /2.0/public/order-book/{symbol}:
+    get:
+      summary: Public order book
+      operationId: get_2_0_public_order_book_symbol
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+  /1.0/public/tickers:
+    get:
+      summary: Public tickers
+      operationId: get_1_0_public_tickers
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/balances:
+    get:
+      summary: Balances
+      operationId: get_1_0_balances
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/configuration/pairs:
+    get:
+      summary: Pairs config
+      operationId: get_1_0_configuration_pairs
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/tickers:
+    get:
+      summary: Tickers
+      operationId: get_1_0_tickers
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/order-book/{symbol}:
+    get:
+      summary: Order book
+      operationId: get_1_0_order_book_symbol
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+  /1.0/candles/{symbol}:
+    get:
+      summary: Candles
+      operationId: get_1_0_candles_symbol
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+  /1.0/orders:
+    post:
+      summary: Place order
+      operationId: post_1_0_orders
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+    delete:
+      summary: Cancel all orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      operationId: delete_1_0_orders
+  /1.0/orders/active:
+    get:
+      summary: Active orders
+      operationId: get_1_0_orders_active
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/orders/{id}:
+    delete:
+      summary: Cancel order
+      operationId: delete_1_0_orders_id
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_1_0_orders_id
+    put:
+      summary: Replace order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      operationId: put_1_0_orders_id
+  /1.0/transactions:
+    get:
+      summary: Transactions/fills
+      operationId: get_1_0_transactions
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/otc/quotes:
+    post:
+      summary: RFQ quote
+      operationId: post_1_0_otc_quotes
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+  /1.0/otc/orders:
+    post:
+      summary: RFQ accept
+      operationId: post_1_0_otc_orders
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+  /1.0/otc/limits:
+    get:
+      summary: RFQ limits
+      operationId: get_1_0_otc_limits
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /1.0/public/candles/{symbol}:
+    get:
+      summary: Public candles
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: interval
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: since
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: until
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: region
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_1_0_public_candles_symbol
+  /1.0/public/trades/all:
+    get:
+      summary: Public trades
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: region
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_1_0_public_trades_all
+  /1.0/public/configuration/currencies:
+    get:
+      summary: Public currencies config
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: region
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_1_0_public_configuration_currencies
+  /1.0/public/configuration/pairs:
+    get:
+      summary: Public pairs config
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: region
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_1_0_public_configuration_pairs
+  /1.0/public/last-trades:
+    get:
+      summary: Public last trades
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_1_0_public_last_trades
+  /1.0/public/order-book/{symbol}:
+    get:
+      summary: Public order book v1
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: region
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_1_0_public_order_book_symbol
+  /1.0/configuration/currencies:
+    get:
+      summary: Currencies config (authenticated)
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_1_0_configuration_currencies
+  /1.0/trades/all/{symbol}:
+    get:
+      summary: Trades by symbol (authenticated)
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      operationId: get_1_0_trades_all_symbol
+  /1.0/trades/private/{symbol}:
+    get:
+      summary: Private trades
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      operationId: get_1_0_trades_private_symbol
+  /1.0/orders/historical:
+    get:
+      summary: Historical orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbols
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order_states
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order_types
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: start_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: end_date
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      operationId: get_1_0_orders_historical
+  /1.0/orders/fills/{id}:
+    get:
+      summary: Order fills
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_1_0_orders_fills_id
+  /1.0/transactions/{id}:
+    get:
+      summary: Get transaction
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_1_0_transactions_id
