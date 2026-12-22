@@ -1,0 +1,570 @@
+# Source (official): https://prod-api-quoter.ekubo.org/openapi.json
+# Collected: 2026-12-23 by workerD; AMM quoter Starknet/EVM
+# Vendored verbatim in content; JSON converted to YAML where applicable.
+openapi: 3.1.0
+info:
+  title: Ekubo Quoter API
+  version: 3.8.0
+  description: Returns block-pinned split routes for exact-input and exact-output Ekubo Protocol swaps. Resolve token addresses
+    and decimals through the Ekubo API token list before requesting a quote. All token amounts are base-unit decimal strings.
+  contact:
+    url: https://ekubo.org
+    email: eng@ekubo.org
+servers:
+- url: https://prod-api-quoter.ekubo.org
+  description: Production
+externalDocs:
+  url: https://ekubo.org/docs/integration-guides/swapping/
+  description: Ekubo swapping documentation
+security: []
+paths:
+  /:
+    get:
+      operationId: getServiceMetadata
+      summary: Discover the quoter service
+      responses:
+        '200':
+          description: Service metadata and canonical integration URLs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceMetadata'
+        '404':
+          $ref: '#/components/responses/Error'
+  /openapi.json:
+    get:
+      operationId: getOpenApiDocument
+      summary: Fetch the OpenAPI document
+      responses:
+        '200':
+          description: OpenAPI 3.1 document
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          $ref: '#/components/responses/Error'
+  /{chainId}/health:
+    get:
+      operationId: getQuoterHealth
+      summary: Read the indexed chain head
+      parameters:
+      - $ref: '#/components/parameters/ChainId'
+      responses:
+        '200':
+          description: Latest block indexed by this quoter instance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '404':
+          $ref: '#/components/responses/Error'
+  /{chainId}/{amount}/{specifiedToken}/{otherToken}:
+    get:
+      operationId: getSwapQuote
+      summary: Get an exact-input or exact-output swap route quote
+      description: All amounts are base-unit decimal strings. For an exact-input swap X to Y, amount is positive, specifiedToken
+        is X, and otherToken is Y. For an exact-output swap X to Y, amount is the negative desired output, specifiedToken
+        is Y, and otherToken is X. The response preserves the signed amounts consumed by Ekubo router SDKs.
+      parameters:
+      - $ref: '#/components/parameters/ChainId'
+      - name: amount
+        in: path
+        required: true
+        description: Positive exact-input amount or negative exact-output amount, denominated in specifiedToken
+        schema:
+          type: string
+          pattern: ^-?[0-9]*[1-9][0-9]*$
+        examples:
+          exactInput:
+            summary: Exact input
+            value: '100000000000000000'
+          exactOutput:
+            summary: Exact output
+            value: '-100000000000000000'
+      - name: specifiedToken
+        in: path
+        required: true
+        description: Input token for exact input; output token for exact output
+        schema:
+          $ref: '#/components/schemas/Address'
+        example: '0x0000000000000000000000000000000000000000'
+      - name: otherToken
+        in: path
+        required: true
+        description: Output token for exact input; input token for exact output
+        schema:
+          $ref: '#/components/schemas/Address'
+        example: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
+      responses:
+        '200':
+          description: A block-pinned executable split-route quote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
+components:
+  parameters:
+    ChainId:
+      name: chainId
+      in: path
+      required: true
+      description: Decimal chain identifier used by the Ekubo token list and quoter gateway
+      schema:
+        type: string
+        pattern: ^[0-9]+$
+      example: '1'
+  responses:
+    Error:
+      description: Request failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    Address:
+      type: string
+      pattern: ^0x[0-9a-fA-F]+$
+      description: EVM or Starknet token address encoded as hexadecimal
+    QuoteResponse:
+      allOf:
+      - $ref: '#/components/schemas/QuoteRoute'
+      - type: object
+        required:
+        - total_calculated
+        properties:
+          total_calculated:
+            type: string
+            pattern: ^-?[0-9]+$
+            description: Total output for exact input or total input for exact output. Exact-output values are negative.
+          launch:
+            type: object
+            description: Present only on a guarded zero-seed launch quote (requested with the extension query parameter).
+              The public service does not serve guarded launch quotes, so its responses do not carry it; ordinary quotes route
+              through zero-seed launch pools as forwarded hops without it.
+            required:
+            - block_number
+            - block_timestamp
+            - creator_fee_rate_q64
+            - creator_fee_amount
+            - creator_fee_token
+            - trading_start
+            additionalProperties: false
+            properties:
+              block_number:
+                type: string
+                pattern: ^(0|[1-9][0-9]*)$
+                description: The indexed block whose state and timestamp priced the quote; equals block_number.
+              block_timestamp:
+                type: string
+                pattern: ^(0|[1-9][0-9]*)$
+                description: 'That block''s timestamp in unix seconds: the time the creator fee is evaluated at, never the
+                  request time or a next-block forecast.'
+              creator_fee_rate_q64:
+                type: string
+                pattern: ^(0|[1-9][0-9]*)$
+                description: Creator fee rate at block_timestamp, Q0.64 (fraction = value / 2^64).
+              creator_fee_amount:
+                type: string
+                pattern: ^(0|[1-9][0-9]*)$
+                description: 'Creator fee in base units of creator_fee_token, included in total_calculated: deducted from
+                  the output for exact input, added to the input for exact output.'
+              creator_fee_token:
+                $ref: '#/components/schemas/Address'
+                description: The calculated side's token, in which the fee is charged; the zero address is native ETH.
+              trading_start:
+                type: string
+                pattern: ^(0|[1-9][0-9]*)$
+                description: The launch's tradingStart in unix seconds; quotes before it are refused with trading_not_started.
+    QuoteRoute:
+      type: object
+      required:
+      - block_number
+      - block_hash
+      - estimated_gas_cost
+      - price_impact
+      - splits
+      properties:
+        block_number:
+          type: integer
+          minimum: 0
+        block_hash:
+          type: string
+          pattern: ^0x[0-9a-fA-F]+$
+        estimated_gas_cost:
+          type: integer
+          minimum: 0
+          description: 'Estimated gas to execute the route. On EVM chains this is the Ekubo Yul router''s execution gas: router
+            entry, the Core lock, and every split and hop of the route. It excludes the 21,000 intrinsic transaction gas,
+            calldata gas, token payment and withdrawal (settlement), and any approval transaction. On Starknet it estimates
+            the route''s pool swaps only. Transaction preparation should separately estimate the complete transaction.'
+        quote_timestamp:
+          type: integer
+          minimum: 0
+          description: Unix seconds used by quote math. Accounting uses the response block_number/block_hash state snapshot;
+            it is not an execution receipt. Additive field; older servers may omit it.
+        price_impact:
+          type:
+          - number
+          - 'null'
+          description: Estimated fractional price impact. null means a reverse quote could not be produced, or the route is
+            a partial fill, and should be treated as a risk warning.
+        splits:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/QuoteSplit'
+    QuoteSplit:
+      type: object
+      additionalProperties: false
+      required:
+      - amount_specified
+      - amount_calculated
+      - route
+      properties:
+        hop_accounting:
+          type: array
+          description: 'Additive quote-time accounting aligned one-to-one with route in quote order: input-to-output for exact
+            input, output-to-input for exact output. Each split uses its final selected/requoted raw amounts. Shares use absolute
+            amount_specified (input shares for exact input, output shares for exact output). Missing accounting on older servers
+            is unknown, never zero.'
+          items:
+            $ref: '#/components/schemas/HopAccounting'
+        amount_specified:
+          type: string
+          pattern: ^-?[0-9]+$
+          description: Specified amount this split swaps. Launch routes require a complete fill; allow_partial is never enabled
+            automatically.
+        amount_calculated:
+          type: string
+          pattern: ^-?[0-9]+$
+        route:
+          type: array
+          minItems: 1
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/EvmSwapRouteNode'
+            - $ref: '#/components/schemas/EvmWrappedTokenRouteNode'
+            - $ref: '#/components/schemas/EvmLimitOrdersRouteNode'
+            - $ref: '#/components/schemas/StarknetSwapRouteNode'
+    HopAccounting:
+      type: object
+      additionalProperties: false
+      required:
+      - token_in
+      - token_out
+      - amount_in
+      - amount_out
+      - status
+      - reason
+      - components
+      properties:
+        token_in:
+          $ref: '#/components/schemas/Address'
+        token_out:
+          $ref: '#/components/schemas/Address'
+        amount_in:
+          type: string
+          pattern: ^[0-9]+$
+          description: Economic input magnitude in token_in base units, regardless of exact-output quote ordering.
+        amount_out:
+          type: string
+          pattern: ^[0-9]+$
+          description: Economic output magnitude in token_out base units.
+        status:
+          type: string
+          enum:
+          - complete
+          - partial
+          - unavailable
+          description: Completeness of supported quote model charges, not recipient allocation or eventual execution.
+        reason:
+          type:
+          - string
+          - 'null'
+          description: Stable machine reason when accounting is partial/unavailable, for example unsupported_chain_accounting,
+            unsupported_pool_model or quote_model_mismatch. Treat unknown reasons as unavailable.
+        components:
+          type: array
+          description: Supported EVM pools retain Core and extension charges for both pool-key tokens, including known zeros;
+            EVM limit order book hops have no Core pool or book fee and return an empty components array. Match by kind and
+            token, not index. Sum amounts for route pool token0 to obtain fees0, independently token1 for fees1; never sum
+            across tokens or subtract again from quoted amounts. Missing/unsupported accounting is not zero.
+          items:
+            $ref: '#/components/schemas/AccountingComponent'
+    AccountingComponent:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - token
+      - amount
+      - attribution
+      - recipient
+      - recipient_reason
+      properties:
+        kind:
+          type: string
+          enum:
+          - core_fee
+          - extension_fee
+          - extension_adjustment
+          - wrapper_fee
+        token:
+          $ref: '#/components/schemas/Address'
+        amount:
+          type:
+          - string
+          - 'null'
+          pattern: ^-?[0-9]+$
+          description: 'Exact raw base units: positive charge to trader, negative rebate, string zero known zero, null unavailable
+            (see hop reason). Already included in amount_in/out; do not apply again or sum across tokens. Current SDK models
+            do not quote rebates.'
+        attribution:
+          type: string
+          enum:
+          - core_pool
+          - extension
+          - none
+          - unknown
+          description: Proven accounting destination only, never an assertion of LP payouts or auction-proceeds ownership.
+            Core pool identity is in the aligned route node.
+        recipient:
+          type:
+          - string
+          - 'null'
+          pattern: ^0x[0-9a-fA-F]+$
+          description: Proven recipient address, otherwise null. Current SDK does not expose recipient transfers.
+        recipient_reason:
+          type:
+          - string
+          - 'null'
+          description: Reason the recipient is unknown, or no_charge_recipient for a known zero wrapper fee.
+    EvmPoolKey:
+      type: object
+      additionalProperties: false
+      required:
+      - token0
+      - token1
+      - config
+      properties:
+        token0:
+          $ref: '#/components/schemas/Address'
+        token1:
+          $ref: '#/components/schemas/Address'
+        config:
+          type: string
+          pattern: ^0x[0-9a-fA-F]{64}$
+    EvmSwapRouteNode:
+      type: object
+      additionalProperties: false
+      required:
+      - swap
+      properties:
+        swap:
+          type: object
+          additionalProperties: false
+          required:
+          - type
+          - pool_key
+          - sqrt_ratio_limit
+          - skip_ahead
+          properties:
+            type:
+              type: string
+              enum:
+              - core
+              - forwarded
+            pool_key:
+              $ref: '#/components/schemas/EvmPoolKey'
+            sqrt_ratio_limit:
+              type: string
+              pattern: ^0x[0-9a-fA-F]+$
+            skip_ahead:
+              type: integer
+              minimum: 0
+              maximum: 255
+            forwardee:
+              type: string
+              pattern: ^0x[0-9a-fA-F]{40}$
+              description: 'Forwardee of a forwarded hop when stated explicitly (zero-seed pools: the extension). Otherwise
+                the pool key''s extension.'
+            allow_partial:
+              type: boolean
+              description: Present and true when the hop may fill less than its specified amount; encode it as the Yul router's
+                allowPartial flag.
+    EvmWrappedTokenRouteNode:
+      type: object
+      additionalProperties: false
+      required:
+      - wrapped_token
+      properties:
+        wrapped_token:
+          type: object
+          additionalProperties: false
+          required:
+          - underlying
+          - wrapped
+          properties:
+            underlying:
+              $ref: '#/components/schemas/Address'
+            wrapped:
+              $ref: '#/components/schemas/Address'
+    EvmLimitOrdersRouteNode:
+      type: object
+      additionalProperties: false
+      required:
+      - limit_orders
+      properties:
+        limit_orders:
+          type: object
+          additionalProperties: false
+          required:
+          - forwardee
+          - token0
+          - token1
+          - start_level
+          - limit_level
+          properties:
+            forwardee:
+              type: string
+              pattern: ^0x[0-9a-fA-F]{40}$
+              description: The LimitOrders contract address forwarded through Core.
+            token0:
+              $ref: '#/components/schemas/Address'
+            token1:
+              $ref: '#/components/schemas/Address'
+            start_level:
+              type: integer
+              minimum: -887228
+              maximum: 887228
+              description: First price level (100 ticks per level) the take may fill.
+            limit_level:
+              type: integer
+              minimum: -887228
+              maximum: 887228
+              description: Last price level (inclusive) the take may fill.
+            allow_partial:
+              type: boolean
+              description: Present and true when the hop may fill less than its specified amount; encode it as bit 0 of the
+                Yul router limitOrders hop flags byte.
+    StarknetPoolKey:
+      type: object
+      additionalProperties: false
+      required:
+      - token0
+      - token1
+      - fee
+      - tick_spacing
+      - extension
+      properties:
+        token0:
+          $ref: '#/components/schemas/Address'
+        token1:
+          $ref: '#/components/schemas/Address'
+        fee:
+          type: string
+        tick_spacing:
+          type: integer
+        extension:
+          $ref: '#/components/schemas/Address'
+    StarknetSwapRouteNode:
+      type: object
+      additionalProperties: false
+      required:
+      - pool_key
+      - sqrt_ratio_limit
+      - skip_ahead
+      properties:
+        pool_key:
+          $ref: '#/components/schemas/StarknetPoolKey'
+        sqrt_ratio_limit:
+          type: string
+        skip_ahead:
+          type: integer
+          minimum: 0
+          maximum: 255
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - block_number
+      - block_hash
+      - latest_block_timestamp
+      - last_event_id
+      - base_fee_per_gas
+      properties:
+        block_number:
+          type: integer
+          minimum: 0
+        block_hash:
+          type: string
+        latest_block_timestamp:
+          type: integer
+          minimum: 0
+        last_event_id:
+          type: string
+        base_fee_per_gas:
+          type: string
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - error
+      properties:
+        code:
+          type: string
+          examples:
+          - invalid_argument
+          - insufficient_liquidity
+        error:
+          type: string
+    ServiceMetadata:
+      type: object
+      required:
+      - name
+      - description
+      - version
+      - openapi_url
+      - token_list_url
+      - router_sdk_url
+      - quote_url
+      - health_url
+      - capabilities
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: string
+        openapi_url:
+          type: string
+          format: uri
+        token_list_url:
+          type: string
+          format: uri-template
+        router_sdk_url:
+          type: string
+          format: uri
+        quote_url:
+          type: string
+          format: uri-template
+        health_url:
+          type: string
+          format: uri-template
+        capabilities:
+          type: array
+          items:
+            type: string
