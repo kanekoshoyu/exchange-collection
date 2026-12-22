@@ -1,0 +1,984 @@
+openapi: 3.0.3
+info:
+  title: MEXC Futures (Contract v1) REST API
+  version: 2026-12-23-expanded
+  description: 'Hand-maintained Layer-1 core from official MEXC futures docs (https://www.mexc.com/api-docs/futures/); no
+    official OpenAPI published. DIFFERENT auth from spot: headers ApiKey, Request-Time (ms), Signature=HMAC-SHA256(secret,
+    accessKey+timestamp+requestParam); GET requestParam=sorted query string, POST requestParam=JSON body string. Futures API
+    access requires KYC/KYB+authorization per MEXC announcements (2026); no sandbox. Response envelope {success,code,data}.
+    Field-level schemas NOT exhaustive: data is generic object — schema% therefore low by design, do not codegen typed futures
+    models from this yet. EXPANDED 2026-12-23: transfer_record/risk_limit/tiered_fee_rate, open-orders-all/external/batch_query/cancel_with_external,
+    planorder list/cancel/cancel_all, stoporder list/cancel/cancel_all/change_price/change_plan_price, change_margin/change_leverage/position_mode/change_position_mode.
+    Paths cross-checked vs official MEXC Postman collection index; several private writes are maintenance/permission-gated
+    per MEXC docs - verify live status before use.'
+  x-source: hand-maintained from official docs
+  x-audited: '2026-12-22'
+  x-official-docs: https://www.mexc.com/api-docs/futures/
+  x-depth-layer: 1 core only
+servers:
+- url: https://contract.mexc.com
+  description: Production futures REST (api.mexc.com also serves /api/v1/contract/detail per MEXC API page; contract host
+    is canonical in docs)
+tags:
+- name: Futures Market
+- name: Futures Account
+- name: Futures Position
+- name: Futures Order
+paths:
+  /api/v1/contract/ping:
+    get:
+      summary: Server time/connectivity
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+  /api/v1/contract/detail:
+    get:
+      summary: Contract details (precision, leverage, contractSize, apiAllowed...)
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: &id003
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          example: BTC_USDT
+  /api/v1/contract/support_currencies:
+    get:
+      summary: Supported settlement currencies
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+  /api/v1/contract/depth/{symbol}:
+    get:
+      summary: Order book depth
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - &id001
+        name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+          example: BTC_USDT
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /api/v1/contract/depth_commits/{symbol}/{limit}:
+    get:
+      summary: Depth commits (aggregated)
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - *id001
+      - name: limit
+        in: path
+        required: true
+        schema:
+          type: integer
+  /api/v1/contract/index_price/{symbol}:
+    get:
+      summary: Index price
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: &id002
+      - *id001
+  /api/v1/contract/fair_price/{symbol}:
+    get:
+      summary: Fair/mark price
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id002
+  /api/v1/contract/funding_rate/{symbol}:
+    get:
+      summary: Current funding rate
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id002
+  /api/v1/contract/funding_rate/history:
+    get:
+      summary: Funding rate history
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id003
+  /api/v1/contract/kline/{symbol}:
+    get:
+      summary: Klines (interval Min1/Min5/Min15/Min30/Min60/Hour4/Hour8/Day1/Week1/Month1; start/end unix seconds)
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - *id001
+      - name: interval
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - Min1
+          - Min5
+          - Min15
+          - Min30
+          - Min60
+          - Hour4
+          - Hour8
+          - Day1
+          - Week1
+          - Month1
+      - name: start
+        in: query
+        schema:
+          type: integer
+      - name: end
+        in: query
+        schema:
+          type: integer
+  /api/v1/contract/deals/{symbol}:
+    get:
+      summary: Recent trades
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - *id001
+      - name: limit
+        in: query
+        schema:
+          type: integer
+  /api/v1/contract/ticker:
+    get:
+      summary: Ticker(s)
+      tags:
+      - Futures Market
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id003
+  /api/v1/private/account/assets:
+    get:
+      summary: Futures account assets
+      tags:
+      - Futures Account
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/account/asset/{currency}:
+    get:
+      summary: Single-currency asset
+      tags:
+      - Futures Account
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: currency
+        in: path
+        required: true
+        schema:
+          type: string
+          example: USDT
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/position/open_positions:
+    get:
+      summary: Open positions
+      tags:
+      - Futures Position
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id003
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/position/history_positions:
+    get:
+      summary: History positions
+      tags:
+      - Futures Position
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id003
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/position/leverage:
+    get:
+      summary: Get leverage
+      tags:
+      - Futures Position
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id003
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+    post:
+      summary: Set leverage
+      tags:
+      - Futures Position
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: symbol, leverage, openType (1 isolated/2 cross), positionType where applicable
+              additionalProperties: true
+  /api/v1/private/order/submit:
+    post:
+      summary: 'Place order (NOTE: MEXC docs/announcements have flagged futures API order placement maintenance/restrictions
+        at times; verify live status before use)'
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: symbol, price, vol, side (1 open long/2 close short/3 open short/4 close long), type (1 limit/2
+                market/...), openType, leverage, externalOid optional
+              additionalProperties: true
+  /api/v1/private/order/cancel:
+    post:
+      summary: Cancel order(s)
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: order ids list
+              additionalProperties: true
+  /api/v1/private/order/cancel_all:
+    post:
+      summary: Cancel all orders
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: symbol optional
+              additionalProperties: true
+  /api/v1/private/order/list/open_orders/{symbol}:
+    get:
+      summary: Open orders
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id002
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/order/list/history_orders:
+    get:
+      summary: History orders
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters: *id003
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/order/get/{orderId}:
+    get:
+      summary: Get order
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/order/deal_details/{orderId}:
+    get:
+      summary: Order deal/fill details
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+  /api/v1/private/planorder/place:
+    post:
+      summary: Place plan/trigger order (path spelling unverified vs /private/plan/order in some sources — collector verify
+        on official futures page)
+      tags:
+      - Futures Order
+      responses:
+        '200':
+          description: Envelope {success,code,data}; data fields per official futures docs, not all field-verified here
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      security:
+      - ContractApiKey: []
+        ContractSignature: []
+        ContractRequestTime: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: trigger order fields per official docs
+              additionalProperties: true
+  /api/v1/private/account/transfer_record:
+    get:
+      summary: Asset transfer records
+      operationId: get_private_account_transfer_record
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page_num
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+  /api/v1/private/account/risk_limit:
+    get:
+      summary: Risk limit info
+      operationId: get_private_account_risk_limit
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+  /api/v1/private/account/tiered_fee_rate:
+    get:
+      summary: Tiered fee rate
+      operationId: get_private_account_tiered_fee_rate
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+  /api/v1/private/order/list/open_orders:
+    get:
+      summary: Open orders (all symbols)
+      operationId: get_private_order_list_open_orders
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: page_num
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+  /api/v1/private/order/external/{symbol}/{external_oid}:
+    get:
+      summary: Order by external oid
+      operationId: get_private_order_external
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: external_oid
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/private/order/batch_query:
+    get:
+      summary: Batch query orders
+      operationId: get_private_order_batch_query
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: order_ids
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/private/order/cancel_with_external:
+    post:
+      summary: Cancel by external oid
+      operationId: post_private_order_cancel_with_external
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id005
+              type: object
+              additionalProperties: true
+              properties:
+                symbol: &id004
+                  type: string
+                externalOid: *id004
+          application/x-www-form-urlencoded:
+            schema: *id005
+  /api/v1/private/planorder/list/orders:
+    get:
+      summary: Trigger/plan orders
+      operationId: get_private_planorder_list_orders
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: states
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page_num
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+  /api/v1/private/planorder/cancel:
+    post:
+      summary: Cancel trigger orders
+      operationId: post_private_planorder_cancel
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id006
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+                properties:
+                  symbol: *id004
+                  orderId: *id004
+          application/x-www-form-urlencoded:
+            schema: *id006
+  /api/v1/private/planorder/cancel_all:
+    post:
+      summary: Cancel all trigger orders
+      operationId: post_private_planorder_cancel_all
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id007
+              type: object
+              additionalProperties: true
+              properties:
+                symbol: *id004
+          application/x-www-form-urlencoded:
+            schema: *id007
+  /api/v1/private/stoporder/list/orders:
+    get:
+      summary: Stop-limit (TP/SL) orders
+      operationId: get_private_stoporder_list_orders
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: is_finished
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_num
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+  /api/v1/private/stoporder/cancel:
+    post:
+      summary: Cancel stop orders
+      operationId: post_private_stoporder_cancel
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id008
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+                properties:
+                  stopPlanOrderId: &id010
+                    type: integer
+          application/x-www-form-urlencoded:
+            schema: *id008
+  /api/v1/private/stoporder/cancel_all:
+    post:
+      summary: Cancel all stop orders
+      operationId: post_private_stoporder_cancel_all
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id009
+              type: object
+              additionalProperties: true
+              properties:
+                symbol: *id004
+          application/x-www-form-urlencoded:
+            schema: *id009
+  /api/v1/private/stoporder/change_price:
+    post:
+      summary: Change stop order price
+      operationId: post_private_stoporder_change_price
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id011
+              type: object
+              additionalProperties: true
+              properties:
+                orderId: *id010
+                price: &id012
+                  type: number
+          application/x-www-form-urlencoded:
+            schema: *id011
+  /api/v1/private/stoporder/change_plan_price:
+    post:
+      summary: Change stop trigger price
+      operationId: post_private_stoporder_change_plan_price
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id013
+              type: object
+              additionalProperties: true
+              properties:
+                stopPlanOrderId: *id010
+                triggerPrice: *id012
+          application/x-www-form-urlencoded:
+            schema: *id013
+  /api/v1/private/position/change_margin:
+    post:
+      summary: Add/reduce position margin
+      operationId: post_private_position_change_margin
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id014
+              type: object
+              additionalProperties: true
+              properties:
+                symbol: *id004
+                amount: *id012
+                type: *id010
+                positionType: *id010
+          application/x-www-form-urlencoded:
+            schema: *id014
+  /api/v1/private/position/change_leverage:
+    post:
+      summary: Change leverage
+      operationId: post_private_position_change_leverage
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id015
+              type: object
+              additionalProperties: true
+              properties:
+                symbol: *id004
+                leverage: *id010
+                openType: *id010
+                positionType: *id010
+          application/x-www-form-urlencoded:
+            schema: *id015
+  /api/v1/private/position/position_mode:
+    get:
+      summary: Get position mode (hedge/one-way)
+      operationId: get_private_position_position_mode
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+  /api/v1/private/position/change_position_mode:
+    post:
+      summary: Change position mode
+      operationId: post_private_position_change_position_mode
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEnvelope'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id016
+              type: object
+              additionalProperties: true
+              properties:
+                positionMode: *id010
+          application/x-www-form-urlencoded:
+            schema: *id016
+components:
+  securitySchemes:
+    ContractApiKey:
+      type: apiKey
+      in: header
+      name: ApiKey
+    ContractSignature:
+      type: apiKey
+      in: header
+      name: Signature
+      description: HMAC-SHA256 hex of accessKey+timestamp+requestParam
+    ContractRequestTime:
+      type: apiKey
+      in: header
+      name: Request-Time
+      description: ms timestamp
+  schemas:
+    ContractEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        code:
+          type: integer
+        data:
+          description: Endpoint-specific; see official docs
+          nullable: true

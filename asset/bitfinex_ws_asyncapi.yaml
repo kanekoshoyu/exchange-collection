@@ -1,0 +1,755 @@
+asyncapi: 3.0.0
+info:
+  title: Bitfinex WebSocket API v2
+  version: '2.0'
+  description: 'Authored 2026-12-23 from official docs (docs.bitfinex.com/docs/ws-general, ws-auth, reference/ws-*). No vendor AsyncAPI exists. Public channels wss://api-pub.bitfinex.com/ws/2 (30 public subscriptions/connection), authenticated wss://api.bitfinex.com/ws/2 (5 connections/15s). Array payload field order is documented per channel page and not fully schematised here - GAP. | EXPANDED 2026-12-23: authenticated channel message types; public ticker/trades/book/raw-book/candles/status already present.'
+  x-coverage: expanded-2026-12-23
+  x-source: https://docs.bitfinex.com/docs/ws-auth
+  x-retrieved: '2026-12-23'
+servers:
+  public:
+    host: api-pub.bitfinex.com
+    protocol: wss
+    pathname: /ws/2
+  authenticated:
+    host: api.bitfinex.com
+    protocol: wss
+    pathname: /ws/2
+channels:
+  ticker:
+    address: /ws/2
+    description: 'Ticker: The ticker endpoint provides a high level overview of the state of the market for a specified pair. It shows the current best bid and ask, the last traded price, as well as information on the daily volume and price movement over the last day. Source: https://docs.bitfinex.com/reference/ws-public-ticker'
+    messages:
+      subscribe:
+        payload:
+          type: object
+          required:
+          - event
+          - channel
+          properties:
+            event:
+              type: string
+              const: subscribe
+            channel:
+              type: string
+              const: ticker
+            SYMBOL:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            symbol:
+              type: string
+              example: tBTCUSD
+      subscribed:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: subscribed
+            channel:
+              type: string
+            chanId:
+              type: integer
+      data:
+        description: 'Snapshot then updates: [chanId, payload] or [chanId, "hb"] heartbeat every 15s. Array field order per official doc; lengths must not be hardcoded.'
+        payload:
+          type: array
+          items: {}
+  trades:
+    address: /ws/2
+    description: 'Trades: This channel sends a trade message whenever a trade occurs at Bitfinex. It includes all the pertinent details of the trade, such as price, size and the time of execution. The channel can send funding trade data as well. Source: https://docs.bitfinex.com/reference/ws-public-trades'
+    messages:
+      subscribe:
+        payload:
+          type: object
+          required:
+          - event
+          - channel
+          properties:
+            event:
+              type: string
+              const: subscribe
+            channel:
+              type: string
+              const: trades
+            SYMBOL:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            symbol:
+              type: string
+              example: tBTCUSD
+      subscribed:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: subscribed
+            channel:
+              type: string
+            chanId:
+              type: integer
+      data:
+        description: 'Snapshot then updates: [chanId, payload] or [chanId, "hb"] heartbeat every 15s. Array field order per official doc; lengths must not be hardcoded.'
+        payload:
+          type: array
+          items: {}
+  book:
+    address: /ws/2
+    description: 'Books: The Order Books channel allows you to keep track of the state of the Bitfinex order book. Source: https://docs.bitfinex.com/reference/ws-public-books'
+    messages:
+      subscribe:
+        payload:
+          type: object
+          required:
+          - event
+          - channel
+          properties:
+            event:
+              type: string
+              const: subscribe
+            channel:
+              type: string
+              const: book
+            SYMBOL:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            PRECISION:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            FREQUENCY:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            LENGTH:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            SUBID:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            symbol:
+              type: string
+              example: tBTCUSD
+      subscribed:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: subscribed
+            channel:
+              type: string
+            chanId:
+              type: integer
+      data:
+        description: 'Snapshot then updates: [chanId, payload] or [chanId, "hb"] heartbeat every 15s. Array field order per official doc; lengths must not be hardcoded.'
+        payload:
+          type: array
+          items: {}
+  raw-book:
+    address: /ws/2
+    description: 'Raw Books: The Raw Books channel provides the most granular books. Source: https://docs.bitfinex.com/reference/ws-public-raw-books'
+    messages:
+      subscribe:
+        payload:
+          type: object
+          required:
+          - event
+          - channel
+          properties:
+            event:
+              type: string
+              const: subscribe
+            channel:
+              type: string
+              const: book
+            SYMBOL:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            PREC:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            LEN:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            SUBID:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            symbol:
+              type: string
+              example: tBTCUSD
+      subscribed:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: subscribed
+            channel:
+              type: string
+            chanId:
+              type: integer
+      data:
+        description: 'Snapshot then updates: [chanId, payload] or [chanId, "hb"] heartbeat every 15s. Array field order per official doc; lengths must not be hardcoded.'
+        payload:
+          type: array
+          items: {}
+  candles:
+    address: /ws/2
+    description: 'Candles: The Candles endpoint provides OCHL (Open, Close, High, Low) and volume data for the specified trading pair. Source: https://docs.bitfinex.com/reference/ws-public-candles'
+    messages:
+      subscribe:
+        payload:
+          type: object
+          required:
+          - event
+          - channel
+          properties:
+            event:
+              type: string
+              const: subscribe
+            channel:
+              type: string
+              const: candles
+            KEY:
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            KEY (funding):
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            symbol:
+              type: string
+              example: tBTCUSD
+      subscribed:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: subscribed
+            channel:
+              type: string
+            chanId:
+              type: integer
+      data:
+        description: 'Snapshot then updates: [chanId, payload] or [chanId, "hb"] heartbeat every 15s. Array field order per official doc; lengths must not be hardcoded.'
+        payload:
+          type: array
+          items: {}
+  status:
+    address: /ws/2
+    description: 'Status: Subscribe to and receive different types of platform information - currently supports derivatives pair status and liquidation feed. Source: https://docs.bitfinex.com/reference/ws-public-status'
+    messages:
+      subscribe:
+        payload:
+          type: object
+          required:
+          - event
+          - channel
+          properties:
+            event:
+              type: string
+              const: subscribe
+            channel:
+              type: string
+              const: status
+            '"deriv:SYMBOL" (e.g. "deriv:tBTCF0:USTF0")':
+              type: string
+              description: See official doc request-fields table (type as documented there)
+            '"liq:global"':
+              type: string
+              description: See official doc request-fields table (type as documented there)
+      subscribed:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: subscribed
+            channel:
+              type: string
+            chanId:
+              type: integer
+      data:
+        description: 'Snapshot then updates: [chanId, payload] or [chanId, "hb"] heartbeat every 15s. Array field order per official doc; lengths must not be hardcoded.'
+        payload:
+          type: array
+          items: {}
+  account:
+    address: /ws/2
+    description: 'Authenticated account info, chanId 0, auto-subscribed after auth. Events: Account Info (https://docs.bitfinex.com/reference/ws-auth-account-info); Orders (https://docs.bitfinex.com/reference/ws-auth-orders); Positions (https://docs.bitfinex.com/reference/ws-auth-positions); Trades (https://docs.bitfinex.com/reference/ws-auth-trades); Funding Offers (https://docs.bitfinex.com/reference/ws-auth-funding-offers); Funding Credits (https://docs.bitfinex.com/reference/ws-auth-funding-credits); Funding Loans (https://docs.bitfinex.com/reference/ws-auth-funding-loans); Wallets (https://docs.bitfinex.com/reference/ws-auth-wallets); Balance Info (https://docs.bitfinex.com/reference/ws-auth-balance-info); Margin Info (https://docs.bitfinex.com/reference/ws-auth-margin-info); Funding Info (https://docs.bitfinex.com/reference/ws-auth-funding); Funding Trades (https://docs.bitfinex.com/reference/ws-auth-funding-trades); Notifications (https://docs.bitfinex.com/reference/ws-auth-notifications)'
+    messages:
+      auth:
+        description: authPayload="AUTH"+nonce; authSig=hex HMAC-SHA384(secret, authPayload). Optional dms=4 (cancel orders on close), filter array.
+        payload:
+          type: object
+          required:
+          - event
+          - apiKey
+          - authPayload
+          - authSig
+          - authNonce
+          properties:
+            event:
+              type: string
+              const: auth
+            apiKey:
+              type: string
+            authPayload:
+              type: string
+            authSig:
+              type: string
+            authNonce:
+              type: string
+            dms:
+              type: integer
+              enum:
+              - 4
+            filter:
+              type: array
+              items:
+                type: string
+      account-data:
+        description: '[0, "<code>", payload] snapshot/update messages; codes and array field order per official per-event docs. Heartbeat [chanId,"hb"] every 15s.'
+        payload:
+          type: array
+          items: {}
+  inputs:
+    address: /ws/2
+    description: Authenticated WS inputs on chanId 0 after auth.
+    messages:
+      order-new:
+        description: 'New Order. Wire form [0, "on", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-order-new. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: 'on'
+          - type: 'null'
+          - type: object
+          items: false
+      order-update:
+        description: 'Update Order. Wire form [0, "ou", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-order-update. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: ou
+          - type: 'null'
+          - type: object
+          items: false
+      order-multi-op:
+        description: 'Order Multi-OP. Wire form [0, "ox_multi", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-order-multi-op. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: ox_multi
+          - type: 'null'
+          - type: object
+          items: false
+      order-cancel:
+        description: 'Cancel Order. Wire form [0, "oc", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-order-cancel. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: oc
+          - type: 'null'
+          - type: object
+          items: false
+      order-cancel-multi:
+        description: 'Cancel Order Multi. Wire form [0, "oc_multi", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-order-cancel-multi. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: oc_multi
+          - type: 'null'
+          - type: object
+          items: false
+      offer-new:
+        description: 'New Offer. Wire form [0, "fon", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-offer-new. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: fon
+          - type: 'null'
+          - type: object
+          items: false
+      offer-cancel:
+        description: 'Cancel Offer. Wire form [0, "foc", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-offer-cancel. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: foc
+          - type: 'null'
+          - type: object
+          items: false
+      calc:
+        description: 'Calc. Wire form [0, "calc", null, details]. Source: https://docs.bitfinex.com/reference/ws-auth-input-calc. Details object fields per official doc (not fully schematised - GAP).'
+        payload:
+          type: array
+          prefixItems:
+          - type: integer
+            const: 0
+          - type: string
+            const: calc
+          - type: 'null'
+          - type: object
+          items: false
+  control:
+    address: /ws/2
+    description: 'info (version/platform status, codes 20051/20060/20061), ping/pong, conf flags (TIMESTAMP 32768, SEQ_ALL 65536, OB_CHECKSUM 131072, BULK_UPDATES 536870912), unsubscribe, error. Source: https://docs.bitfinex.com/docs/ws-general'
+    messages:
+      ping:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: ping
+            cid:
+              type: integer
+      pong:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: pong
+            ts:
+              type: integer
+            cid:
+              type: integer
+      unsubscribe:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: unsubscribe
+            chanId:
+              type: integer
+      conf:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: conf
+            flags:
+              type: integer
+      info:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: info
+            version:
+              type: integer
+            code:
+              type: integer
+            msg:
+              type: string
+      error:
+        payload:
+          type: object
+          properties:
+            event:
+              type: string
+              const: error
+            msg:
+              type: string
+            code:
+              type: integer
+  orders:
+    address: /ws/2
+    summary: Authenticated orders (os/on/ou/oc)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  positions:
+    address: /ws/2
+    summary: Authenticated positions (ps/pn/pu/pc)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  wallets:
+    address: /ws/2
+    summary: Authenticated wallets (ws/wu)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  balance:
+    address: /ws/2
+    summary: Balance info (bu)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  margin-info:
+    address: /ws/2
+    summary: Margin info (miu)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  funding-info:
+    address: /ws/2
+    summary: Funding info (fiu)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  funding-offers:
+    address: /ws/2
+    summary: Funding offers (fos/fon/fou/foc)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  funding-credits:
+    address: /ws/2
+    summary: Funding credits (fcs/fcn/fcu/fcc)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  funding-loans:
+    address: /ws/2
+    summary: Funding loans (fls/fln/flu/flc)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  notifications:
+    address: /ws/2
+    summary: Notifications (n)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  auth-trades:
+    address: /ws/2
+    summary: Authenticated trades (te/tu)
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  subscribe-ticker:
+    action: send
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/subscribe'
+  receive-ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/subscribed'
+    - $ref: '#/channels/ticker/messages/data'
+  subscribe-trades:
+    action: send
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/subscribe'
+  receive-trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/subscribed'
+    - $ref: '#/channels/trades/messages/data'
+  subscribe-book:
+    action: send
+    channel:
+      $ref: '#/channels/book'
+    messages:
+    - $ref: '#/channels/book/messages/subscribe'
+  receive-book:
+    action: receive
+    channel:
+      $ref: '#/channels/book'
+    messages:
+    - $ref: '#/channels/book/messages/subscribed'
+    - $ref: '#/channels/book/messages/data'
+  subscribe-raw-book:
+    action: send
+    channel:
+      $ref: '#/channels/raw-book'
+    messages:
+    - $ref: '#/channels/raw-book/messages/subscribe'
+  receive-raw-book:
+    action: receive
+    channel:
+      $ref: '#/channels/raw-book'
+    messages:
+    - $ref: '#/channels/raw-book/messages/subscribed'
+    - $ref: '#/channels/raw-book/messages/data'
+  subscribe-candles:
+    action: send
+    channel:
+      $ref: '#/channels/candles'
+    messages:
+    - $ref: '#/channels/candles/messages/subscribe'
+  receive-candles:
+    action: receive
+    channel:
+      $ref: '#/channels/candles'
+    messages:
+    - $ref: '#/channels/candles/messages/subscribed'
+    - $ref: '#/channels/candles/messages/data'
+  subscribe-status:
+    action: send
+    channel:
+      $ref: '#/channels/status'
+    messages:
+    - $ref: '#/channels/status/messages/subscribe'
+  receive-status:
+    action: receive
+    channel:
+      $ref: '#/channels/status'
+    messages:
+    - $ref: '#/channels/status/messages/subscribed'
+    - $ref: '#/channels/status/messages/data'
+  auth:
+    action: send
+    channel:
+      $ref: '#/channels/account'
+    messages:
+    - $ref: '#/channels/account/messages/auth'
+  receive-account:
+    action: receive
+    channel:
+      $ref: '#/channels/account'
+    messages:
+    - $ref: '#/channels/account/messages/account-data'
+  input-order-new:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/order-new'
+  input-order-update:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/order-update'
+  input-order-multi-op:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/order-multi-op'
+  input-order-cancel:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/order-cancel'
+  input-order-cancel-multi:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/order-cancel-multi'
+  input-offer-new:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/offer-new'
+  input-offer-cancel:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/offer-cancel'
+  input-calc:
+    action: send
+    channel:
+      $ref: '#/channels/inputs'
+    messages:
+    - $ref: '#/channels/inputs/messages/calc'
+  ping:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/ping'
+  unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/unsubscribe'
+  conf:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/conf'
+  receive-pong:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/pong'
+  receive-info:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/info'
+  receive-error:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/error'

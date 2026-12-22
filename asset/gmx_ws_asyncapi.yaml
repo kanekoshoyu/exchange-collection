@@ -1,0 +1,342 @@
+asyncapi: 3.0.0
+info:
+  title: GMX API WebSocket Stream
+  version: 1.0.0
+  description: >-
+    Authored 2026-12-22 from official GMX docs
+    https://docs.gmx.io/docs/api/websocket-stream/ (GMX publishes no
+    official AsyncAPI). Public, no API key, no headers required; connect
+    from a server and send no Origin header (403 otherwise); offer
+    permessage-deflate. Arbitrum only, gmxapi.io host only (.ai hosts and
+    other networks do not serve it). One connection carries trades/book/
+    market-candles for up to 16 markets (64 such channels) plus up to 10
+    prices/symbol-candle channels; 50 connections/IP; client message
+    <=16KB, 20 burst then 2/s; server ping every 30s; every connection is
+    closed after 12-18 minutes with code 1012 (reconnect + resubscribe).
+    Frames are full snapshots (trades also sends update). GMX has no
+    order book: book levels are the price-impact curve. On-chain contract
+    surface (ExchangeRouter/Reader/etc.) is NOT covered by this spec.
+  x-official-spec: false
+  x-authored-from-official-docs: true
+  x-docs-url: https://docs.gmx.io/docs/api/websocket-stream/
+  x-verified-at: '2026-12-22'
+  x-onchain-not-covered: true
+servers:
+  arbitrum:
+    host: arbitrum.gmxapi.io
+    pathname: /v1/stream
+    protocol: wss
+    description: Arbitrum only; no .ai peer, no Avalanche/MegaETH stream
+channels:
+  prices:
+    address: prices
+    description: Oracle min/max price of every token; snapshot on change, at most every 250ms. Prices are integer strings scaled by 10^30 USD per whole token.
+    messages:
+      snapshot:
+        $ref: '#/components/messages/pricesFrame'
+  trades:
+    address: 'trades:{market}'
+    description: Market fills; snapshot replays up to 50 fills from last 10 minutes, then update per batch. Only channel sending update.
+    parameters:
+      market:
+        $ref: '#/components/parameters/market'
+    messages:
+      snapshot:
+        $ref: '#/components/messages/tradesFrame'
+      update:
+        $ref: '#/components/messages/tradesFrame'
+  book:
+    address: 'book:{market}'
+    description: Price-impact curve levels [price,size] best first, full snapshot at most every 250ms, seq increments per frame within one subscription. Not a resting order book.
+    parameters:
+      market:
+        $ref: '#/components/parameters/market'
+    messages:
+      snapshot:
+        $ref: '#/components/messages/bookFrame'
+  marketCandles:
+    address: 'candles:{market}:{period}'
+    description: Current 1h or 1d bar with volume, snapshot about every 5s.
+    parameters:
+      market:
+        $ref: '#/components/parameters/market'
+      period:
+        $ref: '#/components/parameters/marketCandlePeriod'
+    messages:
+      snapshot:
+        $ref: '#/components/messages/marketCandleFrame'
+  symbolCandles:
+    address: 'candles:{symbol}:{period}'
+    description: Token price bar without volume, snapshot about every 500ms. Token without oracle candles gets ack but no frames.
+    parameters:
+      symbol:
+        $ref: '#/components/parameters/symbol'
+      period:
+        $ref: '#/components/parameters/symbolCandlePeriod'
+    messages:
+      snapshot:
+        $ref: '#/components/messages/symbolCandleFrame'
+  control:
+    address: control
+    description: >-
+      Logical control channel on the same connection (not a subscribable
+      channel name): client sends subscribe/unsubscribe JSON text listing
+      all channels in one message; server replies ack listing every held
+      channel, preceded by error messages for problems in that request.
+    messages:
+      subscribe:
+        $ref: '#/components/messages/subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/unsubscribe'
+      ack:
+        $ref: '#/components/messages/ack'
+      error:
+        $ref: '#/components/messages/error'
+operations:
+  subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+      - $ref: '#/channels/control/messages/subscribe'
+  unsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+      - $ref: '#/channels/control/messages/unsubscribe'
+  receiveAck:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+      - $ref: '#/channels/control/messages/ack'
+  receiveError:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+      - $ref: '#/channels/control/messages/error'
+  receivePrices:
+    action: receive
+    channel:
+      $ref: '#/channels/prices'
+  receiveTrades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+  receiveBook:
+    action: receive
+    channel:
+      $ref: '#/channels/book'
+  receiveMarketCandles:
+    action: receive
+    channel:
+      $ref: '#/channels/marketCandles'
+  receiveSymbolCandles:
+    action: receive
+    channel:
+      $ref: '#/channels/symbolCandles'
+components:
+  parameters:
+    market:
+      description: Market token address exactly as GET /markets and GET /pairs (pool_id) serve it; case-sensitive. Swap-only markets have no channels.
+      schema:
+        type: string
+        pattern: '^0x[0-9a-fA-F]{40}$'
+    symbol:
+      description: Token symbol exactly as GET /tokens serves it, e.g. BTC, ETH; case-sensitive.
+      schema:
+        type: string
+    marketCandlePeriod:
+      schema:
+        type: string
+        enum: [1h, 1d]
+    symbolCandlePeriod:
+      schema:
+        type: string
+        enum: [1m, 5m, 15m, 1h, 4h, 1d]
+  messages:
+    subscribe:
+      payload:
+        type: object
+        required: [op, channels]
+        properties:
+          op: {type: string, enum: [subscribe]}
+          channels:
+            type: array
+            items: {type: string}
+            description: 'e.g. ["trades:0x47c031236e19d024b42f8AE6780E44A573170703","book:0x47c031236e19d024b42f8AE6780E44A573170703","prices"]'
+    unsubscribe:
+      payload:
+        type: object
+        required: [op, channels]
+        properties:
+          op: {type: string, enum: [unsubscribe]}
+          channels:
+            type: array
+            items: {type: string}
+    ack:
+      payload:
+        type: object
+        required: [op, channels]
+        properties:
+          op: {type: string, enum: [ack]}
+          channels:
+            type: array
+            items: {type: string}
+            description: Every channel the connection now holds.
+    error:
+      payload:
+        type: object
+        required: [op, message, channels]
+        properties:
+          op: {type: string, enum: [error]}
+          message:
+            type: string
+            enum: ['unknown channel(s) ignored', 'subscription limit reached', 'invalid JSON', 'invalid message', 'unknown op']
+          channels:
+            type: array
+            items: {type: string}
+            description: Offending channels (max 10 for unknown; names >64 chars omitted); empty for malformed messages.
+    pricesFrame:
+      payload:
+        $ref: '#/components/schemas/PricesFrame'
+    tradesFrame:
+      payload:
+        $ref: '#/components/schemas/TradesFrame'
+    bookFrame:
+      payload:
+        $ref: '#/components/schemas/BookFrame'
+    marketCandleFrame:
+      payload:
+        $ref: '#/components/schemas/MarketCandleFrame'
+    symbolCandleFrame:
+      payload:
+        $ref: '#/components/schemas/SymbolCandleFrame'
+  schemas:
+    Envelope:
+      type: object
+      required: [ch, type, serverTs, data]
+      properties:
+        ch: {type: string, description: Channel name}
+        type: {type: string, enum: [snapshot, update]}
+        seq: {type: integer, description: book channel only}
+        serverTs: {type: integer, format: int64, description: Unix ms when server sent frame}
+        originTs: {type: integer, format: int64, description: Unix ms (whole-second precision) when source data produced; absent on candles and empty trades snapshot}
+        data: {type: object}
+    PricesFrame:
+      type: object
+      required: [ch, type, serverTs, data]
+      properties:
+        ch: {type: string, enum: [prices]}
+        type: {type: string, enum: [snapshot]}
+        serverTs: {type: integer, format: int64}
+        originTs: {type: integer, format: int64}
+        data:
+          type: object
+          description: Map token address -> oracle min/max price, integer strings scaled 10^30.
+          additionalProperties:
+            type: object
+            required: [minPrice, maxPrice]
+            properties:
+              minPrice: {type: string, pattern: '^[0-9]+$'}
+              maxPrice: {type: string, pattern: '^[0-9]+$'}
+    Trade:
+      type: object
+      required: [id, ts, price, size, side, notionalUsd, type, bid, ask, priceImpactUsd, market, blockNumber, logIndex, transactionHash]
+      properties:
+        id: {type: string, description: Order key, unique per fill}
+        ts: {type: integer, format: int64, description: Block time Unix ms}
+        price: {type: string, description: Fill price USD/index token incl. price impact}
+        size: {type: string, description: Index tokens}
+        side: {type: string, enum: [buy, sell]}
+        notionalUsd: {type: string, description: USD size change counted as volume}
+        type: {type: string, enum: [market_increase, limit_increase, stop_increase, market_decrease, limit_decrease, stop_loss_decrease, liquidation, other]}
+        bid: {type: string}
+        ask: {type: string}
+        priceImpactUsd: {type: string, description: Negative when it costs the trader}
+        market: {type: string}
+        blockNumber: {type: integer, format: int64}
+        logIndex: {type: integer}
+        transactionHash: {type: string}
+    TradesFrame:
+      type: object
+      required: [ch, type, serverTs, data]
+      properties:
+        ch: {type: string, pattern: '^trades:0x[0-9a-fA-F]{40}$'}
+        type: {type: string, enum: [snapshot, update]}
+        serverTs: {type: integer, format: int64}
+        originTs: {type: integer, format: int64}
+        data:
+          type: object
+          required: [trades]
+          properties:
+            trades:
+              type: array
+              items:
+                $ref: '#/components/schemas/Trade'
+    BookFrame:
+      type: object
+      required: [ch, type, seq, serverTs, data]
+      properties:
+        ch: {type: string, pattern: '^book:0x[0-9a-fA-F]{40}$'}
+        type: {type: string, enum: [snapshot]}
+        seq: {type: integer, format: int64}
+        serverTs: {type: integer, format: int64}
+        originTs: {type: integer, format: int64}
+        data:
+          type: object
+          required: [bids, asks]
+          properties:
+            bids:
+              type: array
+              items:
+                $ref: '#/components/schemas/BookLevel'
+            asks:
+              type: array
+              items:
+                $ref: '#/components/schemas/BookLevel'
+    BookLevel:
+      type: array
+      description: '[price USD/index token, size index tokens], decimal strings, best first'
+      items: {type: string}
+      minItems: 2
+      maxItems: 2
+    MarketCandleFrame:
+      type: object
+      required: [ch, type, serverTs, data]
+      properties:
+        ch: {type: string, pattern: '^candles:0x[0-9a-fA-F]{40}:(1h|1d)$'}
+        type: {type: string, enum: [snapshot]}
+        serverTs: {type: integer, format: int64}
+        data:
+          $ref: '#/components/schemas/MarketCandle'
+    MarketCandle:
+      type: object
+      required: [timestamp, open, high, low, close, volume, trades, final]
+      properties:
+        timestamp: {type: integer, format: int64, description: Bar open Unix ms UTC}
+        open: {type: string}
+        high: {type: string}
+        low: {type: string}
+        close: {type: string}
+        volume: {type: string, description: USD position size changed, one side, liquidations/ADL included}
+        trades: {type: integer}
+        final: {type: boolean}
+    SymbolCandleFrame:
+      type: object
+      required: [ch, type, serverTs, data]
+      properties:
+        ch: {type: string, pattern: '^candles:[^:]+:(1m|5m|15m|1h|4h|1d)$'}
+        type: {type: string, enum: [snapshot]}
+        serverTs: {type: integer, format: int64}
+        data:
+          type: object
+          required: [timestamp, open, high, low, close]
+          properties:
+            timestamp: {type: integer, format: int64}
+            open: {type: string}
+            high: {type: string}
+            low: {type: string}
+            close: {type: string}

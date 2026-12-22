@@ -1,0 +1,94 @@
+# Authored AsyncAPI 3.0 from official docs (no official AsyncAPI found). Payloads envelope-typed where docs do not give full field schemas.
+asyncapi: 3.0.0
+info:
+  title: Ostium Builder API Price Stream (authored)
+  version: 1.0.0
+  description: Authored 2026-12-23 from https://docs.ostium.com/developer/builder-api/ws-prices-stream.md; no official AsyncAPI
+    found. Only venue-hosted WS is the price stream; account updates are via Arbitrum RPC log subscription in SDK (streamAccountUpdates),
+    not a venue WS - not modelled here. Send {"type":"subscribe"|"unsubscribe","pairs":["BTC-USD",...]}; receive snapshot
+    then tick messages. No auth documented.
+  x-collected: '2026-12-23'
+servers:
+  mainnet:
+    host: builder.prod.bedrock.ostium.io
+    pathname: /v1/prices/stream
+    protocol: wss
+  testnet:
+    host: builder.stage.bedrock.ostium.io
+    pathname: /v1/prices/stream
+    protocol: wss
+    description: Staging/Arbitrum Sepolia builder host from REST servers; WS path assumed same - verify before use
+channels:
+  prices:
+    address: /v1/prices/stream
+    description: Live bid/mid/ask per subscribed pair
+    messages:
+      snapshot:
+        $ref: '#/components/messages/snapshot'
+      tick:
+        $ref: '#/components/messages/tick'
+operations:
+  receive_prices:
+    action: receive
+    channel:
+      $ref: '#/channels/prices'
+components:
+  messages:
+    snapshot:
+      name: snapshot
+      payload:
+        type: object
+        properties:
+          type:
+            const: snapshot
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/PriceTick'
+        required:
+        - type
+        - data
+    tick:
+      name: tick
+      payload:
+        type: object
+        properties:
+          type:
+            const: tick
+          data:
+            $ref: '#/components/schemas/PriceTick'
+        required:
+        - type
+        - data
+  schemas:
+    PriceTick:
+      type: object
+      properties:
+        feed_id:
+          type: string
+        pair:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        bid:
+          type: number
+        mid:
+          type: number
+        ask:
+          type: number
+        isMarketOpen:
+          type: boolean
+        isDayTradingClosed:
+          type: boolean
+        secondsToToggleIsDayTradingClosed:
+          type: number
+        timestampSeconds:
+          type: number
+      required:
+      - pair
+      - bid
+      - mid
+      - ask
+      - timestampSeconds

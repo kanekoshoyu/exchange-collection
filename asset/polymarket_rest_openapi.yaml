@@ -1,0 +1,815 @@
+# Polymarket REST — expanded; official vendor specs listed in info.description.
+openapi: 3.1.0
+info:
+  title: Polymarket Gamma + CLOB API
+  version: expanded-2026-12-23
+  description: 'Expanded 2026-12-23 multi-host authored spec (gamma/clob/data hosts noted per path). Official vendor specs
+    exist and should replace this file when download tooling allows: docs.polymarket.com/api-spec/gamma-openapi.yaml, clob-openapi.yaml,
+    relayer-openapi.yaml, perps-openapi.json, data-api.polymarket.com/v2/openapi.json (index docs.polymarket.com/llms.txt).
+    Auth: reads public; trading L1 wallet signature + L2 API credentials, EIP-712 signed orders. GAP: relayer/perps/bridge
+    surfaces and signed-order body schema not modelled; schemas envelope-typed.'
+servers:
+- url: https://gamma-api.polymarket.com
+  description: Gamma market discovery (paths /markets,/events)
+- url: https://clob.polymarket.com
+  description: CLOB book/prices/orders (paths /book,/price,/order)
+- url: https://data-api.polymarket.com
+  description: Data API positions/activity
+paths:
+  /markets:
+    get:
+      summary: 'Gamma: list markets (gamma host)'
+      operationId: polymarket_get_markets
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: closed
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ascending
+        in: query
+        required: false
+        schema:
+          type: string
+  /markets/{id}:
+    get:
+      summary: 'Gamma: market by id (gamma host); CLOB: market by conditionId (clob host)'
+      operationId: polymarket_get_markets_id
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+  /events:
+    get:
+      summary: 'Gamma: list events (gamma host)'
+      operationId: polymarket_get_events
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: active
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: closed
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: string
+  /book:
+    get:
+      summary: CLOB order book (clob host)
+      operationId: polymarket_get_book
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+  /books:
+    post:
+      summary: CLOB order books batch (clob host)
+      operationId: polymarket_post_books
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: Body fields per provenance docs - GAP not fully schematised
+  /price:
+    get:
+      summary: CLOB price (clob host)
+      operationId: polymarket_get_price
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+  /midpoint:
+    get:
+      summary: CLOB midpoint (clob host)
+      operationId: polymarket_get_midpoint
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+  /spread:
+    get:
+      summary: CLOB spread (clob host)
+      operationId: polymarket_get_spread
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+  /last-trade-price:
+    get:
+      summary: CLOB last trade price (clob host)
+      operationId: polymarket_get_last_trade_price
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+  /prices-history:
+    get:
+      summary: CLOB price history (clob host)
+      operationId: polymarket_get_prices_history
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: market
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: interval
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: fidelity
+        in: query
+        required: false
+        schema:
+          type: string
+  /order:
+    post:
+      summary: CLOB place signed order (clob host, L2 auth)
+      operationId: polymarket_post_order
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: Body fields per provenance docs - GAP not fully schematised
+    delete:
+      summary: DELETE /order (clob cancel single, body orderID)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: L2
+      operationId: delete_order
+  /data/orders:
+    get:
+      summary: CLOB open orders (clob host, L2 auth)
+      operationId: polymarket_get_data_orders
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: market
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: asset_id
+        in: query
+        required: false
+        schema:
+          type: string
+  /events/{id}:
+    get:
+      summary: GET /events/{id} (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_events_id
+  /tags:
+    get:
+      summary: GET /tags (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_tags
+  /series:
+    get:
+      summary: GET /series (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_series
+  /series/{id}:
+    get:
+      summary: GET /series/{id} (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_series_id
+  /sports:
+    get:
+      summary: GET /sports (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_sports
+  /public-search:
+    get:
+      summary: GET /public-search (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_public_search
+  /comments:
+    get:
+      summary: GET /comments (gamma host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_comments
+  /midpoints:
+    get:
+      summary: GET /midpoints (clob host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_midpoints
+  /spreads:
+    get:
+      summary: GET /spreads (clob host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_spreads
+  /prices:
+    get:
+      summary: GET /prices (clob host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_prices
+  /tick-size:
+    get:
+      summary: GET /tick-size (clob host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_tick_size
+  /fee-rate:
+    get:
+      summary: GET /fee-rate (clob host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_fee_rate
+  /last-trade-prices:
+    get:
+      summary: GET /last-trade-prices (clob host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_last_trade_prices
+  /orders:
+    get:
+      summary: GET /orders (clob L2 host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: market
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: asset_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_orders
+    post:
+      summary: POST /orders (clob batch place, L2 + EIP-712 signed orders)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: L2
+      operationId: post_orders
+    delete:
+      summary: DELETE /orders (clob cancel multiple)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: L2
+      operationId: delete_orders
+  /data/trades:
+    get:
+      summary: GET /data/trades (clob L2 host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_data_trades
+  /notifications:
+    get:
+      summary: GET /notifications (clob L2 host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_notifications
+  /balance-allowance:
+    get:
+      summary: GET /balance-allowance (clob L2 host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: asset_type
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_balance_allowance
+    put:
+      summary: PUT /balance-allowance (clob update, L2)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: L2
+      operationId: put_balance_allowance
+  /v2/positions:
+    get:
+      summary: GET /v2/positions (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_positions
+  /v2/value:
+    get:
+      summary: GET /v2/value (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: user
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_value
+  /v2/holders:
+    get:
+      summary: GET /v2/holders (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: condition
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_holders
+  /v2/oi:
+    get:
+      summary: GET /v2/oi (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: condition
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_oi
+  /v2/live-volume:
+    get:
+      summary: GET /v2/live-volume (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: event_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_live_volume
+  /v2/prices-history:
+    get:
+      summary: GET /v2/prices-history (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_prices_history
+  /v2/trades:
+    get:
+      summary: GET /v2/trades (data host)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: condition
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v2_trades
+  /cancel-all:
+    delete:
+      summary: DELETE /cancel-all (clob)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: L2
+      operationId: delete_cancel_all
+  /cancel-market-orders:
+    delete:
+      summary: DELETE /cancel-market-orders (clob, body market)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: L2
+      operationId: delete_cancel_market_orders
+x-provenance:
+  source: Authored from docs.polymarket.com (quickstart endpoints/orders/websocket); no single official OpenAPI found
+  auth: Reads public; trading L1 wallet signature + L2 API credentials, signed orders (EIP-712)
+  gap: Multi-host API flattened into one file with host noted per path - collector may split gamma/clob; signed order body,
+    Data/Bridge/RTDS not modelled.
+  collected: '2026-12-23'
+  batch: ccxt-missing-p0p1

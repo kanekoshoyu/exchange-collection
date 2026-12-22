@@ -1,0 +1,287 @@
+# Authored AsyncAPI 3.0 from official docs (no official AsyncAPI found). Payloads envelope-typed where docs do not give full field schemas.
+asyncapi: 3.0.0
+info:
+  title: Backpack Exchange WebSocket (authored)
+  version: 1.0.0
+  description: 'Authored 2026-12-23 from https://docs.backpack.exchange/ WebSocket section; no official AsyncAPI found. Connect
+    wss://ws.backpack.exchange/ ; send {"method":"SUBSCRIBE"|"UNSUBSCRIBE"|"PING","params":[stream,...],"id":optional,"signature":optional}.
+    Max 1000 params/request. Private account.* streams: signature=[verifyingKey, base64 Ed25519 sig over instruction=subscribe&timestamp=<ms>&window=<ms>,
+    timestamp, window]; unsubscribe signature=[verifyingKey] only. ?includeVerifyingKey=true adds verifyingKey to private
+    messages. Timestamps microseconds (E event, T engine) unless stated. Server Ping every 60s, reply Pong; close after 120s
+    silence. Error codes 4002-4017/5000 in docs. No testnet WS found.'
+  x-collected: '2026-12-23'
+servers:
+  mainnet:
+    host: ws.backpack.exchange
+    protocol: wss
+channels:
+  account_balance_update:
+    address: account.balanceUpdate
+    description: Private. Absolute available/locked/staked after change; cannot scope to one asset.
+    messages:
+      account_balance_update:
+        $ref: '#/components/messages/account_balance_update'
+  account_funding_payment:
+    address: account.fundingPayment
+    description: Private. All markets; scoped variant account.fundingPayment.<symbol>.
+    messages:
+      account_funding_payment:
+        $ref: '#/components/messages/account_funding_payment'
+  account_order_update:
+    address: account.orderUpdate
+    description: Private. All markets; scoped variant account.orderUpdate.<symbol>.
+    messages:
+      account_order_update:
+        $ref: '#/components/messages/account_order_update'
+  account_position_update:
+    address: account.positionUpdate
+    description: Private. All markets (snapshot on subscribe); scoped variant account.positionUpdate.<symbol>.
+    messages:
+      account_position_update:
+        $ref: '#/components/messages/account_position_update'
+  account_rfq_update:
+    address: account.rfqUpdate
+    description: Private. Requester+quoter RFQ updates, all markets.
+    messages:
+      account_rfq_update:
+        $ref: '#/components/messages/account_rfq_update'
+  account_rfq:
+    address: account.rfq
+    description: Private (maker). Open RFQ requests; scoped variant account.rfq.<symbol>; rfqActive events anonymized.
+    messages:
+      account_rfq:
+        $ref: '#/components/messages/account_rfq'
+  book_ticker:
+    address: bookTicker.<symbol>
+    description: Public best bid/ask.
+    messages:
+      book_ticker:
+        $ref: '#/components/messages/book_ticker'
+  depth:
+    address: depth.<symbol>
+    description: Public depth diffs; aggregated variants depth.200ms|600ms|1000ms.<symbol>. Fields E,T,U,u,a,b,e,s.
+    messages:
+      depth:
+        $ref: '#/components/messages/depth'
+  kline:
+    address: kline.<interval>.<symbol>
+    description: Public candles e.g. kline.1m.SOL_USDC; X=true on final update; t/T ISO8601.
+    messages:
+      kline:
+        $ref: '#/components/messages/kline'
+  liquidation:
+    address: liquidation.<symbol>
+    description: Public liquidations.
+    messages:
+      liquidation:
+        $ref: '#/components/messages/liquidation'
+  mark_price:
+    address: markPrice.<symbol>
+    description: Public mark price.
+    messages:
+      mark_price:
+        $ref: '#/components/messages/mark_price'
+  ticker:
+    address: ticker.<symbol>
+    description: Public 24h ticker.
+    messages:
+      ticker:
+        $ref: '#/components/messages/ticker'
+  external_ticker:
+    address: externalTicker.<symbol>
+    description: Public provider-derived 24h ticker (stocks).
+    messages:
+      external_ticker:
+        $ref: '#/components/messages/external_ticker'
+  stock_price:
+    address: stockPrice.<ticker>
+    description: Public provider-derived stock quotes, bare ticker.
+    messages:
+      stock_price:
+        $ref: '#/components/messages/stock_price'
+  stock_indicative_quote:
+    address: stockIndicativeQuote.<ticker>
+    description: Public indicative stock quotes both sides, 1/s.
+    messages:
+      stock_indicative_quote:
+        $ref: '#/components/messages/stock_indicative_quote'
+  open_interest:
+    address: openInterest.<symbol>
+    description: Public open interest.
+    messages:
+      open_interest:
+        $ref: '#/components/messages/open_interest'
+  trade:
+    address: trade.<symbol>
+    description: Public trades.
+    messages:
+      trade:
+        $ref: '#/components/messages/trade'
+operations:
+  receive_account_balance_update:
+    action: receive
+    channel:
+      $ref: '#/channels/account_balance_update'
+  receive_account_funding_payment:
+    action: receive
+    channel:
+      $ref: '#/channels/account_funding_payment'
+  receive_account_order_update:
+    action: receive
+    channel:
+      $ref: '#/channels/account_order_update'
+  receive_account_position_update:
+    action: receive
+    channel:
+      $ref: '#/channels/account_position_update'
+  receive_account_rfq_update:
+    action: receive
+    channel:
+      $ref: '#/channels/account_rfq_update'
+  receive_account_rfq:
+    action: receive
+    channel:
+      $ref: '#/channels/account_rfq'
+  receive_book_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/book_ticker'
+  receive_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/depth'
+  receive_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+  receive_liquidation:
+    action: receive
+    channel:
+      $ref: '#/channels/liquidation'
+  receive_mark_price:
+    action: receive
+    channel:
+      $ref: '#/channels/mark_price'
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+  receive_external_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/external_ticker'
+  receive_stock_price:
+    action: receive
+    channel:
+      $ref: '#/channels/stock_price'
+  receive_stock_indicative_quote:
+    action: receive
+    channel:
+      $ref: '#/channels/stock_indicative_quote'
+  receive_open_interest:
+    action: receive
+    channel:
+      $ref: '#/channels/open_interest'
+  receive_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+components:
+  messages:
+    account_balance_update:
+      name: account_balance_update
+      title: account.balanceUpdate
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    account_funding_payment:
+      name: account_funding_payment
+      title: account.fundingPayment
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    account_order_update:
+      name: account_order_update
+      title: account.orderUpdate
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    account_position_update:
+      name: account_position_update
+      title: account.positionUpdate
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    account_rfq_update:
+      name: account_rfq_update
+      title: account.rfqUpdate
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    account_rfq:
+      name: account_rfq
+      title: account.rfq
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    book_ticker:
+      name: book_ticker
+      title: bookTicker.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    depth:
+      name: depth
+      title: depth.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    kline:
+      name: kline
+      title: kline.<interval>.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    liquidation:
+      name: liquidation
+      title: liquidation.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    mark_price:
+      name: mark_price
+      title: markPrice.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    ticker:
+      name: ticker
+      title: ticker.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    external_ticker:
+      name: external_ticker
+      title: externalTicker.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    stock_price:
+      name: stock_price
+      title: stockPrice.<ticker>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    stock_indicative_quote:
+      name: stock_indicative_quote
+      title: stockIndicativeQuote.<ticker>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    open_interest:
+      name: open_interest
+      title: openInterest.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+    trade:
+      name: trade
+      title: trade.<symbol>
+      payload:
+        $ref: '#/components/schemas/StreamEnvelope'
+  schemas:
+    StreamEnvelope:
+      type: object
+      properties:
+        stream:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+      required:
+      - stream
+      - data

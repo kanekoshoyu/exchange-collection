@@ -1,0 +1,1301 @@
+asyncapi: 3.0.0
+info:
+  title: Bybit WebSocket API v5 (authored, no official AsyncAPI)
+  version: 5.0.0-authored-2026-12-22
+  description: 'Hand-authored from official V5 WS docs. Public topics unauthenticated; private/trade auth {op:auth,args:[apiKey,expires,HMAC_SHA256(''GET/realtime''+expires)]}
+    (RSA also). Heartbeat {op:ping} 20s. Limits: 500 conn/5min/domain; spot max 10 args/subscribe request. Event server MM-only.
+    No public/spread (suspended 2026-12-01). Regional hosts per registration site (e.g. stream.bybit-tr.com). SBE binary channels
+    registered separately in protocols.yaml, not JSON AsyncAPI.'
+  x-audited: '2026-12-22'
+  x-official-spec: false
+  x-source-url: https://bybit-exchange.github.io/docs/v5/ws/connect
+servers:
+  publicSpot:
+    host: stream.bybit.com
+    pathname: /v5/public/spot
+    protocol: wss
+  publicSpotTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/spot
+    protocol: wss
+  publicLinear:
+    host: stream.bybit.com
+    pathname: /v5/public/linear
+    protocol: wss
+  publicLinearTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/linear
+    protocol: wss
+  publicInverse:
+    host: stream.bybit.com
+    pathname: /v5/public/inverse
+    protocol: wss
+  publicInverseTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/inverse
+    protocol: wss
+  publicOption:
+    host: stream.bybit.com
+    pathname: /v5/public/option
+    protocol: wss
+  publicOptionTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/option
+    protocol: wss
+  publicRfq:
+    host: stream.bybit.com
+    pathname: /v5/public/rfq
+    protocol: wss
+  publicRfqTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/rfq
+    protocol: wss
+  publicEvent:
+    host: stream.bybit.com
+    pathname: /v5/public/event
+    protocol: wss
+  publicEventTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/event
+    protocol: wss
+  private:
+    host: stream.bybit.com
+    pathname: /v5/private
+    protocol: wss
+  privateTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/private
+    protocol: wss
+  trade:
+    host: stream.bybit.com
+    pathname: /v5/trade
+    protocol: wss
+  tradeTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/trade
+    protocol: wss
+  miscStatus:
+    host: stream.bybit.com
+    pathname: /v5/public/misc/status
+    protocol: wss
+  miscStatusTestnet:
+    host: stream-testnet.bybit.com
+    pathname: /v5/public/misc/status
+    protocol: wss
+  privateDemo:
+    host: stream-demo.bybit.com
+    pathname: /v5/private
+    protocol: wss
+  tradeDemo:
+    host: stream-demo.bybit.com
+    pathname: /v5/trade
+    protocol: wss
+channels:
+  orderbook:
+    address: orderbook.{depth}.{symbol}
+    description: Orderbook; depth linear/inverse/spot 1/50/200/1000 (spot 1/50/200/1000, option 25/100); snapshot then delta,
+      size=0 deletes level
+    messages:
+      push:
+        $ref: '#/components/messages/orderbookPush'
+    parameters:
+      depth:
+        description: '{depth}'
+      symbol:
+        description: '{symbol}'
+  orderbook_full:
+    address: orderbook.full.{symbol}
+    description: Full-depth delta-only; bootstrap via REST /v5/market/full-orderbook
+    messages:
+      push:
+        $ref: '#/components/messages/orderbook_fullPush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  publicTrade:
+    address: publicTrade.{symbol}
+    description: Public trades
+    messages:
+      push:
+        $ref: '#/components/messages/publicTradePush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  tickers:
+    address: tickers.{symbol}
+    description: Tickers; linear/inverse snapshot+delta, spot/option snapshot only
+    messages:
+      push:
+        $ref: '#/components/messages/tickersPush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  kline:
+    address: kline.{interval}.{symbol}
+    description: Kline; interval 1/3/5/15/30/60/120/240/360/720/D/W/M
+    messages:
+      push:
+        $ref: '#/components/messages/klinePush'
+    parameters:
+      interval:
+        description: '{interval}'
+      symbol:
+        description: '{symbol}'
+  allLiquidation:
+    address: allLiquidation.{symbol}
+    description: All liquidations (linear/inverse), 500ms
+    messages:
+      push:
+        $ref: '#/components/messages/allLiquidationPush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  liquidation:
+    address: liquidation.{symbol}
+    description: Legacy liquidation (deprecated in favour of allLiquidation)
+    messages:
+      push:
+        $ref: '#/components/messages/liquidationPush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  adlAlert:
+    address: adlAlert.{coin}
+    description: ADL alert; coin USDT/USDC/inverse, 1s
+    messages:
+      push:
+        $ref: '#/components/messages/adlAlertPush'
+    parameters:
+      coin:
+        description: '{coin}'
+  lt_tickers:
+    address: lt.tickers.{symbol}
+    description: Leveraged-token tickers (spot)
+    messages:
+      push:
+        $ref: '#/components/messages/lt_tickersPush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  lt_nav:
+    address: lt.nav.{symbol}
+    description: Leveraged-token NAV (spot)
+    messages:
+      push:
+        $ref: '#/components/messages/lt_navPush'
+    parameters:
+      symbol:
+        description: '{symbol}'
+  order:
+    address: order
+    description: Private order updates (all categories)
+    messages:
+      push:
+        $ref: '#/components/messages/orderPush'
+  execution:
+    address: execution
+    description: Private executions
+    messages:
+      push:
+        $ref: '#/components/messages/executionPush'
+  execution_fast:
+    address: execution.fast
+    description: Private fast executions (reduced fields, lower latency)
+    messages:
+      push:
+        $ref: '#/components/messages/execution_fastPush'
+  position:
+    address: position
+    description: Private position updates
+    messages:
+      push:
+        $ref: '#/components/messages/positionPush'
+  position_fast:
+    address: position.fast
+    description: Private fast position updates
+    messages:
+      push:
+        $ref: '#/components/messages/position_fastPush'
+  wallet:
+    address: wallet
+    description: Private wallet updates
+    messages:
+      push:
+        $ref: '#/components/messages/walletPush'
+  greeks:
+    address: greeks
+    description: Private option greeks
+    messages:
+      push:
+        $ref: '#/components/messages/greeksPush'
+  dcp:
+    address: dcp
+    description: Private disconnect-cancel-all notifications
+    messages:
+      push:
+        $ref: '#/components/messages/dcpPush'
+  fiat:
+    address: fiat.compliance.appeal
+    description: Private TM-onchain appeal status (broker master, 2026-12-07)
+    messages:
+      push:
+        $ref: '#/components/messages/fiatPush'
+  system_status:
+    address: system.status
+    description: Platform/system status (misc/status server)
+    messages:
+      push:
+        $ref: '#/components/messages/system_statusPush'
+  control:
+    address: '{op}'
+    description: Send subscribe/unsubscribe/auth/ping (control) or order.create/amend/cancel (trade server only)
+    parameters:
+      op:
+        description: operation
+    messages:
+      response:
+        $ref: '#/components/messages/OpResponse'
+      request:
+        $ref: '#/components/messages/ControlRequest'
+  tradeOp:
+    address: '{op}'
+    description: Send subscribe/unsubscribe/auth/ping (control) or order.create/amend/cancel (trade server only)
+    parameters:
+      op:
+        description: operation
+    messages:
+      response:
+        $ref: '#/components/messages/TradeResponse'
+      request:
+        $ref: '#/components/messages/ControlRequest'
+operations:
+  receive_orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+    summary: Orderbook; depth linear/inverse/spot 1/50/200/1000 (spot 1/50/200/1000, option 25/100); snapshot then delta,
+      size=0 deletes level
+  receive_orderbook_full:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_full'
+    summary: Full-depth delta-only; bootstrap via REST /v5/market/full-orderbook
+  receive_publicTrade:
+    action: receive
+    channel:
+      $ref: '#/channels/publicTrade'
+    summary: Public trades
+  receive_tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/tickers'
+    summary: Tickers; linear/inverse snapshot+delta, spot/option snapshot only
+  receive_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+    summary: Kline; interval 1/3/5/15/30/60/120/240/360/720/D/W/M
+  receive_allLiquidation:
+    action: receive
+    channel:
+      $ref: '#/channels/allLiquidation'
+    summary: All liquidations (linear/inverse), 500ms
+  receive_liquidation:
+    action: receive
+    channel:
+      $ref: '#/channels/liquidation'
+    summary: Legacy liquidation (deprecated in favour of allLiquidation)
+  receive_adlAlert:
+    action: receive
+    channel:
+      $ref: '#/channels/adlAlert'
+    summary: ADL alert; coin USDT/USDC/inverse, 1s
+  receive_lt_tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/lt_tickers'
+    summary: Leveraged-token tickers (spot)
+  receive_lt_nav:
+    action: receive
+    channel:
+      $ref: '#/channels/lt_nav'
+    summary: Leveraged-token NAV (spot)
+  receive_order:
+    action: receive
+    channel:
+      $ref: '#/channels/order'
+    summary: Private order updates (all categories)
+  receive_execution:
+    action: receive
+    channel:
+      $ref: '#/channels/execution'
+    summary: Private executions
+  receive_execution_fast:
+    action: receive
+    channel:
+      $ref: '#/channels/execution_fast'
+    summary: Private fast executions (reduced fields, lower latency)
+  receive_position:
+    action: receive
+    channel:
+      $ref: '#/channels/position'
+    summary: Private position updates
+  receive_position_fast:
+    action: receive
+    channel:
+      $ref: '#/channels/position_fast'
+    summary: Private fast position updates
+  receive_wallet:
+    action: receive
+    channel:
+      $ref: '#/channels/wallet'
+    summary: Private wallet updates
+  receive_greeks:
+    action: receive
+    channel:
+      $ref: '#/channels/greeks'
+    summary: Private option greeks
+  receive_dcp:
+    action: receive
+    channel:
+      $ref: '#/channels/dcp'
+    summary: Private disconnect-cancel-all notifications
+  receive_fiat:
+    action: receive
+    channel:
+      $ref: '#/channels/fiat'
+    summary: Private TM-onchain appeal status (broker master, 2026-12-07)
+  receive_system_status:
+    action: receive
+    channel:
+      $ref: '#/channels/system_status'
+    summary: Platform/system status (misc/status server)
+  send_control:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    summary: '{op:subscribe|unsubscribe,args:[topics]} / {op:auth,args:[key,expires,sig]} / {op:ping} every 20s'
+  send_trade:
+    action: send
+    channel:
+      $ref: '#/channels/tradeOp'
+    summary: 'WS order entry on /v5/trade: order.create/amend/cancel (auth first)'
+components:
+  messages:
+    orderbookPush:
+      name: orderbookPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: &id002
+            type: string
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: &id001
+            type: integer
+            format: int64
+          data:
+            $ref: '#/components/schemas/OrderbookData'
+          cts: *id001
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    orderbook_fullPush:
+      name: orderbook_fullPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            $ref: '#/components/schemas/OrderbookData'
+          cts: *id001
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    publicTradePush:
+      name: publicTradePush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/PublicTradeData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    tickersPush:
+      name: tickersPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            $ref: '#/components/schemas/TickerData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    klinePush:
+      name: klinePush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/KlineData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    allLiquidationPush:
+      name: allLiquidationPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/LiquidationData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    liquidationPush:
+      name: liquidationPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            $ref: '#/components/schemas/LiquidationData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    adlAlertPush:
+      name: adlAlertPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/AdlAlertData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    lt_tickersPush:
+      name: lt_tickersPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            $ref: '#/components/schemas/LtTickerData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    lt_navPush:
+      name: lt_navPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            $ref: '#/components/schemas/LtNavData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    orderPush:
+      name: orderPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrderData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    executionPush:
+      name: executionPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/ExecutionData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    execution_fastPush:
+      name: execution_fastPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/ExecutionData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    positionPush:
+      name: positionPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/PositionData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    position_fastPush:
+      name: position_fastPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/PositionData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    walletPush:
+      name: walletPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/WalletData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    greeksPush:
+      name: greeksPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/GreeksData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    dcpPush:
+      name: dcpPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/GenericData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    fiatPush:
+      name: fiatPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/GenericData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    system_statusPush:
+      name: system_statusPush
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          topic: *id002
+          type:
+            type: string
+            enum:
+            - snapshot
+            - delta
+          ts: *id001
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/SystemStatusData'
+        additionalProperties: true
+        required:
+        - topic
+        - ts
+        - data
+    OpResponse:
+      name: OpResponse
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OpResponse'
+    TradeResponse:
+      name: TradeResponse
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TradeResponse'
+    ControlRequest:
+      name: ControlRequest
+      contentType: application/json
+      payload:
+        oneOf:
+        - $ref: '#/components/schemas/SubscribeRequest'
+        - $ref: '#/components/schemas/AuthRequest'
+        - $ref: '#/components/schemas/PingRequest'
+        - $ref: '#/components/schemas/TradeRequest'
+  schemas:
+    DecimalString: &id003
+      type: string
+      description: Decimal as string
+    Side:
+      type: string
+      enum:
+      - Buy
+      - Sell
+    PriceLevel:
+      type: array
+      items: *id003
+      minItems: 2
+      maxItems: 2
+    OrderbookData:
+      type: object
+      properties:
+        s: *id002
+        b:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceLevel'
+        a:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceLevel'
+        u: *id001
+        seq: *id001
+      additionalProperties: true
+      required:
+      - s
+      - b
+      - a
+      - u
+    PublicTradeData:
+      type: object
+      properties:
+        T: *id001
+        s: *id002
+        S:
+          $ref: '#/components/schemas/Side'
+        v: *id003
+        p: *id003
+        L:
+          type: string
+          enum:
+          - PlusTick
+          - ZeroPlusTick
+          - MinusTick
+          - ZeroMinusTick
+        i: *id002
+        BT: &id004
+          type: boolean
+        RPI: *id004
+        seq: *id001
+      additionalProperties: true
+    TickerData:
+      type: object
+      properties:
+        lastPrice: *id003
+        indexPrice: *id003
+        markPrice: *id003
+        prevPrice24h: *id003
+        price24hPcnt: *id003
+        highPrice24h: *id003
+        lowPrice24h: *id003
+        prevPrice1h: *id003
+        openInterest: *id003
+        openInterestValue: *id003
+        turnover24h: *id003
+        volume24h: *id003
+        fundingRate: *id003
+        bid1Price: *id003
+        bid1Size: *id003
+        ask1Price: *id003
+        ask1Size: *id003
+        basis: *id003
+        deliveryFeeRate: *id003
+        predictedDeliveryPrice: *id003
+        totalVolume: *id003
+        totalTurnover: *id003
+        delta: *id003
+        gamma: *id003
+        vega: *id003
+        theta: *id003
+        underlyingPrice: *id003
+        change24h: *id003
+        bid1Iv: *id003
+        ask1Iv: *id003
+        markIv: *id003
+        usdIndexPrice: *id003
+        symbol: *id002
+        nextFundingTime: *id002
+        deliveryTime: *id002
+        tickDirection: *id002
+      additionalProperties: true
+    KlineData:
+      type: object
+      properties:
+        start: *id001
+        end: *id001
+        interval: *id002
+        open: *id003
+        close: *id003
+        high: *id003
+        low: *id003
+        volume: *id003
+        turnover: *id003
+        confirm: *id004
+        timestamp: *id001
+      additionalProperties: true
+    LiquidationData:
+      type: object
+      properties:
+        s: *id002
+        S:
+          $ref: '#/components/schemas/Side'
+        v: *id003
+        p: *id003
+        T: *id001
+      additionalProperties: true
+    AdlAlertData:
+      type: object
+      properties:
+        symbol: *id002
+        adlBuyQty: *id003
+        adlSellQty: *id003
+        adlBuySide: *id002
+        adlSellSide: *id002
+      additionalProperties: true
+    LtTickerData:
+      type: object
+      properties:
+        symbol: *id002
+        ltCoin: *id002
+        ltName: *id002
+        ltStatus: *id002
+        nav: *id003
+        leverage: *id003
+        fundingRate: *id003
+      additionalProperties: true
+    LtNavData:
+      type: object
+      properties:
+        symbol: *id002
+        nav: *id003
+        leverage: *id003
+      additionalProperties: true
+    OrderData:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+          - spot
+          - linear
+          - inverse
+          - option
+        symbol: *id002
+        orderId: *id002
+        orderLinkId: *id002
+        blockTradeId: *id002
+        side:
+          $ref: '#/components/schemas/Side'
+        orderType:
+          type: string
+          enum:
+          - Market
+          - Limit
+        cancelType: *id002
+        price: *id003
+        qty: *id003
+        timeInForce: *id002
+        orderStatus: *id002
+        orderIv: *id003
+        triggerPrice: *id003
+        takeProfit: *id003
+        stopLoss: *id003
+        tpTriggerBy: *id002
+        slTriggerBy: *id002
+        triggerDirection: *id001
+        triggerBy: *id002
+        lastPriceOnCreated: *id003
+        reduceOnly: *id004
+        closeOnTrigger: *id004
+        positionIdx: *id001
+        leavesQty: *id003
+        leavesValue: *id003
+        cumExecQty: *id003
+        cumExecValue: *id003
+        cumExecFee: *id003
+        avgPrice: *id003
+        blockTradeId2: *id002
+        createdTime: *id002
+        updatedTime: *id002
+        rejectReason: *id002
+        smpType: *id002
+        smpGroup: *id001
+        smpOrderId: *id002
+        isLeverage: *id002
+        tpslMode: *id002
+        tpLimitPrice: *id003
+        slLimitPrice: *id003
+        tpOrderType: *id002
+        slOrderType: *id002
+        marketUnit: *id002
+        slippageToleranceType: *id002
+        slippageTolerance: *id003
+        placeType: *id002
+      additionalProperties: true
+    ExecutionData:
+      type: object
+      properties:
+        category: *id002
+        symbol: *id002
+        execId: *id002
+        orderId: *id002
+        orderLinkId: *id002
+        side:
+          $ref: '#/components/schemas/Side'
+        orderPrice: *id003
+        orderQty: *id003
+        orderType: *id002
+        execQty: *id003
+        execPrice: *id003
+        execValue: *id003
+        execFee: *id003
+        execType: *id002
+        feeRate: *id003
+        feeCurrency: *id002
+        isMaker: *id004
+        tradeIv: *id003
+        markIv: *id003
+        markPrice: *id003
+        indexPrice: *id003
+        underlyingPrice: *id003
+        leavesQty: *id003
+        closedSize: *id003
+        execTime: *id002
+        seq: *id001
+        isLeverage: *id002
+        blockTradeId: *id002
+        stopOrderType: *id002
+      additionalProperties: true
+    PositionData:
+      type: object
+      properties:
+        positionIdx: *id001
+        tradeMode: *id001
+        riskId: *id001
+        riskLimitValue: *id003
+        symbol: *id002
+        side:
+          type: string
+          enum:
+          - Buy
+          - Sell
+          - None
+        size: *id003
+        avgPrice: *id003
+        positionValue: *id003
+        positionStatus: *id002
+        autoAddMargin: *id001
+        adlRankIndicator: *id001
+        leverage: *id003
+        positionBalance: *id003
+        markPrice: *id003
+        liqPrice: *id003
+        bustPrice: *id003
+        positionMM: *id003
+        positionIM: *id003
+        tpslMode: *id002
+        takeProfit: *id003
+        stopLoss: *id003
+        trailingStop: *id003
+        unrealisedPnl: *id003
+        curRealisedPnl: *id003
+        cumRealisedPnl: *id003
+        seq: *id001
+        isReduceOnly: *id004
+        createdTime: *id002
+        updatedTime: *id002
+        category: *id002
+        sessionAvgPrice: *id003
+      additionalProperties: true
+    WalletCoin:
+      type: object
+      properties:
+        coin: *id002
+        walletBalance: *id003
+        availableToWithdraw: *id003
+        equity: *id003
+        usdValue: *id003
+        borrowAmount: *id003
+        availableToBorrow: *id003
+        accruedInterest: *id003
+        totalOrderIM: *id003
+        totalPositionIM: *id003
+        totalPositionMM: *id003
+        unrealisedPnl: *id003
+        cumRealisedPnl: *id003
+        bonus: *id003
+        locked: *id003
+        collateralSwitch: *id004
+        marginCollateral: *id004
+      additionalProperties: true
+    WalletData:
+      type: object
+      properties:
+        accountType: *id002
+        accountIMRate: *id003
+        accountMMRate: *id003
+        totalEquity: *id003
+        totalWalletBalance: *id003
+        totalMarginBalance: *id003
+        totalAvailableBalance: *id003
+        totalPerpUPL: *id003
+        totalInitialMargin: *id003
+        totalMaintenanceMargin: *id003
+        coin:
+          type: array
+          items:
+            $ref: '#/components/schemas/WalletCoin'
+      additionalProperties: true
+    GreeksData:
+      type: object
+      properties:
+        category: *id002
+        symbol: *id002
+        delta: *id003
+        gamma: *id003
+        vega: *id003
+        theta: *id003
+        markIv: *id003
+        bid1Iv: *id003
+        ask1Iv: *id003
+        underlyingPrice: *id003
+        markPrice: *id003
+      additionalProperties: true
+    SystemStatusData:
+      type: object
+      properties:
+        title: *id002
+        state: *id002
+        begin: *id002
+        end: *id002
+        href: *id002
+        serviceType: *id001
+        maintainType: *id001
+        env: *id001
+      additionalProperties: true
+    GenericData:
+      type: object
+      properties: {}
+      additionalProperties: true
+    SubscribeRequest:
+      type: object
+      properties:
+        op:
+          type: string
+          enum:
+          - subscribe
+          - unsubscribe
+        args:
+          type: array
+          items: *id002
+        req_id: *id002
+      additionalProperties: true
+      required:
+      - op
+      - args
+    AuthRequest:
+      type: object
+      properties:
+        op:
+          type: string
+          enum:
+          - auth
+        args:
+          type: array
+          items: *id002
+          minItems: 3
+          maxItems: 3
+          description: '[apiKey, expiresMs, signature=HMAC_SHA256(''GET/realtime''+expires)]'
+        req_id: *id002
+      additionalProperties: true
+      required:
+      - op
+      - args
+    PingRequest:
+      type: object
+      properties:
+        op:
+          type: string
+          enum:
+          - ping
+        req_id: *id002
+      additionalProperties: true
+      required:
+      - op
+    OpResponse:
+      type: object
+      properties:
+        success: *id004
+        ret_msg: *id002
+        conn_id: *id002
+        req_id: *id002
+        op:
+          type: string
+          enum:
+          - subscribe
+          - unsubscribe
+          - auth
+          - ping
+          - pong
+      additionalProperties: true
+    TradeRequest:
+      type: object
+      properties:
+        reqId: *id002
+        header:
+          type: object
+          properties:
+            X-BAPI-TIMESTAMP: *id002
+            X-BAPI-RECV-WINDOW: *id002
+            Referer: *id002
+          additionalProperties: true
+        op:
+          type: string
+          enum:
+          - order.create
+          - order.amend
+          - order.cancel
+        args:
+          type: array
+          items:
+            type: object
+            properties: {}
+            additionalProperties: true
+      additionalProperties: true
+      required:
+      - reqId
+      - op
+      - args
+    TradeResponse:
+      type: object
+      properties:
+        reqId: *id002
+        retCode: *id001
+        retMsg: *id002
+        op: *id002
+        data:
+          type: object
+          properties: {}
+          additionalProperties: true
+        retExtInfo:
+          type: object
+          properties: {}
+          additionalProperties: true
+        connId: *id002
+      additionalProperties: true
+  securitySchemes:
+    BybitWsAuth:
+      type: userPassword
+      description: 'In-band auth op, not handshake: HMAC/RSA over GET/realtime+expires'

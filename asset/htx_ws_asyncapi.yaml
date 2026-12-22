@@ -1,0 +1,969 @@
+asyncapi: 3.0.0
+info:
+  title: "HTX (Huobi) WebSocket \u2014 AUTHORED (not official)"
+  version: 2026-12-22-authored.1
+  description: AUTHORED 2026-12-22 from official HTX docs; no official AsyncAPI exists. Spot public wss://api.huobi.pro/ws
+    (gzip frames, ping/pong heartbeat), /feed (MBP/bbo tick-by-tick), private /ws/v2 auth signatureVersion 2.1. Derivatives
+    public wss://api.hbdm.com/linear-swap-ws, index /ws_index, private notification /ws/v5/notification (v5; legacy /linear-swap-notification),
+    trade WS API /linear-swap-trade. Coin-M delivery /ws, coin-M swap /swap-ws registered in README, not channelled here.
+    api.hbdm.vn being discontinued (2026-12-03 record).
+  x-authored: true
+  x-official: false
+  x-checked: '2026-12-22'
+servers:
+  spotPublic:
+    host: api.huobi.pro
+    protocol: wss
+    pathname: /ws
+    description: Spot market (also api-aws.huobi.pro; /feed for mbp/bbo)
+  spotPrivate:
+    host: api.huobi.pro
+    protocol: wss
+    pathname: /ws/v2
+    description: Spot account/order, auth v2.1
+  derivPublic:
+    host: api.hbdm.com
+    protocol: wss
+    pathname: /linear-swap-ws
+    description: USDT-M public
+  derivIndex:
+    host: api.hbdm.com
+    protocol: wss
+    pathname: /ws_index
+    description: Index/mark/premium
+  derivPrivate:
+    host: api.hbdm.com
+    protocol: wss
+    pathname: /ws/v5/notification
+    description: USDT-M private v5 notification; trade commands /linear-swap-trade
+channels:
+  spotKline:
+    address: market.{symbol}.kline.{period}
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      KlineTick:
+        $ref: '#/components/messages/KlineTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+      period:
+        description: period
+  spotTicker:
+    address: market.{symbol}.ticker
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      TickerTick:
+        $ref: '#/components/messages/TickerTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+  spotDepth:
+    address: market.{symbol}.depth.{type}
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      DepthTick:
+        $ref: '#/components/messages/DepthTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+      type:
+        description: type
+  spotMbp:
+    address: market.{symbol}.mbp.{levels}
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      DepthTick:
+        $ref: '#/components/messages/DepthTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+      levels:
+        description: levels
+  spotFullDepth:
+    address: market.{symbol}.fullDepth.{type}
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      DepthTick:
+        $ref: '#/components/messages/DepthTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+      type:
+        description: type
+  spotTradeDetail:
+    address: market.{symbol}.trade.detail
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      TradeTickMsg:
+        $ref: '#/components/messages/TradeTickMsg'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+  spotBbo:
+    address: market.{symbol}.bbo
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      BboTick:
+        $ref: '#/components/messages/BboTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+  spotDetail:
+    address: market.{symbol}.detail
+    servers:
+    - $ref: '#/servers/spotPublic'
+    messages:
+      TickerTick:
+        $ref: '#/components/messages/TickerTick'
+      SubscribeSpot:
+        $ref: '#/components/messages/SubscribeSpot'
+    parameters:
+      symbol:
+        description: symbol
+  spotOrders:
+    address: orders#{symbol}
+    servers:
+    - $ref: '#/servers/spotPrivate'
+    messages:
+      OrderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      symbol:
+        description: symbol
+  spotTradeClearing:
+    address: trade.clearing#{symbol}
+    servers:
+    - $ref: '#/servers/spotPrivate'
+    messages:
+      OrderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      symbol:
+        description: symbol
+  spotAccountsUpdate:
+    address: accounts.update#{mode}
+    servers:
+    - $ref: '#/servers/spotPrivate'
+    messages:
+      AccountUpdate:
+        $ref: '#/components/messages/AccountUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      mode:
+        description: mode
+  derivKline:
+    address: market.{contract_code}.kline.{period}
+    servers:
+    - $ref: '#/servers/derivPublic'
+    messages:
+      KlineTick:
+        $ref: '#/components/messages/KlineTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      period:
+        description: period
+      contract_code:
+        description: contract_code
+  derivDetail:
+    address: market.{contract_code}.detail
+    servers:
+    - $ref: '#/servers/derivPublic'
+    messages:
+      TickerTick:
+        $ref: '#/components/messages/TickerTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      contract_code:
+        description: contract_code
+  derivDepth:
+    address: market.{contract_code}.depth.{type}
+    servers:
+    - $ref: '#/servers/derivPublic'
+    messages:
+      DepthTick:
+        $ref: '#/components/messages/DepthTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      type:
+        description: type
+      contract_code:
+        description: contract_code
+  derivFullDepth:
+    address: market.{contract_code}.full_depth.{type}
+    servers:
+    - $ref: '#/servers/derivPublic'
+    messages:
+      DepthTick:
+        $ref: '#/components/messages/DepthTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      type:
+        description: type
+      contract_code:
+        description: contract_code
+  derivTradeDetail:
+    address: market.{contract_code}.trade.detail
+    servers:
+    - $ref: '#/servers/derivPublic'
+    messages:
+      TradeTickMsg:
+        $ref: '#/components/messages/TradeTickMsg'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      contract_code:
+        description: contract_code
+  derivBbo:
+    address: market.{contract_code}.bbo
+    servers:
+    - $ref: '#/servers/derivPublic'
+    messages:
+      BboTick:
+        $ref: '#/components/messages/BboTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      contract_code:
+        description: contract_code
+  derivIndex:
+    address: market.{contract_code}.index.{period}
+    servers:
+    - $ref: '#/servers/derivIndex'
+    messages:
+      TickerTick:
+        $ref: '#/components/messages/TickerTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      period:
+        description: period
+      contract_code:
+        description: contract_code
+  derivMarkPrice:
+    address: market.{contract_code}.mark_price.{period}
+    servers:
+    - $ref: '#/servers/derivIndex'
+    messages:
+      TickerTick:
+        $ref: '#/components/messages/TickerTick'
+      SubscribeDeriv:
+        $ref: '#/components/messages/SubscribeDeriv'
+    parameters:
+      period:
+        description: period
+      contract_code:
+        description: contract_code
+  derivOrders:
+    address: orders.{contract_code}
+    servers:
+    - $ref: '#/servers/derivPrivate'
+    messages:
+      OrderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      contract_code:
+        description: contract_code
+  derivMatchOrders:
+    address: match_orders.{contract_code}
+    servers:
+    - $ref: '#/servers/derivPrivate'
+    messages:
+      OrderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      contract_code:
+        description: contract_code
+  derivPositions:
+    address: positions.{contract_code}
+    servers:
+    - $ref: '#/servers/derivPrivate'
+    messages:
+      PositionUpdate:
+        $ref: '#/components/messages/PositionUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      contract_code:
+        description: contract_code
+  derivAccount:
+    address: account
+    servers:
+    - $ref: '#/servers/derivPrivate'
+    messages:
+      AccountUpdate:
+        $ref: '#/components/messages/AccountUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+  derivAlgoOrders:
+    address: algo_orders.{contract_code}
+    servers:
+    - $ref: '#/servers/derivPrivate'
+    messages:
+      OrderUpdate:
+        $ref: '#/components/messages/OrderUpdate'
+      WsApiRequest:
+        $ref: '#/components/messages/WsApiRequest'
+    parameters:
+      contract_code:
+        description: contract_code
+operations:
+  receiveSpotKline:
+    action: receive
+    channel:
+      $ref: '#/channels/spotKline'
+    messages:
+    - $ref: '#/channels/spotKline/messages/KlineTick'
+  sendSpotKlineSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotKline'
+    messages:
+    - $ref: '#/channels/spotKline/messages/SubscribeSpot'
+  receiveSpotTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/spotTicker'
+    messages:
+    - $ref: '#/channels/spotTicker/messages/TickerTick'
+  sendSpotTickerSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotTicker'
+    messages:
+    - $ref: '#/channels/spotTicker/messages/SubscribeSpot'
+  receiveSpotDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/spotDepth'
+    messages:
+    - $ref: '#/channels/spotDepth/messages/DepthTick'
+  sendSpotDepthSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotDepth'
+    messages:
+    - $ref: '#/channels/spotDepth/messages/SubscribeSpot'
+  receiveSpotMbp:
+    action: receive
+    channel:
+      $ref: '#/channels/spotMbp'
+    messages:
+    - $ref: '#/channels/spotMbp/messages/DepthTick'
+  sendSpotMbpSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotMbp'
+    messages:
+    - $ref: '#/channels/spotMbp/messages/SubscribeSpot'
+  receiveSpotFullDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/spotFullDepth'
+    messages:
+    - $ref: '#/channels/spotFullDepth/messages/DepthTick'
+  sendSpotFullDepthSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotFullDepth'
+    messages:
+    - $ref: '#/channels/spotFullDepth/messages/SubscribeSpot'
+  receiveSpotTradeDetail:
+    action: receive
+    channel:
+      $ref: '#/channels/spotTradeDetail'
+    messages:
+    - $ref: '#/channels/spotTradeDetail/messages/TradeTickMsg'
+  sendSpotTradeDetailSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotTradeDetail'
+    messages:
+    - $ref: '#/channels/spotTradeDetail/messages/SubscribeSpot'
+  receiveSpotBbo:
+    action: receive
+    channel:
+      $ref: '#/channels/spotBbo'
+    messages:
+    - $ref: '#/channels/spotBbo/messages/BboTick'
+  sendSpotBboSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotBbo'
+    messages:
+    - $ref: '#/channels/spotBbo/messages/SubscribeSpot'
+  receiveSpotDetail:
+    action: receive
+    channel:
+      $ref: '#/channels/spotDetail'
+    messages:
+    - $ref: '#/channels/spotDetail/messages/TickerTick'
+  sendSpotDetailSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotDetail'
+    messages:
+    - $ref: '#/channels/spotDetail/messages/SubscribeSpot'
+  receiveSpotOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/spotOrders'
+    messages:
+    - $ref: '#/channels/spotOrders/messages/OrderUpdate'
+  sendSpotOrdersSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotOrders'
+    messages:
+    - $ref: '#/channels/spotOrders/messages/WsApiRequest'
+  receiveSpotTradeClearing:
+    action: receive
+    channel:
+      $ref: '#/channels/spotTradeClearing'
+    messages:
+    - $ref: '#/channels/spotTradeClearing/messages/OrderUpdate'
+  sendSpotTradeClearingSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotTradeClearing'
+    messages:
+    - $ref: '#/channels/spotTradeClearing/messages/WsApiRequest'
+  receiveSpotAccountsUpdate:
+    action: receive
+    channel:
+      $ref: '#/channels/spotAccountsUpdate'
+    messages:
+    - $ref: '#/channels/spotAccountsUpdate/messages/AccountUpdate'
+  sendSpotAccountsUpdateSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/spotAccountsUpdate'
+    messages:
+    - $ref: '#/channels/spotAccountsUpdate/messages/WsApiRequest'
+  receiveDerivKline:
+    action: receive
+    channel:
+      $ref: '#/channels/derivKline'
+    messages:
+    - $ref: '#/channels/derivKline/messages/KlineTick'
+  sendDerivKlineSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivKline'
+    messages:
+    - $ref: '#/channels/derivKline/messages/SubscribeDeriv'
+  receiveDerivDetail:
+    action: receive
+    channel:
+      $ref: '#/channels/derivDetail'
+    messages:
+    - $ref: '#/channels/derivDetail/messages/TickerTick'
+  sendDerivDetailSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivDetail'
+    messages:
+    - $ref: '#/channels/derivDetail/messages/SubscribeDeriv'
+  receiveDerivDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/derivDepth'
+    messages:
+    - $ref: '#/channels/derivDepth/messages/DepthTick'
+  sendDerivDepthSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivDepth'
+    messages:
+    - $ref: '#/channels/derivDepth/messages/SubscribeDeriv'
+  receiveDerivFullDepth:
+    action: receive
+    channel:
+      $ref: '#/channels/derivFullDepth'
+    messages:
+    - $ref: '#/channels/derivFullDepth/messages/DepthTick'
+  sendDerivFullDepthSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivFullDepth'
+    messages:
+    - $ref: '#/channels/derivFullDepth/messages/SubscribeDeriv'
+  receiveDerivTradeDetail:
+    action: receive
+    channel:
+      $ref: '#/channels/derivTradeDetail'
+    messages:
+    - $ref: '#/channels/derivTradeDetail/messages/TradeTickMsg'
+  sendDerivTradeDetailSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivTradeDetail'
+    messages:
+    - $ref: '#/channels/derivTradeDetail/messages/SubscribeDeriv'
+  receiveDerivBbo:
+    action: receive
+    channel:
+      $ref: '#/channels/derivBbo'
+    messages:
+    - $ref: '#/channels/derivBbo/messages/BboTick'
+  sendDerivBboSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivBbo'
+    messages:
+    - $ref: '#/channels/derivBbo/messages/SubscribeDeriv'
+  receiveDerivIndex:
+    action: receive
+    channel:
+      $ref: '#/channels/derivIndex'
+    messages:
+    - $ref: '#/channels/derivIndex/messages/TickerTick'
+  sendDerivIndexSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivIndex'
+    messages:
+    - $ref: '#/channels/derivIndex/messages/SubscribeDeriv'
+  receiveDerivMarkPrice:
+    action: receive
+    channel:
+      $ref: '#/channels/derivMarkPrice'
+    messages:
+    - $ref: '#/channels/derivMarkPrice/messages/TickerTick'
+  sendDerivMarkPriceSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivMarkPrice'
+    messages:
+    - $ref: '#/channels/derivMarkPrice/messages/SubscribeDeriv'
+  receiveDerivOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/derivOrders'
+    messages:
+    - $ref: '#/channels/derivOrders/messages/OrderUpdate'
+  sendDerivOrdersSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivOrders'
+    messages:
+    - $ref: '#/channels/derivOrders/messages/WsApiRequest'
+  receiveDerivMatchOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/derivMatchOrders'
+    messages:
+    - $ref: '#/channels/derivMatchOrders/messages/OrderUpdate'
+  sendDerivMatchOrdersSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivMatchOrders'
+    messages:
+    - $ref: '#/channels/derivMatchOrders/messages/WsApiRequest'
+  receiveDerivPositions:
+    action: receive
+    channel:
+      $ref: '#/channels/derivPositions'
+    messages:
+    - $ref: '#/channels/derivPositions/messages/PositionUpdate'
+  sendDerivPositionsSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivPositions'
+    messages:
+    - $ref: '#/channels/derivPositions/messages/WsApiRequest'
+  receiveDerivAccount:
+    action: receive
+    channel:
+      $ref: '#/channels/derivAccount'
+    messages:
+    - $ref: '#/channels/derivAccount/messages/AccountUpdate'
+  sendDerivAccountSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivAccount'
+    messages:
+    - $ref: '#/channels/derivAccount/messages/WsApiRequest'
+  receiveDerivAlgoOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/derivAlgoOrders'
+    messages:
+    - $ref: '#/channels/derivAlgoOrders/messages/OrderUpdate'
+  sendDerivAlgoOrdersSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/derivAlgoOrders'
+    messages:
+    - $ref: '#/channels/derivAlgoOrders/messages/WsApiRequest'
+components:
+  messages:
+    KlineTick:
+      name: KlineTick
+      title: KlineTick
+      summary: KlineTick
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/KlineTick'
+    TickerTick:
+      name: TickerTick
+      title: TickerTick
+      summary: TickerTick
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TickerTick'
+    DepthTick:
+      name: DepthTick
+      title: DepthTick
+      summary: DepthTick
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/DepthTick'
+    TradeTickMsg:
+      name: TradeTickMsg
+      title: TradeTickMsg
+      summary: TradeTickMsg
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TradeTickMsg'
+    BboTick:
+      name: BboTick
+      title: BboTick
+      summary: BboTick
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/BboTick'
+    OrderUpdate:
+      name: OrderUpdate
+      title: OrderUpdate
+      summary: OrderUpdate
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OrderUpdate'
+    AccountUpdate:
+      name: AccountUpdate
+      title: AccountUpdate
+      summary: AccountUpdate
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/AccountUpdate'
+    PositionUpdate:
+      name: PositionUpdate
+      title: PositionUpdate
+      summary: PositionUpdate
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PositionUpdate'
+    SubscribeSpot:
+      name: SubscribeSpot
+      title: SubscribeSpot
+      summary: SubscribeSpot
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/SubscribeSpot'
+    SubscribeDeriv:
+      name: SubscribeDeriv
+      title: SubscribeDeriv
+      summary: SubscribeDeriv
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/SubscribeDeriv'
+    AuthV21:
+      name: AuthV21
+      title: AuthV21
+      summary: AuthV21
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/AuthV21'
+    Ping:
+      name: Ping
+      title: Ping
+      summary: Ping
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/Ping'
+    Pong:
+      name: Pong
+      title: Pong
+      summary: Pong
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/Pong'
+    WsApiRequest:
+      name: WsApiRequest
+      title: WsApiRequest
+      summary: WsApiRequest
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/WsApiRequest'
+  schemas:
+    KlineTick:
+      type: object
+      properties:
+        ch: &id003
+          type: string
+        ts: &id001
+          type: integer
+        tick:
+          type: object
+          properties:
+            id: *id001
+            open: &id002
+              type: number
+            close: *id002
+            low: *id002
+            high: *id002
+            amount: *id002
+            vol: *id002
+            count: *id001
+          additionalProperties: true
+      additionalProperties: true
+    TickerTick:
+      type: object
+      properties:
+        ch: *id003
+        ts: *id001
+        tick:
+          type: object
+          properties:
+            open: *id002
+            close: *id002
+            low: *id002
+            high: *id002
+            amount: *id002
+            vol: *id002
+            count: *id001
+            bid: *id002
+            ask: *id002
+          additionalProperties: true
+      additionalProperties: true
+    DepthTick:
+      type: object
+      properties:
+        ch: *id003
+        ts: *id001
+        tick:
+          type: object
+          properties:
+            seqNum: *id001
+            prevSeqNum: *id001
+            bids:
+              type: array
+              items:
+                type: array
+                items: *id002
+            asks:
+              type: array
+              items:
+                type: array
+                items: *id002
+          additionalProperties: true
+      additionalProperties: true
+    TradeTickMsg:
+      type: object
+      properties:
+        ch: *id003
+        ts: *id001
+        tick:
+          type: object
+          properties:
+            id: *id001
+            ts: *id001
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  price: *id002
+                  amount: *id002
+                  direction: *id003
+                  ts: *id001
+                  tradeId: *id001
+                additionalProperties: true
+          additionalProperties: true
+      additionalProperties: true
+    BboTick:
+      type: object
+      properties:
+        ch: *id003
+        ts: *id001
+        tick:
+          type: object
+          properties:
+            seqNum: *id001
+            bid: *id002
+            bidSize: *id002
+            ask: *id002
+            askSize: *id002
+          additionalProperties: true
+      additionalProperties: true
+    OrderUpdate:
+      type: object
+      properties:
+        action: *id003
+        ch: *id003
+        data:
+          type: object
+          properties:
+            orderId: *id001
+            symbol: *id003
+            contractCode: *id003
+            orderStatus: *id003
+            orderPrice: *id003
+            orderSize: *id003
+            orderSide: *id003
+            filledAmount: *id003
+            eventType: *id003
+          additionalProperties: true
+      additionalProperties: true
+    AccountUpdate:
+      type: object
+      properties:
+        action: *id003
+        ch: *id003
+        data:
+          type: object
+          properties:
+            currency: *id003
+            accountId: *id001
+            balance: *id003
+            available: *id003
+            changeType: *id003
+            seqNum: *id001
+          additionalProperties: true
+      additionalProperties: true
+    PositionUpdate:
+      type: object
+      properties:
+        op: *id003
+        topic: *id003
+        ts: *id001
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              contract_code: *id003
+              volume: *id002
+              available: *id002
+              direction: *id003
+              margin_mode: *id003
+              position_margin: *id002
+            additionalProperties: true
+      additionalProperties: true
+    SubscribeSpot:
+      type: object
+      properties:
+        sub: *id003
+        id: *id003
+      additionalProperties: true
+      required:
+      - sub
+    SubscribeDeriv:
+      type: object
+      properties:
+        sub: *id003
+        id: *id003
+      additionalProperties: true
+      required:
+      - sub
+    AuthV21:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+          - req
+        ch:
+          type: string
+          enum:
+          - auth
+        params:
+          type: object
+          properties:
+            authType:
+              type: string
+              enum:
+              - api
+            accessKey: *id003
+            signatureMethod:
+              type: string
+              enum:
+              - HmacSHA256
+            signatureVersion:
+              type: string
+              enum:
+              - '2.1'
+            timestamp: *id003
+            signature: *id003
+          additionalProperties: true
+          required:
+          - authType
+          - accessKey
+          - signatureMethod
+          - signatureVersion
+          - timestamp
+          - signature
+      additionalProperties: true
+      required:
+      - action
+      - ch
+      - params
+    Ping:
+      type: object
+      properties:
+        ping: *id001
+      additionalProperties: true
+    Pong:
+      type: object
+      properties:
+        pong: *id001
+      additionalProperties: true
+    WsApiRequest:
+      type: object
+      properties:
+        action: *id003
+        ch: *id003
+        params: {}
+      additionalProperties: true
+      required:
+      - action
+      - ch
+  securitySchemes:
+    htxWsAuth:
+      type: userPassword
+      description: 'In-band auth message: accessKey+signatureMethod=HmacSHA256+signatureVersion=2.1+timestamp+signature (HMAC
+        over GET/host/path/sorted params)'

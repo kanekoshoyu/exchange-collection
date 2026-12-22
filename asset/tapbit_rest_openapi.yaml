@@ -1,0 +1,709 @@
+# Tapbit REST (spot+USDT perp) - authored 2026-12-23 from https://www.tapbit.com/openapi-docs/
+openapi: 3.0.3
+info:
+  title: Tapbit API (Spot + USDT Perpetual)
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from https://www.tapbit.com/openapi-docs/spot/ and /usdt_perpetual/ (spot public/private
+    pages verified individually; perp private endpoint list from official changelog, methods marked VERIFY where inferred).
+    Bases: spot https://openapi.tapbit.com/spot (spot-v2 https://openapi.tapbit.com/spot-v2 also published), perp https://openapi.tapbit.com/swap
+    (per-operation servers override). Auth ACCESS-KEY/ACCESS-SIGN/ACCESS-TIMESTAMP HMAC-SHA256 prehash timestamp+method+path+body;
+    IP whitelist recommended. Futures API access is application+volume gated per official notice. No sandbox found. Payloads
+    envelope-typed {code,msg,data}.'
+  x-source: https://www.tapbit.com/openapi-docs/spot/general_info/base_endpoint/
+  x-retrieved: '2026-12-23'
+  x-authored: true
+servers:
+- url: https://openapi.tapbit.com/spot
+  description: Spot
+- url: https://openapi.tapbit.com/swap
+  description: USDT perpetual
+paths:
+  /api/spot/instruments/current/timestamp:
+    get:
+      summary: Spot server time
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_api_spot_instruments_current_timestamp
+  /api/spot/instruments/asset/list:
+    get:
+      summary: Spot asset list
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_api_spot_instruments_asset_list
+  /api/spot/instruments/trade_pair_list:
+    get:
+      summary: Spot symbol list
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_api_spot_instruments_trade_pair_list
+  /api/spot/instruments/trade_pair_one:
+    get:
+      summary: Spot symbol info
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      operationId: get_api_spot_instruments_trade_pair_one
+  /api/spot/instruments/ticker_list:
+    get:
+      summary: Spot ticker list
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_api_spot_instruments_ticker_list
+  /api/spot/instruments/ticker_one:
+    get:
+      summary: Spot ticker
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      operationId: get_api_spot_instruments_ticker_one
+  /api/spot/instruments/depth:
+    get:
+      summary: Spot order book
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: depth
+        in: query
+        required: true
+        schema:
+          type: string
+      operationId: get_api_spot_instruments_depth
+  /api/spot/instruments/candles:
+    get:
+      summary: Spot klines
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: start_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_api_spot_instruments_candles
+  /api/v1/spot/account/list:
+    get:
+      summary: Spot account list
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_api_v1_spot_account_list
+  /api/v1/spot/account/one:
+    get:
+      summary: Spot account one asset
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: asset
+        in: query
+        required: true
+        schema:
+          type: string
+      operationId: get_api_v1_spot_account_one
+  /api/v1/spot/order:
+    post:
+      summary: Place spot order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: &id001
+              type: object
+              required:
+              - instrument_id
+              - direction
+              - price
+              - quantity
+              properties:
+                instrument_id:
+                  type: string
+                  example: BTC/USDT
+                direction:
+                  type: string
+                  enum:
+                  - '1'
+                  - '2'
+                  description: 1 buy, 2 sell
+                price:
+                  type: string
+                quantity:
+                  type: string
+      operationId: post_api_v1_spot_order
+  /api/v1/spot/batch_order:
+    post:
+      summary: Batch spot order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: *id001
+      operationId: post_api_v1_spot_batch_order
+  /api/v1/spot/cancel_order:
+    post:
+      summary: Cancel spot order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      operationId: post_api_v1_spot_cancel_order
+  /api/v1/spot/batch_cancel_order:
+    post:
+      summary: Batch cancel spot orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      operationId: post_api_v1_spot_batch_cancel_order
+  /api/v1/spot/order_info:
+    get:
+      summary: Spot order info
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: order_id
+        in: query
+        required: true
+        schema:
+          type: string
+      operationId: get_api_v1_spot_order_info
+  /api/v1/spot/open_order_list:
+    get:
+      summary: Spot open orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: next_order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_api_v1_spot_open_order_list
+  /api/v1/spot/closed_order_list:
+    get:
+      summary: Spot historical orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: next_order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_api_v1_spot_closed_order_list
+  /api/v1/usdt/time:
+    get:
+      summary: Perp server time
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_v1_usdt_time
+  /api/usdt/instruments/list:
+    get:
+      summary: Perp contract config
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_instruments_list
+  /api/usdt/instruments/ticker_list:
+    get:
+      summary: Perp ticker list
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_instruments_ticker_list
+  /api/usdt/instruments/ticker_one:
+    get:
+      summary: Perp ticker
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_instruments_ticker_one
+  /api/usdt/instruments/trade_list:
+    get:
+      summary: Perp recent trades
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_instruments_trade_list
+  /api/usdt/instruments/candles:
+    get:
+      summary: Perp klines
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: start_time
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: period
+        in: query
+        required: true
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_instruments_candles
+  /api/usdt/instruments/funding_rate:
+    get:
+      summary: Perp funding rate
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_id
+        in: query
+        required: true
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_instruments_funding_rate
+  /api/v1/usdt/account:
+    get:
+      summary: Perp account
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_account
+  /api/v1/usdt/order:
+    post:
+      summary: Place perp order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: post_api_v1_usdt_order
+  /api/v1/usdt/order_info:
+    get:
+      summary: Perp order info
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_order_info
+  /api/v1/usdt/open_order_list:
+    get:
+      summary: Perp open orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_open_order_list
+  /api/v1/usdt/closed_order_list:
+    get:
+      summary: Perp historical orders
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_closed_order_list
+  /api/v1/usdt/position_list:
+    get:
+      summary: Perp positions
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_position_list
+  /api/v1/usdt/fills:
+    get:
+      summary: Perp fills
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_fills
+  /api/v1/usdt/plan_close_order:
+    post:
+      summary: Perp TP/SL plan order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: post_api_v1_usdt_plan_close_order
+  /api/v1/usdt/plan_close_order_list:
+    get:
+      summary: Perp TP/SL order list
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_v1_usdt_plan_close_order_list
+  /api/v1/usdt/cancel_plan_close_order:
+    post:
+      summary: Cancel perp TP/SL order
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: post_api_v1_usdt_cancel_plan_close_order
+  /api/usdt/affiliate/invitee/detail:
+    get:
+      summary: Affiliate invitee detail
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: uid
+        in: query
+        required: true
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      description: Method inferred from docs changelog/endpoint naming - VERIFY against live docs page before use.
+      operationId: get_api_usdt_affiliate_invitee_detail
+  /api/usdt/affiliate/invitee/current-positions:
+    get:
+      summary: Affiliate invitee positions
+      responses:
+        '200':
+          description: 'OK: {data, metadata} envelope (schema per official docs)'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: uid
+        in: query
+        required: true
+        schema:
+          type: string
+      servers:
+      - url: https://openapi.tapbit.com/swap
+      operationId: get_api_usdt_affiliate_invitee_current_positions

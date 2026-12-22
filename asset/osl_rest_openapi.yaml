@@ -1,0 +1,69 @@
+# OSL REST — verified paths only, expanded 2026-12-23.
+openapi: 3.0.3
+info:
+  title: OSL REST API
+  version: expanded-2026-12-23
+  description: 'Expanded 2026-12-23 from official https://docs.glb.osl.com/reference/overview-osl-global-api + authentication-and-signature
+    + post_openapi-v1-order. Only endpoint paths captured verbatim are modelled. Spot Trading REST module (order submit/cancel/batch/cancel-all/history/fills)
+    and Futures modules exist in docs but their exact paths were not captured in this pass — GAP, do not invent. HK venue:
+    trade-hk.osl.com / sandbox trade-hk.oslsandbox.com, REST v3/v4 + WS + FIX 4.4, premium Corporate/Institutional/PI only.
+    osl-trade.com is NOT official.'
+  x-authored: true
+  x-source: https://docs.glb.osl.com/reference/overview-osl-global-api
+  x-retrieved: '2026-12-23'
+  x-coverage: verified-paths-only
+servers:
+- url: https://api.osl.com
+  description: OSL Global production
+- url: https://trade-hk.osl.com
+  description: OSL HK exchange production
+- url: https://trade-hk.oslsandbox.com
+  description: OSL HK sandbox
+paths:
+  /openapi/v1/order:
+    post:
+      summary: POST /openapi/v1/order (Futures place order; category FUTURE, symbol, side, type, quantity/amount, price, stopPrice,
+        timeInForce)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: ACCESS-KEY/ACCESS-SIGN/ACCESS-TIMESTAMP/ACCESS-PASSPHRASE HMAC-SHA256 base64(timestamp+method+path+query+body)
+      operationId: post_openapi_v1_order
+  /openapi/v1/openOrders:
+    get:
+      summary: GET /openapi/v1/openOrders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: signed
+      operationId: get_openapi_v1_openOrders
+  /openapi/v1/ip:
+    get:
+      summary: GET /openapi/v1/ip (request IP check)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: signed
+      operationId: get_openapi_v1_ip

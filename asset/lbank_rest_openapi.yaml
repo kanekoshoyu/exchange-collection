@@ -1,0 +1,148 @@
+# Authored from official LBank v3 docs https://www.lbank.info/apidocs/ (2026-12-23); v2 .do excluded (deprecated Jan 2027).
+openapi: 3.1.0
+info:
+  title: LBank API v3 (v2 deprecated Jan 2027, excluded)
+  version: docs-2026-12-23
+  description: 'Authored 2026-12-23 core spec. Provenance: Authored from lbank.info/apidocs/guides/integration and lbank.info/apidocs/websocket/subscription;
+    v2 .do API excluded as scheduled-deprecated. Auth: Headers ex-api-key/ex-timestamp(ns)/ex-nonce/ex-signature, HMAC-SHA256
+    or RSA over method+path+canonicalQuery+bodyHash+timestamp+nonce (v3); public market unauthenticated; order/withdrawal
+    beta-gated per docs (error 1710018 without access). EXPANDED 2026-12-23: order/create typed + POST /api/v3/order/user/trade-history
+    + GET /api/v3/assetConfigs verified from official v3 api-reference pages. REMAINING GAP: v3 market/account/order-list/cancel/withdraw
+    paths not indexed by official docs search in this pass - not invented, do not substitute v2 .do paths. Deprecated endpoints
+    excluded. No endpoints invented beyond provenance; paths marked verify/GAP must be confirmed before codegen.'
+servers:
+- url: https://openapi.lbank.com
+  description: Production v3 REST
+paths:
+  /api/v3/order/create:
+    post:
+      summary: Create order (signed, beta-gated)
+      operationId: lbank_post_api_v3_order_create
+      responses:
+        '200':
+          description: Success; response schema not fully schematised - GAP, see provenance docs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  code:
+                    type: integer
+                  message: &id001
+                    type: string
+                  data:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      orderId: *id001
+                      orderLinkId: *id001
+                  extras:
+                    nullable: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                category:
+                  type: string
+                  enum:
+                  - spot
+                  - linear
+                symbol: *id001
+                side:
+                  type: string
+                  enum:
+                  - BUY
+                  - SELL
+                orderType: *id001
+                qty: *id001
+                price: *id001
+                timeInForce:
+                  type: string
+                  enum:
+                  - GTC
+                  - IOC
+                  - FOK
+                  - GTX
+              required:
+              - category
+              - symbol
+              - side
+              - orderType
+              - qty
+  /api/v3/order/user/trade-history:
+    post:
+      summary: Get user trade history (<=90d, 10/s/UID)
+      operationId: lbank_post_api_v3_order_user_trade_history
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: &id002
+              type: object
+              additionalProperties: true
+              properties:
+                category:
+                  type: string
+                  enum:
+                  - spot
+                  - linear
+                symbol: *id001
+                orderId: *id001
+                startTime:
+                  type: integer
+                  format: int64
+                endTime:
+                  type: integer
+                  format: int64
+                pageSize:
+                  type: integer
+                  default: 20
+                  maximum: 100
+              required:
+              - category
+              - startTime
+              - endTime
+              - pageSize
+          application/x-www-form-urlencoded:
+            schema: *id002
+  /api/v3/assetConfigs:
+    get:
+      summary: Get asset deposit/withdrawal/fee configuration by chain
+      operationId: lbank_get_api_v3_asset_configs
+      responses:
+        '200':
+          description: OK; envelope/payload fields per official docs (see info.description provenance)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: asset_code
+        in: query
+        required: true
+        schema:
+          type: string
+        description: e.g. usdt, case-insensitive
+x-provenance:
+  source: Authored from lbank.info/apidocs/guides/integration and lbank.info/apidocs/websocket/subscription; v2 .do API excluded
+    as scheduled-deprecated
+  auth: Headers ex-api-key/ex-timestamp(ns)/ex-nonce/ex-signature, HMAC-SHA256 or RSA over method+path+canonicalQuery+bodyHash+timestamp+nonce
+    (v3); public market unauthenticated; order/withdrawal beta-gated per docs (error 1710018 without access)
+  gap: 'v3 market/account/order-list/cancel/withdraw REST paths unverified 2026-12-23; verified: order/create, order/user/trade-history,
+    assetConfigs. WS public tick/trade/depth/kline + private spot/futureTradingOrders/Wallets verified.'
+  collected: '2026-12-23'
+  batch: ccxt-missing-p0p1

@@ -1,2344 +1,2318 @@
 asyncapi: 3.0.0
 info:
-  title: Kraken Futures Websocket API
+  title: Kraken Futures Unified WebSocket v2
   version: 2.0.0
-  tags:
-    - name: User Data
-    - name: Market Data
-    - name: Admin
+  description: 'CURRENT version (verified 2026-12-22). Replaces Derivatives WebSocket v1 (wss://futures.kraken.com/ws/v1,
+    deprecated 2026-11-12, unavailable after 2027-03-01). Derivatives only until Spot joins (planned Q1 2027): asset_class=derivatives
+    on market messages; balances/ledgers reject asset_class, preferences does not require it. Public channels unauthenticated
+    (level3 needs token); private/trading need params.token from Spot REST GetWebSocketsToken with a Kraken API
+    key holding Access WebSocket API permission - Derivatives API keys/signed challenge do NOT work. Hand-authored
+    from official docs (no official AsyncAPI found 2026-12-22); unverified fields are additionalProperties:true
+    - see README gaps. Sources: https://docs.kraken.com/exchange/api-reference/unified-websocket and unified-ws/<channel>
+    pages.'
+  contact:
+    name: Kraken Developers
+    url: https://docs.kraken.com/exchange/api-reference/unified-websocket
+defaultContentType: application/json
 servers:
-  production:
-    host: futures.kraken.com
-    pathname: /ws/v1
+  public:
+    host: uws.kraken.com
+    pathname: /v2/public
     protocol: wss
+    description: Public market data (level3 authenticated)
+  private:
+    host: uws.kraken.com
+    pathname: /v2/private
+    protocol: wss
+    description: Private channels + order entry; params.token per request
 channels:
-  open_orders:
-    address: open_orders
-    messages:
-      openOrdersUpdates.message.0:
-        $ref: "#/components/messages/OpenOrdersSnapshotMessage"
-      openOrdersUpdates.message.1:
-        $ref: "#/components/messages/OpenOrdersUpdateMessage"
-      openOrdersUpdates.message.2:
-        $ref: "#/components/messages/OpenOrderDeltaMessage"
-      openOrdersUpdates.message.3:
-        $ref: "#/components/messages/OpenOrderCancelMessage"
-      openOrdersUpdates.message.4:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToOpenOrders.message:
-        contentType: application/json
-        summary: Request to subscribe to open orders feed
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: |
-      This subscription feed publishes information about user open orders.
-  open_orders_verbose:
-    address: open_orders_verbose
-    messages:
-      openOrdersVerbose.message.0:
-        $ref: "#/components/messages/OpenOrdersSnapshotMessage"
-      openOrdersVerbose.message.1:
-        $ref: "#/components/messages/OpenOrdersUpdateMessage"
-      openOrdersVerbose.message.2:
-        $ref: "#/components/messages/OpenOrderDeltaMessage"
-      openOrdersVerbose.message.3:
-        $ref: "#/components/messages/OpenOrderCancelMessage"
-      openOrdersVerbose.message.4:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToOpenOrdersVerbose.message:
-        contentType: application/json
-        summary: Request to subscribe to open orders feed
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: >
-      This subscription feed publishes information about user open orders. This
-      feed adds extra information about all the post-only orders that failed to
-      cross the book.
-  fills:
-    address: fills
-    messages:
-      PublishToFills.message.0:
-        $ref: "#/components/messages/FillsMessage"
-      PublishToFills.message.1:
-        $ref: "#/components/messages/FillsSnapshotMessage"
-      PublishToFills.message.2:
-        $ref: "#/components/messages/FillsDeltaMessage"
-      PublishToFills.message.3:
-        $ref: "#/components/messages/OpenOrderCancelMessage"
-      PublishToFills.message.4:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToFills.message:
-        contentType: application/json
-        summary: Request to subscribe to open orders feed
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: |
-      This subscription feed publishes fills information.
-  balances:
-    address: balances
-    messages:
-      PublishToBalance.message.0:
-        $ref: "#/components/messages/BalanceMessage"
-      PublishToBalance.message.1:
-        $ref: "#/components/messages/BalanceSnapshotMessage"
-      PublishToBalance.message.2:
-        $ref: "#/components/messages/BalanceDeltaMessage"
-      PublishToBalance.message.3:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToBalance.message:
-        contentType: application/json
-        summary: Request to subscribe to Balance
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: >
-      This feed returns balance information for holding wallets, single
-      collateral wallets and multi-collateral wallets.
-  open_positions:
-    address: open_positions
-    messages:
-      PublishToPosition.message.0:
-        $ref: "#/components/messages/openPositionsMessage"
-      PublishToPosition.message.1:
-        $ref: "#/components/messages/PositionSnapshotMessage"
-      PublishToPosition.message.2:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToPositions.message:
-        contentType: application/json
-        summary: Request to subscribe to open positions
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: |
-      This subscription feed publishes the open positions of the user account.
-  account_log:
-    address: account_log
-    messages:
-      PublishToLogs.message.0:
-        $ref: "#/components/messages/LogsMessage"
-      PublishToLogs.message.1:
-        $ref: "#/components/messages/LogsSnapshotMessage"
-      PublishToLogs.message.2:
-        $ref: "#/components/messages/LogsDeltaMessage"
-      PublishToLogs.message.3:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToLogs.message:
-        contentType: application/json
-        summary: Request to subscribe to account logs
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: |
-      This subscription feed publishes account log.
-  notifications_auth:
-    address: notifications_auth
-    messages:
-      PublishToNotifications.message.0:
-        $ref: "#/components/messages/LogsMessage"
-      PublishToNotifications.message.1:
-        $ref: "#/components/messages/NotificationsSnapshotMessage"
-      PublishToNotifications.message.2:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToNotifications.message:
-        contentType: application/json
-        summary: Request to subscribe to account logs
-        payload:
-          $ref: "#/components/schemas/OpenOrdersRequest"
-    description: >
-      This subscription feed publishes notifications to the
-      client.Authentication is required.
-  ticker:
-    address: ticker
-    messages:
-      PublishToTicker.message.0:
-        $ref: "#/components/messages/TickerMessage"
-      PublishToTicker.message.1:
-        $ref: "#/components/messages/TickerSnapshotMessage"
-      PublishToTicker.message.2:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToTicker.message:
-        contentType: application/json
-        summary: Request to subscribe to Ticker
-        payload:
-          $ref: "#/components/schemas/TickerRequest"
-    description: >
-      The ticker feed returns ticker information about listed products. Only
-      tradeable markets are available via individual WebSocket market data
-      feeds. Delta messages are throttled such that they are published every 1s.
-  ticker_lite:
-    address: ticker_lite
-    messages:
-      PublishToTickerLite.message.0:
-        $ref: "#/components/messages/TickerMessage"
-      PublishToTickerLite.message.1:
-        $ref: "#/components/messages/TickerLiteSnapshotMessage"
-      PublishToTickerLite.message.2:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToTickerLite.message:
-        contentType: application/json
-        summary: Request to subscribe to Ticker
-        payload:
-          $ref: "#/components/schemas/TickerRequest"
-    description: >
-      The ticker lite feed returns ticker information about listed products.
-      Delta messages are throttled such that they are published every 1s.
   book:
     address: book
+    servers:
+    - $ref: '#/servers/public'
+    description: L2 aggregated book, CRC32 checksum of top 10 levels/side. Depth 10/25/100/500/1000 (default 10).
     messages:
-      PublishToOrderBook.message.0:
-        $ref: "#/components/messages/TickerMessage"
-      PublishToOrderBook.message.1:
-        $ref: "#/components/messages/BookSnapshotMessage"
-      PublishToOrderBook.message.2:
-        $ref: "#/components/messages/BookDeltaMessage"
-      PublishToOrderBook.message.3:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToOrderBook.message:
-        contentType: application/json
-        summary: Request to subscribe to order book
+      subscribe:
+        name: bookSubscribe
         payload:
-          $ref: "#/components/schemas/TickerRequest"
-    description: |
-      The book feed returns information about the order book.
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: book
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                symbol:
+                  type: array
+                  items: &id001
+                    type: string
+                depth:
+                  type: integer
+                  enum:
+                  - 10
+                  - 25
+                  - 100
+                  - 500
+                  - 1000
+                  default: 10
+                snapshot:
+                  type: boolean
+                  default: true
+              required:
+              - channel
+              - asset_class
+              - symbol
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: bookData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: book
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/BookData'
+            timestamp: &id002
+              type: string
+              format: date-time
+              description: RFC 3339 timestamp
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: bookAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: bookError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  level3:
+    address: level3
+    servers:
+    - $ref: '#/servers/public'
+    description: L3 order-by-order book. Authenticated (token) despite public host; max 200 symbols/connection,
+      one depth per symbol.
+    messages:
+      subscribe:
+        name: level3Subscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: level3
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                symbol:
+                  type: array
+                  items: *id001
+                token:
+                  $ref: '#/components/schemas/Token'
+                depth: &id005
+                  type: integer
+                snapshot: &id003
+                  type: boolean
+              required:
+              - channel
+              - asset_class
+              - symbol
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: level3Data
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: level3
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Level3Data'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: level3Ack
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: level3Error
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  ticker:
+    address: ticker
+    servers:
+    - $ref: '#/servers/public'
+    description: L1 top of book + 24h trade summary; updates on trade events.
+    messages:
+      subscribe:
+        name: tickerSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: ticker
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                symbol:
+                  type: array
+                  items: *id001
+                snapshot: *id003
+              required:
+              - channel
+              - asset_class
+              - symbol
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: tickerData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: ticker
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/TickerData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: tickerAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: tickerError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
   trade:
     address: trade
+    servers:
+    - $ref: '#/servers/public'
+    description: Trade events; derivatives only currently. Snapshot = most recent 50 trades.
     messages:
-      PublishToTrade.message.0:
-        $ref: "#/components/messages/TickerMessage"
-      PublishToTrade.message.1:
-        $ref: "#/components/messages/TradeSnapshotMessage"
-      PublishToTrade.message.2:
-        $ref: "#/components/messages/TradeDeltaMessage"
-      PublishToTrade.message.3:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToTrade.message:
-        contentType: application/json
-        summary: Request to subscribe to trade
+      subscribe:
+        name: tradeSubscribe
         payload:
-          $ref: "#/components/schemas/TickerRequest"
-    description: |
-      The trade feed returns information about executed trades
-  challenge:
-    address: challenge
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: trade
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                symbol:
+                  type: array
+                  items: *id001
+                snapshot:
+                  type: boolean
+                  default: false
+              required:
+              - channel
+              - asset_class
+              - symbol
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: tradeData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: trade
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/TradeData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: tradeAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: tradeError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  ohlc:
+    address: ohlc
+    servers:
+    - $ref: '#/servers/public'
+    description: Candles; interval minutes 1/5/15/30/60/240/1440/10080/21600; candle_type trade|mark|spot (futures).
     messages:
-      PublishToChallenge.message.0:
-        $ref: "#/components/messages/ChallengeMessage"
-      PublishToChallenge.message.1:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToChallenge.message:
-        contentType: application/json
-        summary: Request to subscribe to challenge
+      subscribe:
+        name: ohlcSubscribe
         payload:
-          $ref: "#/components/schemas/ChallengeRequest"
-    description: >
-      This request returns a challenge to be used in handshake for user
-      authentication.
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: ohlc
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                symbol:
+                  type: array
+                  items: *id001
+                interval:
+                  type: integer
+                  enum:
+                  - 1
+                  - 5
+                  - 15
+                  - 30
+                  - 60
+                  - 240
+                  - 1440
+                  - 10080
+                  - 21600
+                candle_type:
+                  type: string
+                  enum:
+                  - trade
+                  - mark
+                  - spot
+                  default: trade
+                snapshot:
+                  type: boolean
+                  default: true
+              required:
+              - channel
+              - asset_class
+              - symbol
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: ohlcData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: ohlc
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/OhlcData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: ohlcAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: ohlcError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  instrument:
+    address: instrument
+    servers:
+    - $ref: '#/servers/public'
+    description: 'Reference data: assets + tradeable pairs, precisions/tick/lot rules.'
+    messages:
+      subscribe:
+        name: instrumentSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: instrument
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                snapshot: *id003
+              required:
+              - channel
+              - asset_class
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: instrumentData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: instrument
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              $ref: '#/components/schemas/InstrumentData'
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: instrumentAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: instrumentError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  rfqs:
+    address: rfqs
+    servers:
+    - $ref: '#/servers/public'
+    description: Public list of open RFQs (options MM); never shows offers/requester. Read-only.
+    messages:
+      subscribe:
+        name: rfqsSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: rfqs
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                snapshot: *id003
+              required:
+              - channel
+              - asset_class
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: rfqsData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: rfqs
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/RfqData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: rfqsAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: rfqsError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  status:
+    address: status
+    servers:
+    - $ref: '#/servers/public'
+    description: Automatic on connect + engine status change; no subscribe request.
+    messages:
+      subscribe:
+        name: statusSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: subscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: status
+              required:
+              - channel
+          required:
+          - method
+          - params
+      data:
+        name: statusData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: status
+            type:
+              type: string
+              enum:
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/StatusData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: statusAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: statusError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
   heartbeat:
     address: heartbeat
+    servers:
+    - $ref: '#/servers/public'
+    description: Automatic ~1/s in absence of other updates; no subscribe, no payload data.
     messages:
-      PublishToHeartbeat.message.0:
-        $ref: "#/components/messages/HeartbeatMessage"
-      PublishToHeartbeat.message.1:
-        $ref: "#/components/messages/HeartbeatSnapshotMessage"
-      PublishToHeartbeat.message.2:
-        $ref: "#/components/messages/ErrorMessage"
-      subscribeToHeartbeat.message:
-        contentType: application/json
-        summary: Request to subscribe to heartbeat
+      subscribe:
+        name: heartbeatSubscribe
         payload:
-          $ref: "#/components/schemas/HeartbeatRequest"
-    description: |
-      The heartbeat feed publishes a heartbeat message at timed intervals.
+          type: object
+          properties:
+            method:
+              type: string
+              const: subscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: heartbeat
+              required:
+              - channel
+          required:
+          - method
+          - params
+      data:
+        name: heartbeatData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: heartbeat
+          required:
+          - channel
+      ack:
+        name: heartbeatAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: heartbeatError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  executions:
+    address: executions
+    servers:
+    - $ref: '#/servers/private'
+    description: Canonical order-state stream (replaces v1 open_orders+fills). Derivatives completion = exec_type
+      trade + order_status filled.
+    messages:
+      subscribe:
+        name: executionsSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: executions
+                asset_class:
+                  $ref: '#/components/schemas/AssetClass'
+                token:
+                  $ref: '#/components/schemas/Token'
+                snapshot: *id003
+                snap_orders: *id003
+                snap_trades: *id003
+              required:
+              - channel
+              - asset_class
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: executionsData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: executions
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExecutionData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: executionsAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: executionsError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  balances:
+    address: balances
+    servers:
+    - $ref: '#/servers/private'
+    description: Account-wide asset balances + ledger transactions; REJECTS asset_class.
+    messages:
+      subscribe:
+        name: balancesSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: balances
+                token:
+                  $ref: '#/components/schemas/Token'
+                snapshot: *id003
+              required:
+              - channel
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: balancesData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: balances
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/BalanceData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: balancesAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: balancesError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  ledgers:
+    address: ledgers
+    servers:
+    - $ref: '#/servers/private'
+    description: Account-wide ledger entries; REJECTS asset_class. Field-level schema not fully verified 2026-12-22
+      (gap).
+    messages:
+      subscribe:
+        name: ledgersSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: ledgers
+                token:
+                  $ref: '#/components/schemas/Token'
+                snapshot: *id003
+              required:
+              - channel
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: ledgersData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: ledgers
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/LedgerData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: ledgersAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: ledgersError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  margin:
+    address: margin
+    servers:
+    - $ref: '#/servers/private'
+    description: Derivatives wallet margin state (flex multi-collateral + single-collateral); no snapshot param;
+      type=multi_collateral|single_collateral.
+    messages:
+      subscribe:
+        name: marginSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: margin
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+              required:
+              - channel
+              - asset_class
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: marginData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: margin
+            type:
+              type: string
+              enum:
+              - multi_collateral
+              - single_collateral
+            data:
+              $ref: '#/components/schemas/MarginWallet'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: marginAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: marginError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  positions:
+    address: positions
+    servers:
+    - $ref: '#/servers/private'
+    description: Open derivatives positions split futures/options; with_margin:true adds margin/risk/greeks. One
+      subscription per connection.
+    messages:
+      subscribe:
+        name: positionsSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: positions
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                snapshot: *id003
+                with_margin: *id003
+              required:
+              - channel
+              - asset_class
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: positionsData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: positions
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              $ref: '#/components/schemas/PositionsData'
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: positionsAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: positionsError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  preferences:
+    address: preferences
+    servers:
+    - $ref: '#/servers/private'
+    description: Account preferences incl. futures trading permission; asset_class not required.
+    messages:
+      subscribe:
+        name: preferencesSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: preferences
+                token:
+                  $ref: '#/components/schemas/Token'
+                snapshot: *id003
+              required:
+              - channel
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: preferencesData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: preferences
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              $ref: '#/components/schemas/PreferencesData'
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: preferencesAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: preferencesError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  quotes:
+    address: quotes
+    servers:
+    - $ref: '#/servers/private'
+    description: Own RFQs (best bid/ask) + own offers; asset_class required. Read-only.
+    messages:
+      subscribe:
+        name: quotesSubscribe
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            params:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  const: quotes
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                snapshot: *id003
+              required:
+              - channel
+              - asset_class
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      data:
+        name: quotesData
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              const: quotes
+            type:
+              type: string
+              enum:
+              - snapshot
+              - update
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/QuoteData'
+            timestamp: *id002
+          required:
+          - channel
+          - type
+          - data
+          additionalProperties: true
+      ack:
+        name: quotesAck
+        payload:
+          $ref: '#/components/schemas/SubscribeAck'
+      error:
+        name: quotesError
+        payload:
+          $ref: '#/components/schemas/ErrorResponse'
+  add_order:
+    address: add_order
+    servers:
+    - $ref: '#/servers/private'
+    description: Order-entry method on private socket; details also stream on executions.
+    messages:
+      request:
+        name: add_orderRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: add_order
+            params:
+              $ref: '#/components/schemas/OrderParams'
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: add_orderResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  amend_order:
+    address: amend_order
+    servers:
+    - $ref: '#/servers/private'
+    description: Order-entry method on private socket; details also stream on executions.
+    messages:
+      request:
+        name: amend_orderRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: amend_order
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                order_id: *id001
+                cl_ord_id: *id001
+                order_qty: &id004
+                  type: number
+                limit_price: *id004
+                limit_price_type:
+                  type: string
+                  const: static
+                post_only: *id003
+                trigger_price: *id004
+                symbol: *id001
+              required:
+              - asset_class
+              - token
+              additionalProperties: true
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: amend_orderResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  cancel_order:
+    address: cancel_order
+    servers:
+    - $ref: '#/servers/private'
+    description: Order-entry method on private socket; details also stream on executions.
+    messages:
+      request:
+        name: cancel_orderRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: cancel_order
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                order_id:
+                  type: array
+                  items: *id001
+                cl_ord_id:
+                  type: array
+                  items: *id001
+              required:
+              - asset_class
+              - token
+              additionalProperties: true
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: cancel_orderResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  batch_add:
+    address: batch_add
+    servers:
+    - $ref: '#/servers/private'
+    description: 2-15 orders, one symbol (per official Rust SDK docs).
+    messages:
+      request:
+        name: batch_addRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: batch_add
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                symbol: *id001
+                orders:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OrderParams'
+              required:
+              - asset_class
+              - token
+              - orders
+              additionalProperties: true
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: batch_addResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  batch_cancel:
+    address: batch_cancel
+    servers:
+    - $ref: '#/servers/private'
+    description: 2-50 identifiers total.
+    messages:
+      request:
+        name: batch_cancelRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: batch_cancel
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                orders:
+                  type: array
+                  items: *id001
+                cl_ord_id:
+                  type: array
+                  items: *id001
+              required:
+              - asset_class
+              - token
+              additionalProperties: true
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: batch_cancelResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  cancel_all:
+    address: cancel_all
+    servers:
+    - $ref: '#/servers/private'
+    description: Order-entry method on private socket; details also stream on executions.
+    messages:
+      request:
+        name: cancel_allRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: cancel_all
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+              required:
+              - asset_class
+              - token
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: cancel_allResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  cancel_all_orders_after:
+    address: cancel_all_orders_after
+    servers:
+    - $ref: '#/servers/private'
+    description: Dead man's switch; timeout seconds (0 cancels timer in spot v2 semantics - verify for derivatives,
+      gap).
+    messages:
+      request:
+        name: cancel_all_orders_afterRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: cancel_all_orders_after
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                timeout: *id005
+              required:
+              - asset_class
+              - token
+              - timeout
+              additionalProperties: true
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: cancel_all_orders_afterResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  set_preference:
+    address: set_preference
+    servers:
+    - $ref: '#/servers/private'
+    description: Order-entry method on private socket; details also stream on executions.
+    messages:
+      request:
+        name: set_preferenceRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: set_preference
+            params:
+              type: object
+              properties:
+                asset_class:
+                  $ref: '#/components/schemas/AssetClassDerivatives'
+                token:
+                  $ref: '#/components/schemas/Token'
+                leverage_mode:
+                  type: object
+                  properties:
+                    symbol: *id001
+                    max_leverage:
+                      type:
+                      - number
+                      - 'null'
+                  required:
+                  - symbol
+                  - max_leverage
+              required:
+              - asset_class
+              - token
+              - leverage_mode
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+          - params
+      response:
+        name: set_preferenceResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
+  ping:
+    address: ping
+    servers:
+    - $ref: '#/servers/public'
+    description: Send at least every 60s; response method=pong.
+    messages:
+      request:
+        name: pingRequest
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              const: ping
+            req_id:
+              $ref: '#/components/schemas/ReqId'
+          required:
+          - method
+      response:
+        name: pingResponse
+        payload:
+          $ref: '#/components/schemas/MethodAck'
 operations:
-  openOrdersUpdates:
-    action: receive
-    channel:
-      $ref: "#/channels/open_orders"
-    summary: Server publishes open orders updates
-    messages:
-      - $ref: "#/channels/open_orders/messages/openOrdersUpdates.message.0"
-      - $ref: "#/channels/open_orders/messages/openOrdersUpdates.message.1"
-      - $ref: "#/channels/open_orders/messages/openOrdersUpdates.message.2"
-      - $ref: "#/channels/open_orders/messages/openOrdersUpdates.message.3"
-      - $ref: "#/channels/open_orders/messages/openOrdersUpdates.message.4"
-  subscribeToOpenOrders:
+  subscribeBook:
     action: send
     channel:
-      $ref: "#/channels/open_orders"
-    summary: Subscribe to open orders
+      $ref: '#/channels/book'
     messages:
-      - $ref: "#/channels/open_orders/messages/subscribeToOpenOrders.message"
-  openOrdersVerbose:
+    - $ref: '#/channels/book/messages/subscribe'
+  receiveBook:
     action: receive
     channel:
-      $ref: "#/channels/open_orders_verbose"
-    summary: Server publishes open orders updates
+      $ref: '#/channels/book'
     messages:
-      - $ref: "#/channels/open_orders_verbose/messages/openOrdersVerbose.message.0"
-      - $ref: "#/channels/open_orders_verbose/messages/openOrdersVerbose.message.1"
-      - $ref: "#/channels/open_orders_verbose/messages/openOrdersVerbose.message.2"
-      - $ref: "#/channels/open_orders_verbose/messages/openOrdersVerbose.message.3"
-      - $ref: "#/channels/open_orders_verbose/messages/openOrdersVerbose.message.4"
-  subscribeToOpenOrdersVerbose:
+    - $ref: '#/channels/book/messages/data'
+    - $ref: '#/channels/book/messages/ack'
+    - $ref: '#/channels/book/messages/error'
+  subscribeLevel3:
     action: send
     channel:
-      $ref: "#/channels/open_orders_verbose"
-    summary: Subscribe to open orders verbose
+      $ref: '#/channels/level3'
     messages:
-      - $ref: >-
-          #/channels/open_orders_verbose/messages/subscribeToOpenOrdersVerbose.message
-  PublishToFills:
+    - $ref: '#/channels/level3/messages/subscribe'
+  receiveLevel3:
     action: receive
     channel:
-      $ref: "#/channels/fills"
-    summary: Server publishes fills
+      $ref: '#/channels/level3'
     messages:
-      - $ref: "#/channels/fills/messages/PublishToFills.message.0"
-      - $ref: "#/channels/fills/messages/PublishToFills.message.1"
-      - $ref: "#/channels/fills/messages/PublishToFills.message.2"
-      - $ref: "#/channels/fills/messages/PublishToFills.message.3"
-      - $ref: "#/channels/fills/messages/PublishToFills.message.4"
-  subscribeToFills:
+    - $ref: '#/channels/level3/messages/data'
+    - $ref: '#/channels/level3/messages/ack'
+    - $ref: '#/channels/level3/messages/error'
+  subscribeTicker:
     action: send
     channel:
-      $ref: "#/channels/fills"
-    summary: Subscribe to fills
+      $ref: '#/channels/ticker'
     messages:
-      - $ref: "#/channels/fills/messages/subscribeToFills.message"
-  PublishToBalance:
+    - $ref: '#/channels/ticker/messages/subscribe'
+  receiveTicker:
     action: receive
     channel:
-      $ref: "#/channels/balances"
-    summary: Server publishes fills
+      $ref: '#/channels/ticker'
     messages:
-      - $ref: "#/channels/balances/messages/PublishToBalance.message.0"
-      - $ref: "#/channels/balances/messages/PublishToBalance.message.1"
-      - $ref: "#/channels/balances/messages/PublishToBalance.message.2"
-      - $ref: "#/channels/balances/messages/PublishToBalance.message.3"
-  subscribeToBalance:
+    - $ref: '#/channels/ticker/messages/data'
+    - $ref: '#/channels/ticker/messages/ack'
+    - $ref: '#/channels/ticker/messages/error'
+  subscribeTrade:
     action: send
     channel:
-      $ref: "#/channels/balances"
-    summary: Subscribe to balance
+      $ref: '#/channels/trade'
     messages:
-      - $ref: "#/channels/balances/messages/subscribeToBalance.message"
-  PublishToPosition:
+    - $ref: '#/channels/trade/messages/subscribe'
+  receiveTrade:
     action: receive
     channel:
-      $ref: "#/channels/open_positions"
-    summary: Server publishes open positions
+      $ref: '#/channels/trade'
     messages:
-      - $ref: "#/channels/open_positions/messages/PublishToPosition.message.0"
-      - $ref: "#/channels/open_positions/messages/PublishToPosition.message.1"
-      - $ref: "#/channels/open_positions/messages/PublishToPosition.message.2"
-  subscribeToPositions:
+    - $ref: '#/channels/trade/messages/data'
+    - $ref: '#/channels/trade/messages/ack'
+    - $ref: '#/channels/trade/messages/error'
+  subscribeOhlc:
     action: send
     channel:
-      $ref: "#/channels/open_positions"
-    summary: Subscribe to open positions
+      $ref: '#/channels/ohlc'
     messages:
-      - $ref: "#/channels/open_positions/messages/subscribeToPositions.message"
-  PublishToLogs:
+    - $ref: '#/channels/ohlc/messages/subscribe'
+  receiveOhlc:
     action: receive
     channel:
-      $ref: "#/channels/account_log"
-    summary: Server publishes open positions
+      $ref: '#/channels/ohlc'
     messages:
-      - $ref: "#/channels/account_log/messages/PublishToLogs.message.0"
-      - $ref: "#/channels/account_log/messages/PublishToLogs.message.1"
-      - $ref: "#/channels/account_log/messages/PublishToLogs.message.2"
-      - $ref: "#/channels/account_log/messages/PublishToLogs.message.3"
-  subscribeToLogs:
+    - $ref: '#/channels/ohlc/messages/data'
+    - $ref: '#/channels/ohlc/messages/ack'
+    - $ref: '#/channels/ohlc/messages/error'
+  subscribeInstrument:
     action: send
     channel:
-      $ref: "#/channels/account_log"
-    summary: Subscribe to account logs
+      $ref: '#/channels/instrument'
     messages:
-      - $ref: "#/channels/account_log/messages/subscribeToLogs.message"
-  PublishToNotifications:
+    - $ref: '#/channels/instrument/messages/subscribe'
+  receiveInstrument:
     action: receive
     channel:
-      $ref: "#/channels/notifications_auth"
-    summary: Server publishes notifications
+      $ref: '#/channels/instrument'
     messages:
-      - $ref: >-
-          #/channels/notifications_auth/messages/PublishToNotifications.message.0
-      - $ref: >-
-          #/channels/notifications_auth/messages/PublishToNotifications.message.1
-      - $ref: >-
-          #/channels/notifications_auth/messages/PublishToNotifications.message.2
-  subscribeToNotifications:
+    - $ref: '#/channels/instrument/messages/data'
+    - $ref: '#/channels/instrument/messages/ack'
+    - $ref: '#/channels/instrument/messages/error'
+  subscribeRfqs:
     action: send
     channel:
-      $ref: "#/channels/notifications_auth"
-    summary: Subscribe to notifications
+      $ref: '#/channels/rfqs'
     messages:
-      - $ref: >-
-          #/channels/notifications_auth/messages/subscribeToNotifications.message
-  PublishToTicker:
+    - $ref: '#/channels/rfqs/messages/subscribe'
+  receiveRfqs:
     action: receive
     channel:
-      $ref: "#/channels/ticker"
-    summary: Server publishes ticker
+      $ref: '#/channels/rfqs'
     messages:
-      - $ref: "#/channels/ticker/messages/PublishToTicker.message.0"
-      - $ref: "#/channels/ticker/messages/PublishToTicker.message.1"
-      - $ref: "#/channels/ticker/messages/PublishToTicker.message.2"
-  subscribeToTicker:
+    - $ref: '#/channels/rfqs/messages/data'
+    - $ref: '#/channels/rfqs/messages/ack'
+    - $ref: '#/channels/rfqs/messages/error'
+  subscribeStatus:
     action: send
     channel:
-      $ref: "#/channels/ticker"
-    summary: Subscribe to notifications
+      $ref: '#/channels/status'
     messages:
-      - $ref: "#/channels/ticker/messages/subscribeToTicker.message"
-  PublishToTickerLite:
+    - $ref: '#/channels/status/messages/subscribe'
+  receiveStatus:
     action: receive
     channel:
-      $ref: "#/channels/ticker_lite"
-    summary: Server publishes ticker
+      $ref: '#/channels/status'
     messages:
-      - $ref: "#/channels/ticker_lite/messages/PublishToTickerLite.message.0"
-      - $ref: "#/channels/ticker_lite/messages/PublishToTickerLite.message.1"
-      - $ref: "#/channels/ticker_lite/messages/PublishToTickerLite.message.2"
-  subscribeToTickerLite:
+    - $ref: '#/channels/status/messages/data'
+    - $ref: '#/channels/status/messages/ack'
+    - $ref: '#/channels/status/messages/error'
+  subscribeHeartbeat:
     action: send
     channel:
-      $ref: "#/channels/ticker_lite"
-    summary: Subscribe to ticker lite
+      $ref: '#/channels/heartbeat'
     messages:
-      - $ref: "#/channels/ticker_lite/messages/subscribeToTickerLite.message"
-  PublishToOrderBook:
+    - $ref: '#/channels/heartbeat/messages/subscribe'
+  receiveHeartbeat:
     action: receive
     channel:
-      $ref: "#/channels/book"
-    summary: Server publishes order book
+      $ref: '#/channels/heartbeat'
     messages:
-      - $ref: "#/channels/book/messages/PublishToOrderBook.message.0"
-      - $ref: "#/channels/book/messages/PublishToOrderBook.message.1"
-      - $ref: "#/channels/book/messages/PublishToOrderBook.message.2"
-      - $ref: "#/channels/book/messages/PublishToOrderBook.message.3"
-  subscribeToOrderBook:
+    - $ref: '#/channels/heartbeat/messages/data'
+    - $ref: '#/channels/heartbeat/messages/ack'
+    - $ref: '#/channels/heartbeat/messages/error'
+  subscribeExecutions:
     action: send
     channel:
-      $ref: "#/channels/book"
-    summary: Subscribe to order book
+      $ref: '#/channels/executions'
     messages:
-      - $ref: "#/channels/book/messages/subscribeToOrderBook.message"
-  PublishToTrade:
+    - $ref: '#/channels/executions/messages/subscribe'
+  receiveExecutions:
     action: receive
     channel:
-      $ref: "#/channels/trade"
-    summary: Server publishes trade
+      $ref: '#/channels/executions'
     messages:
-      - $ref: "#/channels/trade/messages/PublishToTrade.message.0"
-      - $ref: "#/channels/trade/messages/PublishToTrade.message.1"
-      - $ref: "#/channels/trade/messages/PublishToTrade.message.2"
-      - $ref: "#/channels/trade/messages/PublishToTrade.message.3"
-  subscribeToTrade:
+    - $ref: '#/channels/executions/messages/data'
+    - $ref: '#/channels/executions/messages/ack'
+    - $ref: '#/channels/executions/messages/error'
+  subscribeBalances:
     action: send
     channel:
-      $ref: "#/channels/trade"
-    summary: Subscribe to trade
+      $ref: '#/channels/balances'
     messages:
-      - $ref: "#/channels/trade/messages/subscribeToTrade.message"
-  PublishToChallenge:
+    - $ref: '#/channels/balances/messages/subscribe'
+  receiveBalances:
     action: receive
     channel:
-      $ref: "#/channels/challenge"
-    summary: Server publishes Challenge
+      $ref: '#/channels/balances'
     messages:
-      - $ref: "#/channels/challenge/messages/PublishToChallenge.message.0"
-      - $ref: "#/channels/challenge/messages/PublishToChallenge.message.1"
-  subscribeToChallenge:
+    - $ref: '#/channels/balances/messages/data'
+    - $ref: '#/channels/balances/messages/ack'
+    - $ref: '#/channels/balances/messages/error'
+  subscribeLedgers:
     action: send
     channel:
-      $ref: "#/channels/challenge"
-    summary: Subscribe to challenge
+      $ref: '#/channels/ledgers'
     messages:
-      - $ref: "#/channels/challenge/messages/subscribeToChallenge.message"
-  PublishToHeartbeat:
+    - $ref: '#/channels/ledgers/messages/subscribe'
+  receiveLedgers:
     action: receive
     channel:
-      $ref: "#/channels/heartbeat"
-    summary: Server publishes heartbeat
+      $ref: '#/channels/ledgers'
     messages:
-      - $ref: "#/channels/heartbeat/messages/PublishToHeartbeat.message.0"
-      - $ref: "#/channels/heartbeat/messages/PublishToHeartbeat.message.1"
-      - $ref: "#/channels/heartbeat/messages/PublishToHeartbeat.message.2"
-  subscribeToHeartbeat:
+    - $ref: '#/channels/ledgers/messages/data'
+    - $ref: '#/channels/ledgers/messages/ack'
+    - $ref: '#/channels/ledgers/messages/error'
+  subscribeMargin:
     action: send
     channel:
-      $ref: "#/channels/heartbeat"
-    summary: Subscribe to heartbeat
+      $ref: '#/channels/margin'
     messages:
-      - $ref: "#/channels/heartbeat/messages/subscribeToHeartbeat.message"
+    - $ref: '#/channels/margin/messages/subscribe'
+  receiveMargin:
+    action: receive
+    channel:
+      $ref: '#/channels/margin'
+    messages:
+    - $ref: '#/channels/margin/messages/data'
+    - $ref: '#/channels/margin/messages/ack'
+    - $ref: '#/channels/margin/messages/error'
+  subscribePositions:
+    action: send
+    channel:
+      $ref: '#/channels/positions'
+    messages:
+    - $ref: '#/channels/positions/messages/subscribe'
+  receivePositions:
+    action: receive
+    channel:
+      $ref: '#/channels/positions'
+    messages:
+    - $ref: '#/channels/positions/messages/data'
+    - $ref: '#/channels/positions/messages/ack'
+    - $ref: '#/channels/positions/messages/error'
+  subscribePreferences:
+    action: send
+    channel:
+      $ref: '#/channels/preferences'
+    messages:
+    - $ref: '#/channels/preferences/messages/subscribe'
+  receivePreferences:
+    action: receive
+    channel:
+      $ref: '#/channels/preferences'
+    messages:
+    - $ref: '#/channels/preferences/messages/data'
+    - $ref: '#/channels/preferences/messages/ack'
+    - $ref: '#/channels/preferences/messages/error'
+  subscribeQuotes:
+    action: send
+    channel:
+      $ref: '#/channels/quotes'
+    messages:
+    - $ref: '#/channels/quotes/messages/subscribe'
+  receiveQuotes:
+    action: receive
+    channel:
+      $ref: '#/channels/quotes'
+    messages:
+    - $ref: '#/channels/quotes/messages/data'
+    - $ref: '#/channels/quotes/messages/ack'
+    - $ref: '#/channels/quotes/messages/error'
+  add_order:
+    action: send
+    channel:
+      $ref: '#/channels/add_order'
+    messages:
+    - $ref: '#/channels/add_order/messages/request'
+  add_orderResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/add_order'
+    messages:
+    - $ref: '#/channels/add_order/messages/response'
+  amend_order:
+    action: send
+    channel:
+      $ref: '#/channels/amend_order'
+    messages:
+    - $ref: '#/channels/amend_order/messages/request'
+  amend_orderResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/amend_order'
+    messages:
+    - $ref: '#/channels/amend_order/messages/response'
+  cancel_order:
+    action: send
+    channel:
+      $ref: '#/channels/cancel_order'
+    messages:
+    - $ref: '#/channels/cancel_order/messages/request'
+  cancel_orderResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/cancel_order'
+    messages:
+    - $ref: '#/channels/cancel_order/messages/response'
+  batch_add:
+    action: send
+    channel:
+      $ref: '#/channels/batch_add'
+    messages:
+    - $ref: '#/channels/batch_add/messages/request'
+  batch_addResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/batch_add'
+    messages:
+    - $ref: '#/channels/batch_add/messages/response'
+  batch_cancel:
+    action: send
+    channel:
+      $ref: '#/channels/batch_cancel'
+    messages:
+    - $ref: '#/channels/batch_cancel/messages/request'
+  batch_cancelResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/batch_cancel'
+    messages:
+    - $ref: '#/channels/batch_cancel/messages/response'
+  cancel_all:
+    action: send
+    channel:
+      $ref: '#/channels/cancel_all'
+    messages:
+    - $ref: '#/channels/cancel_all/messages/request'
+  cancel_allResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/cancel_all'
+    messages:
+    - $ref: '#/channels/cancel_all/messages/response'
+  cancel_all_orders_after:
+    action: send
+    channel:
+      $ref: '#/channels/cancel_all_orders_after'
+    messages:
+    - $ref: '#/channels/cancel_all_orders_after/messages/request'
+  cancel_all_orders_afterResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/cancel_all_orders_after'
+    messages:
+    - $ref: '#/channels/cancel_all_orders_after/messages/response'
+  set_preference:
+    action: send
+    channel:
+      $ref: '#/channels/set_preference'
+    messages:
+    - $ref: '#/channels/set_preference/messages/request'
+  set_preferenceResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/set_preference'
+    messages:
+    - $ref: '#/channels/set_preference/messages/response'
+  ping:
+    action: send
+    channel:
+      $ref: '#/channels/ping'
+    messages:
+    - $ref: '#/channels/ping/messages/request'
+  pingResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/ping'
+    messages:
+    - $ref: '#/channels/ping/messages/response'
 components:
-  messages:
-    OpenOrdersSnapshotMessage:
-      contentType: application/json
-      summary: Snapshot of open orders when subscribed
-      payload:
-        $ref: "#/components/schemas/OpenOrdersSnapshot"
-    OpenOrdersUpdateMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/OpenOrdersResponse"
-    OpenOrderDeltaMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/OpenOrdersDeltaResponse"
-    OpenOrderCancelMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/OpenOrdersCancelResponse"
-    ErrorMessage:
-      contentType: application/json
-      summary: error
-      payload:
-        $ref: "#/components/schemas/ErrorResponse"
-    FillsMessage:
-      contentType: application/json
-      summary: error
-      payload:
-        $ref: "#/components/schemas/FillsResponse"
-    FillsSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/FillsSnapshotResponse"
-    FillsDeltaMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/FillsSnapshotResponse"
-    BalanceMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/OpenOrdersResponse"
-    BalanceSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/FillsSnapshotResponse"
-    BalanceDeltaMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        oneOf:
-          - $ref: "#/components/schemas/HoldingWalletResponse"
-          - $ref: "#/components/schemas/MultiCollateralResponse"
-          - $ref: "#/components/schemas/SingleCollateralResponse"
-    openPositionsMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/OpenOrdersResponse"
-    PositionSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on open positions
-      payload:
-        $ref: "#/components/schemas/PositionsSnapshotResponse"
-    LogsMessage:
-      contentType: application/json
-      summary: Real-time updates on account logs
-      payload:
-        $ref: "#/components/schemas/OpenOrdersResponse"
-    LogsSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on account logs
-      payload:
-        $ref: "#/components/schemas/LogsSnapshotResponse"
-    LogsDeltaMessage:
-      contentType: application/json
-      summary: Real-time updates on open orders
-      payload:
-        $ref: "#/components/schemas/LogsDeltaResponse"
-    NotificationsSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on account logs
-      payload:
-        $ref: "#/components/schemas/NotificationsSnapshotResponse"
-    TickerSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on account logs
-      payload:
-        $ref: "#/components/schemas/TickerSnapshotResponse"
-    TickerMessage:
-      contentType: application/json
-      summary: Real-time updates on account logs
-      payload:
-        $ref: "#/components/schemas/TickerResponse"
-    TickerLiteSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on account logs
-      payload:
-        $ref: "#/components/schemas/TickerLiteSnapshotResponse"
-    BookSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on order book
-      payload:
-        $ref: "#/components/schemas/BookSnapshotResponse"
-    BookDeltaMessage:
-      contentType: application/json
-      summary: Real-time updates on order book
-      payload:
-        $ref: "#/components/schemas/BookDeltaResponse"
-    TradeSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on order book
-      payload:
-        $ref: "#/components/schemas/TradeSnapshotResponse"
-    TradeDeltaMessage:
-      contentType: application/json
-      summary: Real-time updates on order book
-      payload:
-        $ref: "#/components/schemas/TradeDeltaResponse"
-    ChallengeMessage:
-      contentType: application/json
-      summary: Real-time updates on challenge
-      payload:
-        $ref: "#/components/schemas/ChallengeResponse"
-    HeartbeatMessage:
-      contentType: application/json
-      summary: Real-time updates on heartbeat
-      payload:
-        $ref: "#/components/schemas/HeartbeatRequest"
-    HeartbeatSnapshotMessage:
-      contentType: application/json
-      summary: Real-time updates on heartbeat
-      payload:
-        $ref: "#/components/schemas/HeartbeaSnapshotRequest"
   schemas:
-    OpenOrdersRequest:
-      type: object
-      required:
-        - event
-        - feed
-        - api_key
-        - original_challenge
-        - signed_challenge
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-          description: The event type (subscribe or unsubscribe)
-        feed:
-          $ref: "#/components/schemas/feedEnum"
-          description: The requested subscription feed
-        api_key:
-          type: string
-          description: The user’s API key
-        original_challenge:
-          type: string
-          description: The message that is received from a challenge request
-        signed_challenge:
-          type: string
-          description: The signed challenge message with user’s API secret
-    eventEnum:
+    AssetClassDerivatives:
       type: string
       enum:
-        - subscribe
-        - unsubscribe
-        - subscribed_failed
-        - unsubscribed_failed
-    feedEnum:
+      - derivatives
+    AssetClass:
       type: string
       enum:
-        - open_orders
-        - open_orders_verbose
-        - fills
-        - balances
-    OpenOrdersResponse:
-      type: object
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-          description: The result of the subscription request
-        feed:
-          $ref: "#/components/schemas/feedEnum"
-          description: The subscription feed
-        api_key:
-          type: string
-          description: The user’s API key
-        original_challenge:
-          type: string
-          description: The message that is received from a challenge request
-        signed_challenge:
-          type: string
-          description: The signed challenge message with user’s API secret
-    OpenOrdersSnapshot:
-      type: object
-      required:
-        - feed
-        - account
-        - orders
-      properties:
-        feed:
-          $ref: "#/components/schemas/feedEnum"
-        account:
-          type: string
-          description: Account ID
-        orders:
-          type: array
-          items:
-            $ref: "#/components/schemas/Order"
-    Order:
-      type: object
-      required:
-        - instrument
-        - time
-        - last_update_time
-        - qty
-        - filled
-        - type
-        - order_id
-        - direction
-        - reduce_only
-      properties:
-        instrument:
-          type: string
-        time:
-          type: integer
-          format: int64
-        last_update_time:
-          type: integer
-          format: int64
-        qty:
-          type: number
-          format: float
-        filled:
-          type: number
-          format: float
-        limit_price:
-          type: number
-          format: float
-        stop_price:
-          type: number
-          format: float
-        type:
-          $ref: "#/components/schemas/typeEnum"
-        order_id:
-          type: string
-        direction:
-          $ref: "#/components/schemas/directionEnum"
-        reduce_only:
-          type: boolean
-        triggerSignal:
-          $ref: "#/components/schemas/signalEnum"
-        trailing_stop_options:
-          $ref: "#/components/schemas/TrailingStopOptions"
-    typeEnum:
-      type: string
-      enum:
-        - stop
-        - trailing_stop
-        - limit
-    directionEnum:
+      - spot
+      - derivatives
+    ReqId:
       type: integer
-      enum:
-        - 1
-        - -1
-    signalEnum:
+      minimum: 0
+      description: Optional client request id echoed in response
+    Token:
       type: string
-      enum:
-        - last
-        - mark
-    TrailingStopOptions:
+      description: WebSocket token from Spot REST GetWebSocketsToken (Kraken API key with Access WebSocket API permission);
+        fresh per connection. Derivatives API keys do NOT work.
+    SubscribeAck:
       type: object
-      required:
-        - max_deviation
-        - unit
       properties:
-        max_deviation:
-          type: number
-          format: float
-        unit:
-          $ref: "#/components/schemas/unitEnum"
-    unitEnum:
-      type: string
-      enum:
-        - percent
-    OpenOrdersDeltaResponse:
-      type: object
-      required:
-        - feed
-        - order
-        - is_cancel
-        - reason
-      properties:
-        feed:
-          $ref: "#/components/schemas/feedEnum"
-        order:
-          $ref: "#/components/schemas/Order"
-        is_cancel:
-          type: boolean
-        reason:
-          $ref: "#/components/schemas/reasonEnum"
-    reasonEnum:
-      type: string
-      enum:
-        - new_placed_order_by_user
-        - canceled_by_user
-        - other_reasons
-    OpenOrdersCancelResponse:
-      type: object
-      required:
-        - feed
-        - order_id
-        - is_cancel
-        - reason
-      properties:
-        feed:
-          $ref: "#/components/schemas/feedEnum"
-        order_id:
+        method:
           type: string
-          description: Unique ID of the order
-        is_cancel:
-          type: boolean
-        reason:
-          $ref: "#/components/schemas/reasonEnum"
+          const: subscribe
+        result:
+          type: object
+          properties:
+            channel: *id001
+            symbol: *id001
+            asset_class:
+              $ref: '#/components/schemas/AssetClass'
+            snapshot: *id003
+            depth: *id005
+            interval: *id005
+          additionalProperties: true
+        success: *id003
+        time_in: *id002
+        time_out: *id002
+        req_id:
+          $ref: '#/components/schemas/ReqId'
+      required:
+      - method
+      - success
+      additionalProperties: true
     ErrorResponse:
       type: object
-      required:
-        - event
-        - message
       properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-        message:
-          type: string
-          description: Error message detail
-    FillsResponse:
-      type: object
-      required:
-        - event
-        - feed
-        - product_ids
-        - api_key
-        - original_challenge
-        - signed_challenge
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-          description: The result of the subscription event
-        feed:
-          type: string
-          description: "The requested subscription feed (e.g., fills)"
-        product_ids:
-          type: array
-          items:
-            type: string
-          description: List of product identifiers to subscribe for
-        api_key:
-          type: string
-          description: The user's API key
-        original_challenge:
-          type: string
-          description: The message that is received from a challenge request
-        signed_challenge:
-          type: string
-          description: The signed challenge message with the user's API secret
-    FillsSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - account
-        - fills
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., fills)"
-        account:
-          type: string
-          description: The user account
-        fills:
-          type: array
-          items:
-            $ref: "#/components/schemas/Fill"
-    Fill:
-      type: object
-      required:
-        - instrument
-        - time
-        - price
-        - seq
-        - buy
-        - qty
-        - remaining_order_qty
-        - order_id
-        - fill_id
-        - fill_type
-      properties:
-        instrument:
-          type: string
-          description: The fill instrument (also referred to as symbol or product_id)
-        time:
-          type: integer
-          format: int64
-          description: The server UTC date and time in milliseconds
-        price:
-          type: number
-          format: float
-          description: The price at which the order was filled
-        seq:
-          type: integer
-          format: int64
-          description: The subscription message sequence number
-        buy:
+        method: *id001
+        error: *id001
+        success:
           type: boolean
-          description: A flag that indicates if the filled order was a buy
-        qty:
-          type: number
-          format: float
-          description: The quantity that was filled
-        remaining_order_qty:
-          type: number
-          format: float
-          description: The remaining unfilled quantity in the order
-        order_id:
-          type: string
-          format: uuid
-          description: The order ID that was filled
-        cli_ord_id:
-          type: string
-          format: uuid
-          description: >-
-            The unique client order identifier (returned only if the order has a
-            client order ID)
-        fill_id:
-          type: string
-          format: uuid
-          description: The fill ID
-        fill_type:
-          $ref: "#/components/schemas/fillEnum"
-        fee_paid:
-          type: number
-          format: float
-          description: Fee paid on fill
-        fee_currency:
-          type: string
-          description: Currency in which the fee was charged
-        taker_order_type:
-          type: string
-          description: The order type
-        order_type:
-          type: string
-          description: The absolute funding rate
-    fillEnum:
-      type: string
-      description: "The classification of the fill (e.g., maker, taker, liquidation, etc.)"
-      enum:
-        - maker
-        - taker
-        - liquidation
-        - assignee
-        - assignor
-        - unwindBankrupt
-        - unwindCounterparty
-        - takerAfterEdit
-    BalanceResponse:
-      type: object
+          const: false
+        req_id:
+          $ref: '#/components/schemas/ReqId'
+        time_in: *id002
+        time_out: *id002
       required:
-        - event
-        - feed
-        - api_key
-        - original_challenge
-        - signed_challenge
+      - success
+      additionalProperties: true
+    MethodAck:
+      type: object
       properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-          description: The result of the subscription event
-        feed:
-          $ref: "#/components/schemas/feedEnum"
-          description: The requested subscription feed
-        api_key:
-          type: string
-          description: The user's API key
-        original_challenge:
-          type: string
-          description: The message that is received from a challenge request
-        signed_challenge:
-          type: string
-          description: The signed challenge message with the user's API secret
-    BalanceSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - account
-        - timestamp
-        - seq
-        - holding
-        - name
-        - pair
-        - unit
-        - portfolio_value
-        - balance
-        - maintenance_margin
-        - initial_margin
-        - available
-        - unrealized_funding
-        - pnl
-        - futures
-        - flex_futures
-        - currencies
-        - isolated
-        - cross
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., balances)"
-        account:
-          type: string
-          description: The user account
-        timestamp:
-          type: integer
-          format: int64
-          description: The unix timestamp of the balance state in milliseconds
-        seq:
-          type: integer
-          format: int64
-          description: The subscription message sequence number
-        holding:
-          $ref: "#/components/schemas/holdings"
-        name:
-          type: string
-          description: The name of the account
-        pair:
-          type: string
-          description: The wallet currency pair
-        unit:
-          type: string
-          description: The wallet settlement unit
-        portfolio_value:
-          type: number
-          format: float
-          description: >-
-            The current balance with haircuts and any unrealized margin from
-            open positions in settlement units
-        balance:
-          type: number
-          format: float
-          description: The current balance in settlement units
-        maintenance_margin:
-          type: number
-          format: float
-          description: The maintenance margin for open positions
-        initial_margin:
-          type: number
-          format: float
-          description: The initial margin for open positions and open orders
-        available:
-          type: number
-          format: float
-          description: The current portfolio value minus initial margin
-        unrealized_funding:
-          type: number
-          format: float
-          description: The total unrealized funding for open positions
-        pnl:
-          type: number
-          format: float
-          description: The total profit and loss for open positions
-        futures:
-          $ref: "#/components/schemas/FutureSchema"
-        flex_futures:
-          $ref: "#/components/schemas/FlexFutures"
-          description: The multi-collateral wallet structure
-        currencies:
-          $ref: "#/components/schemas/currencyProperty"
-        isolated:
-          $ref: "#/components/schemas/isolatedProperty"
-        cross:
-          $ref: "#/components/schemas/crossProperty"
-    FutureSchema:
-      type: object
-      additionalProperties:
-        $ref: "#/components/schemas/FuturesWallet"
-      description: A map from single collateral wallet names to collateral wallet structure
-    currencyProperty:
-      type: object
-      additionalProperties:
-        $ref: "#/components/schemas/CurrencyWallet"
-      description: A map from collateral wallet names to collateral wallet structure
-    holdings:
-      type: object
-      additionalProperties:
-        type: number
-        format: float
-      description: A map from currency names to balance quantity
-    isolatedProperty:
-      type: object
-      additionalProperties:
-        $ref: "#/components/schemas/IsolatedWallet"
-      description: A map from collateral wallet names to collateral wallet structure
-    FuturesWallet:
-      type: object
-      required:
-        - name
-        - pair
-        - unit
-        - portfolio_value
-        - balance
-        - maintenance_margin
-        - initial_margin
-        - available
-        - unrealized_funding
-        - pnl
-      properties:
-        name:
-          type: string
-          description: The name of the account
-        pair:
-          type: string
-          description: The wallet currency pair
-        unit:
-          type: string
-          description: The wallet settlement unit
-        portfolio_value:
-          type: number
-          format: float
-          description: >-
-            The current balance with haircuts and any unrealized margin from
-            open positions in settlement units
-        balance:
-          type: number
-          format: float
-          description: The current balance in settlement units
-        maintenance_margin:
-          type: number
-          format: float
-          description: The maintenance margin for open positions
-        initial_margin:
-          type: number
-          format: float
-          description: The initial margin for open positions and open orders
-        available:
-          type: number
-          format: float
-          description: The current portfolio value minus initial margin
-        unrealized_funding:
-          type: number
-          format: float
-          description: The total unrealized funding for open positions
-        pnl:
-          type: number
-          format: float
-          description: The total profit and loss for open positions
-    crossProperty:
-      type: object
-      additionalProperties:
-        $ref: "#/components/schemas/CrossWallet"
-      description: The current margin information for cross position(s)
-    FlexFutures:
-      type: object
-      required:
-        - balance_value
-        - portfolio_value
-        - collateral_value
-        - initial_margin
-        - initial_margin_without_orders
-        - maintenance_margin
-        - pnl
-        - unrealized_funding
-        - total_unrealized
-        - total_unrealized_as_margin
-        - margin_equity
-        - available_margin
-      properties:
-        balance_value:
-          type: number
-          format: float
-          description: The current USD balance of the account
-        portfolio_value:
-          type: number
-          format: float
-          description: >-
-            The current collateral value with unrealized margin from any open
-            positions
-        collateral_value:
-          type: number
-          format: float
-          description: The current USD balance with haircuts
-        initial_margin:
-          type: number
-          format: float
-          description: The total initial margin for open positions and open orders
-        initial_margin_without_orders:
-          type: number
-          format: float
-          description: The total initial margin for open positions
-        maintenance_margin:
-          type: number
-          format: float
-          description: The total maintenance margin for open positions
-        pnl:
-          type: number
-          format: float
-          description: The total profit and loss for open positions
-        unrealized_funding:
-          type: number
-          format: float
-          description: The total unrealized funding for open positions
-        total_unrealized:
-          type: number
-          format: float
-          description: The total unrealized funding and pnl
-        total_unrealized_as_margin:
-          type: number
-          format: float
-          description: The total unrealized in USD
-        margin_equity:
-          type: number
-          format: float
-          description: The current collateral value and unrealized margin
-        available_margin:
-          type: number
-          format: float
-          description: The margin equity minus initial margin
-    CurrencyWallet:
-      type: object
-      required:
-        - quantity
-        - value
-        - collateral_value
-        - available
-        - haircut
-        - conversion_spread
-      properties:
-        quantity:
-          type: number
-          format: float
-          description: The currency quantity
-        value:
-          type: number
-          format: float
-          description: The USD value of the currency balance
-        collateral_value:
-          type: number
-          format: float
-          description: The current USD balance with haircuts
-        available:
-          type: number
-          format: float
-          description: The total available margin valued in the wallet currency
-        haircut:
-          type: number
-          format: float
-          description: >-
-            The rate of reduction in the value of a collateral asset that may be
-            used as margin
-        conversion_spread:
-          type: number
-          format: float
-          description: >-
-            The conversion spread used to calculate the conversion fee for
-            multi-collateral wallets
-    IsolatedWallet:
-      type: object
-      required:
-        - initial_margin
-        - initial_margin_without_orders
-        - maintenance_margin
-        - pnl
-        - unrealized_funding
-        - total_unrealized
-        - total_unrealized_as_margin
-      properties:
-        initial_margin:
-          type: number
-          format: float
-          description: Initial margin for any position plus open orders
-        initial_margin_without_orders:
-          type: number
-          format: float
-          description: Initial margin for any position
-        maintenance_margin:
-          type: number
-          format: float
-          description: Maintenance margin for any position
-        pnl:
-          type: number
-          format: float
-          description: Total profit and loss for any position
-        unrealized_funding:
-          type: number
-          format: float
-          description: Unrealized funding for any position
-        total_unrealized:
-          type: number
-          format: float
-          description: Unrealized funding plus pnl
-        total_unrealized_as_margin:
-          type: number
-          format: float
-          description: Total unrealized as USD
-    CrossWallet:
-      type: object
-      required:
-        - initial_margin
-        - initial_margin_without_orders
-        - maintenance_margin
-        - pnl
-        - unrealized_funding
-        - total_unrealized
-        - total_unrealized_as_margin
-        - balance_value
-        - collateral_value
-        - portfolio_value
-        - margin_equity
-        - available_margin
-      properties:
-        initial_margin:
-          type: number
-          format: float
-          description: Initial margin for all positions plus open orders
-        initial_margin_without_orders:
-          type: number
-          format: float
-          description: Initial margin for all positions
-        maintenance_margin:
-          type: number
-          format: float
-          description: Maintenance margin for all positions
-        pnl:
-          type: number
-          format: float
-          description: Total profit and loss for all positions
-        unrealized_funding:
-          type: number
-          format: float
-          description: Unrealized funding for all positions
-        total_unrealized:
-          type: number
-          format: float
-          description: Unrealized funding plus pnl
-        total_unrealized_as_margin:
-          type: number
-          format: float
-    HoldingWalletResponse:
-      type: object
-      required:
-        - feed
-        - account
-        - holding
-        - timestamp
-        - seq
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., balances)"
-        account:
-          type: string
-          description: The user account
-        holding:
+        method: *id001
+        result:
           type: object
-          additionalProperties:
-            type: number
-            format: float
-          description: A map from currency names to balance quantity
-        futures:
-          type: object
-          description: "A map representing futures wallet information, if applicable"
-        timestamp:
-          type: integer
-          format: int64
-          description: The unix timestamp of the balance state in milliseconds
-        seq:
-          type: integer
-          format: int64
-          description: The subscription message sequence number
-    MultiCollateralResponse:
-      type: object
+          properties:
+            order_id: *id001
+            cl_ord_id: *id001
+            warnings:
+              type: array
+              items: *id001
+          additionalProperties: true
+        success: *id003
+        error: *id001
+        req_id:
+          $ref: '#/components/schemas/ReqId'
+        time_in: *id002
+        time_out: *id002
       required:
-        - feed
-        - account
-        - flex_futures
-        - timestamp
-        - seq
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., balances)"
-        account:
-          type: string
-          description: The user account
-        flex_futures:
-          $ref: "#/components/schemas/flexFuturesSchema"
-        timestamp:
-          type: integer
-          format: int64
-          description: The unix timestamp of the balance state in milliseconds
-        seq:
-          type: integer
-          format: int64
-          description: The subscription message sequence number
-    flexFuturesSchema:
+      - method
+      - success
+      additionalProperties: true
+    BookLevel:
       type: object
       properties:
-        currencies:
-          $ref: "#/components/schemas/currencySchema"
-        balance_value:
-          type: number
-          format: float
-        portfolio_value:
-          type: number
-          format: float
-        collateral_value:
-          type: number
-          format: float
-        initial_margin:
-          type: number
-          format: float
-        initial_margin_without_orders:
-          type: number
-          format: float
-        maintenance_margin:
-          type: number
-          format: float
-        pnl:
-          type: number
-          format: float
-        unrealized_funding:
-          type: number
-          format: float
-        total_unrealized:
-          type: number
-          format: float
-        total_unrealized_as_margin:
-          type: number
-          format: float
-        margin_equity:
-          type: number
-          format: float
-        available_margin:
-          type: number
-          format: float
-        isolated:
-          $ref: "#/components/schemas/isolatedSchema"
-        cross:
-          $ref: "#/components/schemas/crossSchema"
-    currencySchema:
-      type: object
-      additionalProperties:
-        type: object
-        properties:
-          quantity:
-            type: number
-            format: float
-          value:
-            type: number
-            format: float
-          collateral_value:
-            type: number
-            format: float
-          available:
-            type: number
-            format: float
-          haircut:
-            type: number
-            format: float
-          conversion_spread:
-            type: number
-            format: float
-    isolatedSchema:
-      type: object
-      additionalProperties:
-        type: object
-        properties:
-          initial_margin:
-            type: number
-            format: float
-          initial_margin_without_orders:
-            type: number
-            format: float
-          maintenance_margin:
-            type: number
-            format: float
-          pnl:
-            type: number
-            format: float
-          unrealized_funding:
-            type: number
-            format: float
-          total_unrealized:
-            type: number
-            format: float
-          total_unrealized_as_margin:
-            type: number
-            format: float
-    crossSchema:
-      type: object
-      properties:
-        balance:
-          type: number
-          format: float
-        portfolio_value:
-          type: number
-          format: float
-        collateral_value:
-          type: number
-          format: float
-        initial_margin:
-          type: number
-          format: float
-        initial_margin_without_orders:
-          type: number
-          format: float
-        maintenance_margin:
-          type: number
-          format: float
-        pnl:
-          type: number
-          format: float
-        unrealized_funding:
-          type: number
-          format: float
-        total_unrealized:
-          type: number
-          format: float
-        total_unrealized_as_margin:
-          type: number
-          format: float
-        margin_equity:
-          type: number
-          format: float
-        available_margin:
-          type: number
-          format: float
-        effective_leverage:
-          type: number
-          format: float
-    SingleCollateralResponse:
-      type: object
+        price: *id004
+        qty: *id004
       required:
-        - feed
-        - account
-        - futures
-        - timestamp
-        - seq
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., balances)"
-        account:
-          type: string
-          description: The user account
-        holding:
-          type: object
-          description: An empty map for future balance enhancements
-        futures:
-          $ref: "#/components/schemas/Futures"
-        timestamp:
-          type: integer
-          format: int64
-          description: The unix timestamp of the balance state in milliseconds
-        seq:
-          type: integer
-          format: int64
-          description: The subscription message sequence number
-    Futures:
+      - price
+      - qty
+    BookData:
       type: object
-      additionalProperties:
-        type: object
-        description: A map of futures with balance details
-        properties:
-          name:
-            type: string
-            description: The name of the futures contract
-          pair:
-            type: string
-            description: The currency pair of the futures contract
-          unit:
-            type: string
-            description: The settlement unit of the futures contract
-          portfolio_value:
-            type: number
-            format: float
-            description: The current value of the futures contract in settlement units
-          balance:
-            type: number
-            format: float
-            description: The balance of the futures contract in settlement units
-          maintenance_margin:
-            type: number
-            format: float
-            description: The maintenance margin for the futures contract
-          initial_margin:
-            type: number
-            format: float
-            description: The initial margin for the futures contract
-          available:
-            type: number
-            format: float
-            description: The available margin for the futures contract
-          unrealized_funding:
-            type: number
-            format: float
-            description: The unrealized funding for the futures contract
-          pnl:
-            type: number
-            format: float
-            description: The profit and loss for the futures contract
-    PositionsSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - account
-        - positions
-        - seq
-        - timestamp
       properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., open_positions)"
-        account:
-          type: string
-          description: The user account
-        positions:
-          type: array
-          description: A list of open positions
-          items:
-            $ref: "#/components/schemas/OpenPosition"
-        seq:
-          type: integer
-          format: int64
-          description: The subscription message sequence number
-        timestamp:
-          type: integer
-          format: int64
-          description: The unix timestamp of the balance state in milliseconds
-    OpenPosition:
-      type: object
-      required:
-        - instrument
-        - balance
-        - pnl
-        - entry_price
-        - mark_price
-        - index_price
-        - liquidation_threshold
-        - effective_leverage
-        - return_on_equity
-        - initial_margin
-        - maintenance_margin
-      properties:
-        instrument:
-          type: string
-          description: 'The instrument identifier (e.g., "PI_XRPUSD")'
-        balance:
-          type: number
-          format: float
-          description: The current balance for the position
-        pnl:
-          type: number
-          format: float
-          description: The profit and loss for the position
-        entry_price:
-          type: number
-          format: float
-          description: The price at which the position was opened
-        mark_price:
-          type: number
-          format: float
-          description: The current mark price of the instrument
-        index_price:
-          type: number
-          format: float
-          description: The current index price of the instrument
-        liquidation_threshold:
-          type: number
-          format: float
-          description: The liquidation threshold price of the position
-        effective_leverage:
-          type: number
-          format: float
-          description: The leverage applied to the position
-        return_on_equity:
-          type: number
-          format: float
-          description: The return on equity for the position
-        initial_margin:
-          type: number
-          format: float
-          description: The initial margin required for the position
-        initial_margin_with_orders:
-          type: number
-          format: float
-          description: The initial margin required for the position including open orders
-        maintenance_margin:
-          type: number
-          format: float
-          description: The maintenance margin required for the position
-        pnl_currency:
-          type: string
-          description: The currency in which the profit and loss is denominated
-        unrealized_funding:
-          type: number
-          format: float
-          description: The unrealized funding for the position (if available)
-    LogsSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - logs
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., account_log_snapshot)"
-        logs:
-          type: array
-          description: A list of account log entries
-          items:
-            $ref: "#/components/schemas/AccountLogEntry"
-    AccountLogEntry:
-      type: object
-      required:
-        - id
-        - date
-        - asset
-        - info
-        - booking_uid
-        - margin_account
-        - old_balance
-        - new_balance
-        - old_average_entry_price
-        - new_average_entry_price
-        - trade_price
-        - mark_price
-        - realized_pnl
-        - fee
-        - execution
-        - collateral
-        - funding_rate
-        - realized_funding
-        - conversion_spread_percentage
-        - liquidation_fee
-      properties:
-        id:
-          type: integer
-          format: int64
-          description: Unique identifier for the log entry
-        date:
-          type: string
-          format: date-time
-          description: Timestamp of the log entry in ISO 8601 format
-        asset:
-          type: string
-          description: 'The asset involved (e.g., "bch")'
-        info:
-          type: string
-          description: 'Additional information about the log (e.g., "funding rate change")'
-        booking_uid:
-          type: string
-          description: Unique identifier for the booking associated with this log
-        margin_account:
-          type: string
-          description: The margin account associated with this log
-        old_balance:
-          type: number
-          format: float
-          description: The balance before the log entry
-        new_balance:
-          type: number
-          format: float
-          description: The balance after the log entry
-        old_average_entry_price:
-          type: number
-          format: float
-          description: The average entry price before the log entry
-        new_average_entry_price:
-          type: number
-          format: float
-          description: The average entry price after the log entry
-        trade_price:
-          type: number
-          format: float
-          description: "The trade price involved in the log, if applicable"
-        mark_price:
-          type: number
-          format: float
-          description: The mark price at the time of the log entry
-        realized_pnl:
-          type: number
-          format: float
-          description: The realized profit and loss
-        fee:
-          type: number
-          format: float
-          description: Any associated fees with the log entry
-        execution:
-          type: string
-          description: "Execution details, if applicable"
-        collateral:
-          type: string
-          description: 'The collateral asset involved (e.g., "bch")'
-        funding_rate:
-          type: number
-          format: float
-          description: The funding rate at the time of the log entry
-        realized_funding:
-          type: number
-          format: float
-          description: The realized funding amount
-        conversion_spread_percentage:
-          type: number
-          format: float
-          description: The conversion spread percentage applied
-        liquidation_fee:
-          type: number
-          format: float
-          description: "The liquidation fee, if applicable"
-    LogsDeltaResponse:
-      type: object
-      required:
-        - feed
-        - new_entry
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., account_log)"
-        new_entry:
-          $ref: "#/components/schemas/AccountLogEntry"
-    NotificationsSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - notifications
-      properties:
-        feed:
-          type: string
-          description: "The subscribed feed (e.g., notifications_auth)"
-        notifications:
-          type: array
-          items:
-            $ref: "#/components/schemas/Notification"
-    Notification:
-      type: object
-      required:
-        - id
-        - type
-        - priority
-        - note
-        - effective_time
-      properties:
-        id:
-          type: integer
-          format: int64
-          description: Unique identifier for the notification
-        type:
-          type: string
-          description: 'The type of notification (e.g., "market")'
-        priority:
-          type: string
-          description: 'Priority level of the notification (e.g., "low", "high")'
-        note:
-          type: string
-          description: A brief description or note about the notification
-        effective_time:
-          type: integer
-          format: int64
-          description: >-
-            The time when the notification becomes effective, in epoch
-            milliseconds
-    TickerRequest:
-      type: object
-      required:
-        - event
-        - feed
-        - product_ids
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-        feed:
-          type: string
-          description: 'The feed being requested, in this case, "ticker"'
-          example: ticker
-        product_ids:
-          type: array
-          description: >-
-            A list of product symbols for which the user will receive ticker
-            information (e.g., ["XBTUSD", "ETHUSD"])
-          items:
-            type: string
-    TickerResponse:
-      type: object
-      required:
-        - event
-        - feed
-        - product_ids
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-        feed:
-          type: string
-          description: 'The feed that was requested, in this case, "ticker"'
-          example: ticker
-        product_ids:
-          type: array
-          description: >-
-            A list of product symbols that the user will receive information
-            upon, represented as strings
-          items:
-            type: string
-    TickerSnapshotResponse:
-      type: object
-      required:
-        - time
-        - product_id
-        - feed
-        - bid
-        - ask
-        - bid_size
-        - ask_size
-        - volume
-      properties:
-        time:
-          type: integer
-          description: The UTC time of the server in milliseconds
-          example: 1640995200000
-        product_id:
-          type: string
-          description: The subscribed product (also referred to as instrument or symbol)
-          example: PI_XBTUSD
-        funding_rate:
-          type: number
-          description: >-
-            The current funding rate. If zero, field is not populated (for
-            perpetuals only)
-          example: 0.0006
-          nullable: true
-        funding_rate_prediction:
-          type: number
-          description: >-
-            The estimated next funding rate. If zero, field is not populated
-            (for perpetuals only)
-          example: 0.0007
-          nullable: true
-        relative_funding_rate:
-          type: number
-          description: >-
-            The absolute funding rate relative to the spot price at the time of
-            funding rate calculation (for perpetuals only)
-          example: 0.0005
-          nullable: true
-        relative_funding_rate_prediction:
-          type: number
-          description: >-
-            The estimated next absolute funding rate relative to the current
-            spot price (for perpetuals only)
-          example: 0.0008
-          nullable: true
-        next_funding_rate_time:
-          type: integer
-          description: >-
-            The time until the next funding rate in milliseconds (for perpetuals
-            only)
-          example: 3600000
-          nullable: true
-        feed:
-          type: string
-          description: The subscribed feed
-          example: ticker
-        bid:
-          type: number
-          description: The price of the current best bid
-          example: 29950
-        ask:
-          type: number
-          description: The price of the current best ask
-          example: 30000
-        bid_size:
-          type: number
-          description: The size of the current best bid
-          example: 2.5
-        ask_size:
-          type: number
-          description: The size of the current best ask
-          example: 3
-        volume:
-          type: number
-          description: The sum of the sizes of all fills observed in the last 24 hours
-          example: 1250
-        dtm:
-          type: integer
-          description: The days until maturity
-          example: 14
-          nullable: true
-        leverage:
-          type: string
-          description: The leverage of the product
-          example: 10x
-        index:
-          type: number
-          description: The real-time index of the product
-          example: 29995
-        change:
-          type: number
-          description: The 24-hour change in price
-          example: 150
-        suspended:
-          type: boolean
-          description: True if the market is suspended
-          example: false
-        tag:
-          type: string
-          description: >-
-            Market tag such as perpetual, month, or quarter. Other tags may be
-            added without notice
-          example: perpetual
-        pair:
-          type: string
-          description: The currency pair of the instrument
-          example: XBT/USD
-        openInterest:
-          type: number
-          description: The current open interest of the instrument
-          example: 1000.5
-        markPrice:
-          type: number
-          description: The market price of the instrument
-          example: 29995.5
-        maturityTime:
-          type: integer
-          description: The UTC time in milliseconds at which the contract will stop trading
-          example: 1640995200000
-          nullable: true
-        post_only:
-          type: boolean
-          description: True if the market is in post-only mode
-          example: false
-        volumeQuote:
-          type: number
-          description: >-
-            The same as volume, except for multi-collateral futures where it is
-            converted to the non-base currency
-          example: 50000
-    TickerLiteSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - product_id
-        - bid
-        - ask
-        - volume
-      properties:
-        feed:
-          type: string
-          description: The subscribed feed
-          example: ticker
-        product_id:
-          type: string
-          description: The subscribed product (also referred to as instrument or symbol)
-          example: PI_XBTUSD
-        bid:
-          type: number
-          description: The price of the current best bid
-          example: 29950
-          minimum: 0
-        ask:
-          type: number
-          description: The price of the current best ask
-          example: 30000
-          minimum: 0
-        change:
-          type: number
-          description: The 24-hour change in price
-          example: 150
-        premium:
-          type: number
-          description: The premium associated with the product
-          example: 0.05
-        volume:
-          type: number
-          description: The sum of the sizes of all fills observed in the last 24 hours
-          example: 1250
-          minimum: 0
-        tag:
-          type: string
-          description: >-
-            Market tag such as week, month, or quarter. Other tags may be added
-            without notice
-          example: week
-        pair:
-          type: string
-          description: The currency pair of the instrument
-          example: XBT/USD
-        dtm:
-          type: integer
-          description: The days until maturity
-          example: 7
-        maturityTime:
-          type: integer
-          description: The maturity time in milliseconds
-          example: 1640995200000
-          minimum: 0
-        volumeQuote:
-          type: number
-          description: >-
-            The same as volume, but for multi-collateral futures, it is
-            converted to the non-base currency
-          example: 50000
-          minimum: 0
-    BookSnapshotResponse:
-      type: object
-      required:
-        - feed
-        - product_id
-        - seq
-        - timestamp
-        - bids
-        - asks
-      properties:
-        feed:
-          type: string
-          description: The subscribed feed
-          example: ticker
-        product_id:
-          type: string
-          description: The subscribed product (also referred to as instrument or symbol)
-          example: PI_XBTUSD
-        seq:
-          type: integer
-          description: The subscription message sequence number
-          example: 12345
-          minimum: 1
-        timestamp:
-          type: integer
-          description: Timestamp in milliseconds
-          example: 1640995200000
-          minimum: 0
-        tickSize:
-          type: string
-          description: Always null
-          nullable: true
-          example: null
+        symbol: *id001
         bids:
           type: array
-          description: List of current best bid entries
           items:
-            $ref: "#/components/schemas/bids"
+            $ref: '#/components/schemas/BookLevel'
         asks:
           type: array
-          description: List of current best ask entries
           items:
-            $ref: "#/components/schemas/bids"
-    bids:
-      type: object
+            $ref: '#/components/schemas/BookLevel'
+        checksum: *id005
+        timestamp: *id002
       required:
-        - qty
-        - price
-      properties:
-        qty:
-          type: number
-          description: The quantity of the entry
-          example: 0.5
-          minimum: 0
-        price:
-          type: number
-          description: The price of the entry
-          example: 29950
-          minimum: 0
-    BookDeltaResponse:
+      - symbol
+      - bids
+      - asks
+      - checksum
+      additionalProperties: true
+    Level3Order:
       type: object
-      required:
-        - feed
-        - product_id
-        - seq
-        - timestamp
-        - side
-        - price
-        - qty
       properties:
-        feed:
+        order_id: *id001
+        limit_price: *id004
+        order_qty: *id004
+        timestamp: *id002
+        event:
           type: string
-          description: The subscribed feed
-          example: order_entry
-        product_id:
-          type: string
-          description: The subscribed product (also referred to as instrument or symbol)
-          example: PI_XBTUSD
-        seq:
-          type: integer
-          description: The subscription message sequence number
-          example: 12345
-          minimum: 1
-        timestamp:
-          type: integer
-          description: Timestamp in milliseconds
-          example: 1640995200000
-          minimum: 0
+          enum:
+          - add
+          - modify
+          - delete
+      additionalProperties: true
+    Level3Data:
+      type: object
+      properties:
+        symbol: *id001
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Level3Order'
+        asks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Level3Order'
+        checksum: *id005
+        timestamp: *id002
+      required:
+      - symbol
+      - bids
+      - asks
+      additionalProperties: true
+    TickerData:
+      type: object
+      properties:
+        bid: *id004
+        bid_qty: *id004
+        ask: *id004
+        ask_qty: *id004
+        last: *id004
+        volume: *id004
+        vwap: *id004
+        low: *id004
+        high: *id004
+        change: *id004
+        change_pct: *id004
+        symbol: *id001
+        timestamp: *id002
+      required:
+      - symbol
+      additionalProperties: true
+    TradeData:
+      type: object
+      properties:
+        symbol: *id001
         side:
           type: string
-          description: 'The side of the entry (e.g., "buy" or "sell")'
-          example: buy
-        price:
-          type: number
-          description: The price of the entry
-          example: 29950
-          minimum: 0
-        qty:
-          type: number
-          description: The quantity of the entry
-          example: 0.5
-          minimum: 0
-    TradeSnapshotResponse:
-      type: object
+          enum:
+          - buy
+          - sell
+        price: *id004
+        qty: *id004
+        ord_type:
+          type: string
+          enum:
+          - limit
+          - market
+        trade_id: *id005
+        timestamp: *id002
       required:
-        - feed
-        - product_id
-        - trades
-      properties:
-        feed:
-          type: string
-          description: The subscribed feed
-          example: trades
-        product_id:
-          type: string
-          description: The subscribed product (also referred to as instrument or symbol)
-          example: PI_XBTUSD
-    trades:
-      type: array
-      items:
-        $ref: "#/components/schemas/Trade"
-    Trade:
+      - symbol
+      - side
+      - price
+      - qty
+      - timestamp
+      additionalProperties: true
+    OhlcData:
       type: object
-      required:
-        - uid
-        - side
-        - type
-        - seq
-        - time
-        - qty
-        - price
       properties:
-        uid:
+        open: *id004
+        high: *id004
+        low: *id004
+        close: *id004
+        vwap: *id004
+        volume: *id004
+        symbol: *id001
+        trades: *id005
+        interval: *id005
+        interval_begin: *id002
+        timestamp: *id002
+      required:
+      - symbol
+      - open
+      - high
+      - low
+      - close
+      additionalProperties: true
+    InstrumentAsset:
+      type: object
+      properties:
+        id: *id001
+        status:
           type: string
-          description: Unique identifier for the matched trade
-          example: abc123
+          enum:
+          - depositonly
+          - disabled
+          - enabled
+          - fundingtemporarilydisabled
+          - withdrawalonly
+          - workinprogress
+        precision: *id005
+        borrowable: *id003
+        collateral_value: *id004
+        margin_rate: *id004
+        multiplier: *id004
+        asset_class: *id001
+      additionalProperties: true
+    InstrumentPair:
+      type: object
+      properties:
+        symbol: *id001
+        base: *id001
+        quote: *id001
+        status:
+          type: string
+          enum:
+          - cancel_only
+          - delisted
+          - limit_only
+          - maintenance
+          - online
+          - post_only
+          - reduce_only
+          - work_in_progress
+        price_precision: *id005
+        qty_precision: *id005
+        price_increment: *id004
+        qty_increment: *id004
+        qty_min: *id004
+        cost_min: *id004
+        cost_precision: *id005
+        has_index: *id003
+        marginable: *id003
+        margin_initial: *id004
+        position_limit_long: *id005
+        position_limit_short: *id005
+      additionalProperties: true
+    InstrumentData:
+      type: object
+      properties:
+        assets:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstrumentAsset'
+        pairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstrumentPair'
+      additionalProperties: true
+    StatusData:
+      type: object
+      properties:
+        system:
+          type: string
+          enum:
+          - online
+          - cancel_only
+          - maintenance
+          - post_only
+        version:
+          type: string
+          const: v2
+        connection_id: *id005
+        upcoming_maintenance:
+          type: array
+          items:
+            type: object
+            properties: {}
+            additionalProperties: true
+        emergency:
+          type: array
+          items:
+            type: object
+            properties: {}
+            additionalProperties: true
+      required:
+      - system
+      additionalProperties: true
+    ExecutionData:
+      type: object
+      properties:
+        exec_type:
+          type: string
+          enum:
+          - pending_new
+          - new
+          - trade
+          - filled
+          - iceberg_refill
+          - canceled
+          - expired
+          - amended
+          - restated
+          - status
+        order_id: *id001
+        cl_ord_id: *id001
+        symbol: *id001
         side:
-          $ref: "#/components/schemas/sideEnum"
-          example: buy
+          type: string
+          enum:
+          - buy
+          - sell
+        order_type:
+          type: string
+          enum:
+          - limit
+          - market
+          - iceberg
+          - stop-loss
+          - stop-loss-limit
+          - take-profit
+          - take-profit-limit
+          - trailing-stop
+          - trailing-stop-limit
+          - rfq
+        order_status: *id001
+        order_qty: *id004
+        limit_price: *id004
+        cum_qty: *id004
+        cum_cost: *id004
+        avg_price: *id004
+        last_qty: *id004
+        last_price: *id004
+        cost: *id004
+        exec_id: *id001
+        liquidity_ind:
+          type: string
+          enum:
+          - m
+          - t
+        fees:
+          type: array
+          items:
+            type: object
+            properties:
+              asset: *id001
+              qty: *id004
+            additionalProperties: true
+        amended: *id003
+        held_for_ms: *id005
+        timestamp: *id002
+        contingent:
+          type: object
+          properties: {}
+          additionalProperties: true
+      required:
+      - exec_type
+      - order_id
+      - symbol
+      additionalProperties: true
+    BalanceData:
+      type: object
+      properties:
+        asset: *id001
+        balance: *id004
+        amount: *id004
+        type: *id001
+        subtype: *id001
+        refid: *id001
+        timestamp: *id002
+        wallet_type: *id001
+      required:
+      - asset
+      additionalProperties: true
+    LedgerData:
+      type: object
+      properties:
+        asset: *id001
+        amount: *id004
+        balance: *id004
+        type: *id001
+        subtype: *id001
+        refid: *id001
+        timestamp: *id002
+      additionalProperties: true
+    MarginWallet:
+      type: object
+      properties:
+        currency: *id001
+        base_currency: *id001
+        quote_currency: *id001
+        settlement_currency: *id001
+        margin_equity: *id004
+        available_margin: *id004
+        initial_margin: *id004
+        maintenance_margin: *id004
+        timestamp: *id002
+      additionalProperties: true
+    PositionData:
+      type: object
+      properties:
+        symbol: *id001
+        side:
+          type: string
+          enum:
+          - long
+          - short
+        size: *id004
+        price: *id004
+        mark_price: *id004
+        liquidation_price: *id004
+        unrealized_pnl: *id004
+        realized_pnl: *id004
+        margin: *id004
+        timestamp: *id002
+      additionalProperties: true
+    PositionsData:
+      type: object
+      properties:
+        futures:
+          type: array
+          items:
+            $ref: '#/components/schemas/PositionData'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/PositionData'
+      additionalProperties: true
+    PreferencesData:
+      type: object
+      properties:
+        futures_trading_permission:
+          type: string
+          enum:
+          - enabled
+          - reduce_only
+          - disabled
+      additionalProperties: true
+    RfqLeg:
+      type: object
+      properties:
+        symbol: *id001
+        side:
+          type: string
+          enum:
+          - buy
+          - sell
+        qty: *id004
+      additionalProperties: true
+    QuoteData:
+      type: object
+      properties:
         type:
-          $ref: "#/components/schemas/typeEnum"
-          example: fill
-        seq:
-          type: integer
-          description: The subscription message sequence number
-          example: 12345
-          minimum: 1
-        time:
-          type: integer
-          description: The UTC or GMT time of the trade in milliseconds
-          example: 1640995200000
-          minimum: 0
-        qty:
-          type: number
-          description: The quantity of the traded product
-          example: 0.5
-          minimum: 0
-        price:
-          type: number
-          description: The price that the product got traded
-          example: 29950
-          minimum: 0
-    sideEnum:
-      type: string
-      description: The classification of the taker side in the matched trade
-      enum:
-        - buy
-        - sell
-    TradeDeltaResponse:
+          type: string
+          enum:
+          - rfq
+          - offer
+        status:
+          type: string
+          enum:
+          - open
+          - expired
+          - cancelled
+          - filled_bid_side
+          - filled_ask_side
+        legs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RfqLeg'
+        best_bid: *id004
+        best_ask: *id004
+        expiry: *id002
+        timestamp: *id002
+      additionalProperties: true
+    RfqData:
       type: object
-      required:
-        - feed
-        - product_id
-        - uid
-        - side
-        - type
-        - seq
-        - time
-        - qty
-        - price
       properties:
-        feed:
-          type: string
-          description: The subscribed feed
-          example: trades
-        product_id:
-          type: string
-          description: The subscribed product (also referred to as instrument or symbol)
-          example: PI_XBTUSD
-        uid:
-          type: string
-          description: Unique identifier for the matched trade
-          example: abc123
+        status: *id001
+        legs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RfqLeg'
+        expiry: *id002
+        timestamp: *id002
+      additionalProperties: true
+    OrderParams:
+      type: object
+      properties:
+        asset_class:
+          $ref: '#/components/schemas/AssetClassDerivatives'
+        token:
+          $ref: '#/components/schemas/Token'
+        symbol: *id001
         side:
-          $ref: "#/components/schemas/sideEnum"
-          example: buy
-        type:
-          $ref: "#/components/schemas/typeEnum"
-          example: fill
-        seq:
-          type: integer
-          description: The subscription message sequence number
-          example: 12345
-          minimum: 1
-        time:
-          type: integer
-          description: The UTC or GMT time of the trade in milliseconds
-          example: 1640995200000
-          minimum: 0
-        qty:
-          type: number
-          description: The quantity of the traded product
-          example: 0.5
-          minimum: 0
-        price:
-          type: number
-          description: The price that the product got traded
-          example: 29950
-          minimum: 0
-    ChallengeRequest:
-      type: object
-      properties:
-        event:
           type: string
-        api_key:
+          enum:
+          - buy
+          - sell
+        order_type:
           type: string
-    ChallengeResponse:
-      type: object
+          enum:
+          - limit
+          - market
+          - stop-loss
+          - stop-loss-limit
+          - take-profit
+          - take-profit-limit
+          - trailing-stop
+          - trailing-stop-limit
+        order_qty: *id004
+        limit_price: *id004
+        limit_price_type:
+          type: string
+          const: static
+        triggers:
+          type: object
+          properties:
+            reference: *id001
+            price: *id004
+            price_type:
+              type: string
+              const: static
+          additionalProperties: true
+        time_in_force:
+          type: string
+          enum:
+          - gtc
+          - ioc
+          - gtd
+        post_only: *id003
+        reduce_only: *id003
+        cl_ord_id:
+          type: string
+          format: uuid
+          description: 'Derivatives: UUIDv4'
+        conditional:
+          type: object
+          properties:
+            order_type: *id001
+            limit_price: *id004
+            trigger_price: *id004
+          additionalProperties: true
+        stp_type: *id001
+        expire_time: *id002
       required:
-        - event
-        - message
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-        message:
-          type: string
-          description: The message that user will have to sign for authentication reasons
-    HeartbeatRequest:
-      type: object
-      required:
-        - event
-        - message
-      properties:
-        event:
-          $ref: "#/components/schemas/eventEnum"
-        feed:
-          type: string
-          description: The requested subscription feed heartbeat
-    HeartbeaSnapshotRequest:
-      type: object
-      required:
-        - feed
-        - time
-      properties:
-        feed:
-          type: string
-          description: The subscribed feeds
-          example: ticker
-        time:
-          type: integer
-          description: The UTC time of the server in milliseconds
-          example: 1640995200000
-          minimum: 0
+      - asset_class
+      - token
+      - symbol
+      - side
+      - order_type
+      - order_qty
+      additionalProperties: true

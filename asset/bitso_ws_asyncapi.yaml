@@ -1,0 +1,265 @@
+# Bitso WS — authored AsyncAPI from official guides. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Bitso WebSocket API
+  version: v3-era (undated)
+  description: AUTHORED 2026-12-23 from official WebSocket guides (general/trades/orders/diff-orders/processed-orders .md
+    at docs.bitso.com/bitso-api/docs); no vendor AsyncAPI found. wss://ws.bitso.com, public channels, subscribe {action,book,type}.
+    Payload schemas authored from vendor field tables/examples inside mandatory envelope.
+  x-authored: true
+  x-source: https://docs.bitso.com/bitso-api/docs/general.md
+  x-retrieved: '2026-12-23'
+servers:
+  production:
+    host: ws.bitso.com
+    protocol: wss
+    description: wss://ws.bitso.com
+channels:
+  trades:
+    address: /
+    description: New trade in book
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      message:
+        $ref: '#/components/messages/Trades'
+  orders:
+    address: /
+    description: Top-20 bids/asks snapshot updates
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      message:
+        $ref: '#/components/messages/Orders'
+  diffOrders:
+    address: /
+    description: Order book diffs (+sequence)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      message:
+        $ref: '#/components/messages/DiffOrders'
+  processedOrders:
+    address: /
+    description: Completed/cancelled during matching
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      message:
+        $ref: '#/components/messages/ProcessedOrders'
+operations:
+  sendSubscribeTrades:
+    action: send
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/subscribe'
+  receiveTrades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/message'
+  sendSubscribeOrders:
+    action: send
+    channel:
+      $ref: '#/channels/orders'
+    messages:
+    - $ref: '#/channels/orders/messages/subscribe'
+  receiveOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/orders'
+    messages:
+    - $ref: '#/channels/orders/messages/message'
+  sendSubscribeDiffOrders:
+    action: send
+    channel:
+      $ref: '#/channels/diffOrders'
+    messages:
+    - $ref: '#/channels/diffOrders/messages/subscribe'
+  receiveDiffOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/diffOrders'
+    messages:
+    - $ref: '#/channels/diffOrders/messages/message'
+  sendSubscribeProcessedOrders:
+    action: send
+    channel:
+      $ref: '#/channels/processedOrders'
+    messages:
+    - $ref: '#/channels/processedOrders/messages/subscribe'
+  receiveProcessedOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/processedOrders'
+    messages:
+    - $ref: '#/channels/processedOrders/messages/message'
+components:
+  messages:
+    Subscribe:
+      name: Subscribe
+      title: Subscribe
+      summary: Subscribe to a channel (public, no auth documented)
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - action
+        - book
+        - type
+        properties:
+          action:
+            type: string
+            enum:
+            - subscribe
+          book:
+            type: string
+            example: btc_mxn
+          type:
+            type: string
+            enum:
+            - trades
+            - diff-orders
+            - orders
+            - processed-orders
+      examples:
+      - name: example
+        payload:
+          action: subscribe
+          book: btc_mxn
+          type: trades
+    Trades:
+      name: Trades
+      title: Trades
+      summary: New trade in book; envelope {type,book,payload,sent}
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        required:
+        - type
+        - book
+        - payload
+        - sent
+        properties:
+          type:
+            type: string
+          book:
+            type: string
+          sent:
+            type: integer
+            description: Broadcast ms timestamp
+          payload:
+            type: object
+            additionalProperties: true
+            properties:
+              action:
+                type: string
+              book:
+                type: string
+              type:
+                type: string
+    Orders:
+      name: Orders
+      title: Orders
+      summary: Top-20 bids/asks snapshot updates; envelope {type,book,payload,sent}
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        required:
+        - type
+        - book
+        - payload
+        - sent
+        properties:
+          type:
+            type: string
+          book:
+            type: string
+          sent:
+            type: integer
+            description: Broadcast ms timestamp
+          payload:
+            type: object
+            additionalProperties: true
+            properties:
+              action:
+                type: string
+              response:
+                type: string
+              time:
+                type: integer
+              type:
+                type: string
+    DiffOrders:
+      name: DiffOrders
+      title: DiffOrders
+      summary: Order book diffs (+sequence); envelope {type,book,payload,sent,sequence}
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        required:
+        - type
+        - book
+        - payload
+        - sent
+        - sequence
+        properties:
+          type:
+            type: string
+          book:
+            type: string
+          sent:
+            type: integer
+            description: Broadcast ms timestamp
+          payload:
+            type: object
+            additionalProperties: true
+            properties:
+              action:
+                type: string
+              response:
+                type: string
+              time:
+                type: integer
+              type:
+                type: string
+          sequence:
+            type: integer
+    ProcessedOrders:
+      name: ProcessedOrders
+      title: ProcessedOrders
+      summary: Completed/cancelled during matching; envelope {type,book,payload,sent}
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        required:
+        - type
+        - book
+        - payload
+        - sent
+        properties:
+          type:
+            type: string
+          book:
+            type: string
+          sent:
+            type: integer
+            description: Broadcast ms timestamp
+          payload:
+            type: object
+            additionalProperties: true
+            properties:
+              action:
+                type: string
+              response:
+                type: string
+              time:
+                type: integer
+              type:
+                type: string

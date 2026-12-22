@@ -1,0 +1,216 @@
+# CoinDCX Socket.IO — authored from https://docs.coindcx.com/ (2026-12-23)
+asyncapi: 3.0.0
+info:
+  title: CoinDCX Socket.IO Streaming API
+  version: authored-expanded-2026-12-23
+  description: 'AUTHORED 2026-12-23 from https://docs.coindcx.com/. Socket.IO (not plain WebSocket): emit join/leave {channelName};
+    private channel ''coindcx'' join adds authSignature (HMAC-SHA256 over {channel:coindcx}) + apiKey. Spot host stream-spot.coindcx.com,
+    futures stream.coindcx.com per docs/search. Events: balance-update, order-update, trade-update, candlestick, depth-snapshot,
+    depth-update, currentPrices@spot#update, priceStats@spot#update, new-trade, price-change. GAP: payload schemas generic.'
+  x-authored: true
+  x-source: https://docs.coindcx.com/
+  x-retrieved: '2026-12-23'
+  x-coverage: expanded-authored-generic-schemas
+servers:
+  spot:
+    host: stream-spot.coindcx.com
+    protocol: wss
+    description: Socket.IO spot
+  futures:
+    host: stream.coindcx.com
+    protocol: wss
+    description: Socket.IO futures
+channels:
+  private_coindcx:
+    address: coindcx
+    summary: Private balance/order/trade updates (auth join)
+    messages:
+      event:
+        name: private_coindcxEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  candlestick_pair_interval:
+    address: '{pair}_{interval}'
+    summary: Spot candlestick e.g. B-BTC_USDT_1m
+    messages:
+      event:
+        name: candlestick_pair_intervalEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  orderbook_pair_depth:
+    address: '{pair}@orderbook@{depth}'
+    summary: Spot orderbook depth snapshot/update e.g. B-BTC_USDT@orderbook@20
+    messages:
+      event:
+        name: orderbook_pair_depthEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  current_prices_spot:
+    address: currentPrices@spot@10s
+    summary: Spot current prices
+    messages:
+      event:
+        name: current_prices_spotEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  price_stats_spot:
+    address: priceStats@spot@60s
+    summary: Spot price stats
+    messages:
+      event:
+        name: price_stats_spotEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  trades_pair:
+    address: '{pair}@trades'
+    summary: Spot new trades e.g. B-BTC_USDT@trades
+    messages:
+      event:
+        name: trades_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  prices_pair:
+    address: '{pair}@prices'
+    summary: Spot price change
+    messages:
+      event:
+        name: prices_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  candlestick_futures:
+    address: '{pair}_{interval}-futures'
+    summary: Futures candlestick
+    messages:
+      event:
+        name: candlestick_futuresEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  orderbook_futures:
+    address: '{pair}@orderbook@{depth}-futures'
+    summary: Futures orderbook
+    messages:
+      event:
+        name: orderbook_futuresEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  current_prices_futures:
+    address: currentPrices@futures@rt
+    summary: Futures current prices RT
+    messages:
+      event:
+        name: current_prices_futuresEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  trades_futures:
+    address: '{pair}@trades-futures'
+    summary: Futures trades
+    messages:
+      event:
+        name: trades_futuresEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  prices_futures:
+    address: '{pair}@prices-futures'
+    summary: Futures price change
+    messages:
+      event:
+        name: prices_futuresEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+operations:
+  receive_private_coindcx:
+    action: receive
+    channel:
+      $ref: '#/channels/private_coindcx'
+    messages:
+    - $ref: '#/channels/private_coindcx/messages/event'
+  receive_candlestick_pair_interval:
+    action: receive
+    channel:
+      $ref: '#/channels/candlestick_pair_interval'
+    messages:
+    - $ref: '#/channels/candlestick_pair_interval/messages/event'
+  receive_orderbook_pair_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_pair_depth'
+    messages:
+    - $ref: '#/channels/orderbook_pair_depth/messages/event'
+  receive_current_prices_spot:
+    action: receive
+    channel:
+      $ref: '#/channels/current_prices_spot'
+    messages:
+    - $ref: '#/channels/current_prices_spot/messages/event'
+  receive_price_stats_spot:
+    action: receive
+    channel:
+      $ref: '#/channels/price_stats_spot'
+    messages:
+    - $ref: '#/channels/price_stats_spot/messages/event'
+  receive_trades_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/trades_pair'
+    messages:
+    - $ref: '#/channels/trades_pair/messages/event'
+  receive_prices_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/prices_pair'
+    messages:
+    - $ref: '#/channels/prices_pair/messages/event'
+  receive_candlestick_futures:
+    action: receive
+    channel:
+      $ref: '#/channels/candlestick_futures'
+    messages:
+    - $ref: '#/channels/candlestick_futures/messages/event'
+  receive_orderbook_futures:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_futures'
+    messages:
+    - $ref: '#/channels/orderbook_futures/messages/event'
+  receive_current_prices_futures:
+    action: receive
+    channel:
+      $ref: '#/channels/current_prices_futures'
+    messages:
+    - $ref: '#/channels/current_prices_futures/messages/event'
+  receive_trades_futures:
+    action: receive
+    channel:
+      $ref: '#/channels/trades_futures'
+    messages:
+    - $ref: '#/channels/trades_futures/messages/event'
+  receive_prices_futures:
+    action: receive
+    channel:
+      $ref: '#/channels/prices_futures'
+    messages:
+    - $ref: '#/channels/prices_futures/messages/event'

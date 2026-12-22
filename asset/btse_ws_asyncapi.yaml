@@ -1,0 +1,1612 @@
+# BTSE WS — merged/converted vendor official AsyncAPI 2.6 specs from docs.btse.com/specs 2026-12-23
+asyncapi: 3.0.0
+info:
+  title: BTSE WebSocket API (spot+futures+otc, merged vendor specs)
+  version: vendor-2026-12-23
+  description: Converted/merged 2026-12-23 from official AsyncAPI 2.6 specs at https://docs.btse.com/specs/ (spot/futures/otc).
+    Endpoints wss://ws.btse.com/ws/{spot,futures,otc} plus OSS orderbook wss://ws.btse.com/ws/oss/{spot,futures}; testnet
+    testws.btse.io. Channel address encodes product#topic.
+  x-source: https://docs.btse.com/specs/
+  x-retrieved: '2026-12-23'
+servers:
+  spot:
+    host: ws.btse.com
+    protocol: wss
+    pathname: /ws/spot
+  futures:
+    host: ws.btse.com
+    protocol: wss
+    pathname: /ws/futures
+  otc:
+    host: ws.btse.com
+    protocol: wss
+    pathname: /ws/otc
+  spotOss:
+    host: ws.btse.com
+    protocol: wss
+    pathname: /ws/oss/spot
+  futuresOss:
+    host: ws.btse.com
+    protocol: wss
+    pathname: /ws/oss/futures
+channels:
+  spot_ping:
+    address: /spot#ping
+    description: 'Send a plain text `ping` to keep the connection alive. The server responds with `pong`.
+
+      '
+    messages:
+      publish:
+        payload:
+          type: string
+          const: ping
+      subscribe:
+        payload:
+          type: string
+          const: pong
+  spot_subscription:
+    address: /spot#subscription
+    description: Subscribe or unsubscribe from any topic.
+    messages:
+      publish:
+        payload:
+          $ref: '#/components/schemas/spot_SubscriptionRequest'
+      subscribe:
+        payload:
+          $ref: '#/components/schemas/spot_SubscriptionResponse'
+  spot_auth:
+    address: /spot#auth
+    description: 'Authenticate the session to access private topics (Notifications, User Trade Fills).
+
+      Signature: `HMAC-SHA384(secret, "/ws/spot" + nonce)`
+
+      '
+    messages:
+      publish:
+        payload:
+          $ref: '#/components/schemas/spot_AuthRequest'
+  spot_snapshotL1_symbol:
+    address: /spot#snapshotL1:{symbol}
+    description: 'Subscribe to the best bid / best ask (Level 1) for a market.
+
+      **Topic format:** `snapshotL1:<symbol>` (e.g. `snapshotL1:BTC-USD`)
+
+
+      Each message is a full snapshot of the current best bid / best ask. The `bids` and `asks` arrays
+
+      each contain a single `[price, size]` tuple representing the top of book, and the `type` field
+
+      is always `snapshotL1`.
+
+
+      Bids and asks are sent in `price` and `size` tuples as strings to preserve precision;
+
+      clients should parse them with a high-precision type (e.g. `BigDeci'
+    messages:
+      publish:
+        oneOf:
+        - $ref: '#/components/messages/spot_L1Subscribe'
+        - $ref: '#/components/messages/spot_L1Unsubscribe'
+      subscribe:
+        payload:
+          $ref: '#/components/schemas/spot_L1SnapshotMessage'
+  spot_update_symbol_grouping:
+    address: /spot#update:{symbol}_{grouping}
+    description: 'Subscribe to orderbook incremental updates through the `update` topic.
+
+      **Topic format:** `update:<symbol>_<grouping>` (e.g. `update:BTC-USD_0`)
+
+
+      The `_grouping` suffix represents the granularity of price-level aggregation.
+
+      Valid values are `0` to `8`. If the suffix is omitted (e.g. `update:BTC-USD`),
+
+      `_0` is used by default. Different grouping values produce independent topic
+
+      subscriptions and caches.
+
+
+      The first response received will be a snapshot of the current orderbook
+
+      (indicated by the `typ'
+    messages:
+      publish:
+        oneOf:
+        - $ref: '#/components/messages/spot_L2Subscribe'
+        - $ref: '#/components/messages/spot_L2Unsubscribe'
+      subscribe:
+        oneOf:
+        - $ref: '#/components/messages/spot_OrderbookSnapshot'
+        - $ref: '#/components/messages/spot_OrderbookDelta'
+  spot_tradeHistoryApi_symbol:
+    address: /spot#tradeHistoryApi:{symbol}
+    description: 'Real-time public trade feed for a market.
+
+      **Topic:** `tradeHistoryApi:<symbol>` — no authentication required.
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/spot_PublicTradeMessage'
+  spot_notificationApiV3:
+    address: /spot#notificationApiV3
+    description: 'Real-time order status updates. Requires WebSocket authentication.
+
+      **Topic:** `notificationApiV3`
+
+
+      Includes both base and quote currency size fields (`originalOrderBaseSize`,
+
+      `originalOrderQuoteSize`, `currentOrderBaseSize`, `currentOrderQuoteSize`,
+
+      `filledBaseSize`, `totalFilledBaseSize`, `remainingBaseSize`, `remainingQuoteSize`)
+
+      so that quote-denominated market orders are represented faithfully.
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/spot_NotificationMessage'
+  spot_fills:
+    address: /spot#fills
+    description: 'Notification whenever an order is filled. Requires WebSocket authentication.
+
+      **Topic:** `fills`
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/spot_UserFillMessage'
+  futures_ping:
+    address: /futures#ping
+    description: 'Send a plain text `ping` to keep the connection alive. The server responds with `pong`.
+
+      '
+    messages:
+      publish:
+        payload:
+          type: string
+          const: ping
+      subscribe:
+        payload:
+          type: string
+          const: pong
+  futures_subscription:
+    address: /futures#subscription
+    description: Subscribe or unsubscribe from any topic.
+    messages:
+      publish:
+        payload:
+          $ref: '#/components/schemas/futures_SubscriptionRequest'
+      subscribe:
+        payload:
+          $ref: '#/components/schemas/futures_SubscriptionResponse'
+  futures_auth:
+    address: /futures#auth
+    description: 'Authenticate the session to access private topics (Notifications, User Trade Fills, Positions).
+
+      Signature: `HMAC-SHA384(secret, "/ws/futures" + nonce)`
+
+      '
+    messages:
+      publish:
+        payload:
+          $ref: '#/components/schemas/futures_AuthRequest'
+  futures_snapshotL1_symbol:
+    address: /futures#snapshotL1:{symbol}
+    description: 'Subscribe to the best bid / best ask (Level 1) for a market.
+
+      **Topic format:** `snapshotL1:<symbol>` (e.g. `snapshotL1:BTC-PERP`)
+
+
+      Each message is a full snapshot of the current best bid / best ask. The `bids` and `asks` arrays
+
+      each contain a single `[price, size]` tuple representing the top of book, and the `type` field
+
+      is always `snapshotL1`.
+
+
+      Bids and asks are sent in `price` and `size` tuples as strings to preserve precision;
+
+      clients should parse them with a high-precision type (e.g. `BigDec'
+    messages:
+      publish:
+        oneOf:
+        - $ref: '#/components/messages/futures_L1Subscribe'
+        - $ref: '#/components/messages/futures_L1Unsubscribe'
+      subscribe:
+        payload:
+          $ref: '#/components/schemas/futures_L1SnapshotMessage'
+  futures_update_symbol_grouping:
+    address: /futures#update:{symbol}_{grouping}
+    description: 'Subscribe to orderbook incremental updates through the `update` topic.
+
+      **Topic format:** `update:<symbol>_<grouping>` (e.g. `update:BTC-PERP_0`)
+
+
+      The `_grouping` suffix represents the granularity of price-level aggregation.
+
+      Valid values are `0` to `8`. If the suffix is omitted (e.g. `update:BTC-PERP`),
+
+      `_0` is used by default. Different grouping values produce independent topic
+
+      subscriptions and caches.
+
+
+      The first response received will be a snapshot of the current orderbook
+
+      (indicated by the `t'
+    messages:
+      publish:
+        oneOf:
+        - $ref: '#/components/messages/futures_L2Subscribe'
+        - $ref: '#/components/messages/futures_L2Unsubscribe'
+      subscribe:
+        oneOf:
+        - $ref: '#/components/messages/futures_OrderbookSnapshot'
+        - $ref: '#/components/messages/futures_OrderbookDelta'
+  futures_tradeHistoryApiV3_symbol:
+    address: /futures#tradeHistoryApiV3:{symbol}
+    description: 'Real-time public trade feed for a market.
+
+      **Topic:** `tradeHistoryApiV3:<symbol>` — no authentication required.
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/futures_PublicTradeMessage'
+  futures_notificationApiV4:
+    address: /futures#notificationApiV4
+    description: 'Real-time order status updates. Requires WebSocket authentication.
+
+      **Topic:** `notificationApiV4`
+
+
+      Carries the full v2.3 size set (`originalOrderSize`, `currentOrderSize`,
+
+      `filledSize`, `totalFilledSize`, `remainingSize`) plus `positionId` and
+
+      `postOnly`, so partial fills and post-only orders are represented faithfully.
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/futures_NotificationMessage'
+  futures_fillsV2:
+    address: /futures#fillsV2
+    description: 'Notification whenever a trade is executed for the authenticated user. Requires WebSocket authentication.
+
+      **Topic:** `fillsV2`
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/futures_UserFillMessage'
+  futures_allPositionV4:
+    address: /futures#allPositionV4
+    description: 'Pushed whenever any position changes. Requires WebSocket authentication.
+
+      **Topic:** `allPositionV4`
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/futures_AllPositionMessage'
+  futures_positionsV3:
+    address: /futures#positionsV3
+    description: 'Pushed when a position changes. Includes a zero-value snapshot when a position is closed.
+
+      Requires WebSocket authentication.
+
+      **Topic:** `positionsV3`
+
+
+      Response structure is the same as All Position with additional raw internal fields.
+
+      '
+    messages:
+      subscribe:
+        payload:
+          $ref: '#/components/messages/futures_AllPositionMessage'
+  otc_auth:
+    address: /otc#auth
+    description: 'Authenticate the session to access private topics (Quote Stream).
+
+      Signature: `HMAC-SHA384(secret, "/ws/otc" + nonce)`
+
+
+      **Signature example:**
+
+      ```shell
+
+      echo -n "/ws/otc1624985375123" | openssl dgst -sha384 -hmac "<your-secret>"
+
+      ```
+
+
+      Args array:
+
+      - Index 0: API key
+
+      - Index 1: Current timestamp (nonce)
+
+      - Index 2: HMAC-SHA384 hex signature
+
+      '
+    messages:
+      publish:
+        payload:
+          $ref: '#/components/schemas/otc_AuthRequest'
+  otc_quote:
+    address: /otc#quote
+    description: "Subscribe to continuous OTC price quotes. Prices are pushed as market conditions change.\nRequires WebSocket\
+      \ authentication.\n\nTo **accept** a quote, use the `buyQuoteId` or `sellQuoteId` from the stream\nwith the Accept Quote\
+      \ REST endpoint.\n\n**REST vs WebSocket — when to use which:**\n- **REST `POST /public-api/otc/v1/quotes`** — request\
+      \ a single quote with a 5-second TTL.\n  This is the standard one-shot RFQ workflow.\n- **WebSocket `quote` stream (this\
+      \ channel)** — subscribe to a continuous price f"
+    messages:
+      publish:
+        oneOf:
+        - $ref: '#/components/messages/otc_QuoteSubscribeRequest'
+        - $ref: '#/components/messages/otc_QuoteUnsubscribeRequest'
+        - $ref: '#/components/messages/otc_QuoteUnsubscribeAllRequest'
+      subscribe:
+        $ref: '#/components/messages/otc_QuoteStreamMessage'
+operations:
+  receive_spot_ping:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_ping'
+  receive_spot_subscription:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_subscription'
+  receive_spot_auth:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_auth'
+  receive_spot_snapshotL1_symbol:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_snapshotL1_symbol'
+  receive_spot_update_symbol_grouping:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_update_symbol_grouping'
+  receive_spot_tradeHistoryApi_symbol:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_tradeHistoryApi_symbol'
+  receive_spot_notificationApiV3:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_notificationApiV3'
+  receive_spot_fills:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_fills'
+  receive_futures_ping:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_ping'
+  receive_futures_subscription:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_subscription'
+  receive_futures_auth:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_auth'
+  receive_futures_snapshotL1_symbol:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_snapshotL1_symbol'
+  receive_futures_update_symbol_grouping:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_update_symbol_grouping'
+  receive_futures_tradeHistoryApiV3_symbol:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_tradeHistoryApiV3_symbol'
+  receive_futures_notificationApiV4:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_notificationApiV4'
+  receive_futures_fillsV2:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_fillsV2'
+  receive_futures_allPositionV4:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_allPositionV4'
+  receive_futures_positionsV3:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_positionsV3'
+  receive_otc_auth:
+    action: receive
+    channel:
+      $ref: '#/channels/otc_auth'
+  receive_otc_quote:
+    action: receive
+    channel:
+      $ref: '#/channels/otc_quote'
+components:
+  messages:
+    spot_L1Subscribe:
+      example:
+        op: subscribe
+        args:
+        - snapshotL1:BTC-USD
+    spot_L1Unsubscribe:
+      example:
+        op: unsubscribe
+        args:
+        - snapshotL1:BTC-USD
+    spot_L2Subscribe:
+      example:
+        op: subscribe
+        args:
+        - update:BTC-USD_0
+    spot_L2Unsubscribe:
+      example:
+        op: unsubscribe
+        args:
+        - update:BTC-USD_0
+    spot_OrderbookSnapshot:
+      payload:
+        $ref: '#/components/schemas/spot_OrderbookUpdateSchema'
+      example:
+        topic: update:BTC-USD_0
+        data:
+          bids:
+          - - '59252.5'
+            - '0.06865'
+          - - '59249.0'
+            - '0.24000'
+          - - '59235.5'
+            - '0.16073'
+          - - '59235.0'
+            - '0.26626'
+          - - '59233.0'
+            - '0.50000'
+          asks:
+          - - '59292.0'
+            - '0.50000'
+          - - '59285.5'
+            - '0.24000'
+          - - '59285.0'
+            - '0.15598'
+          - - '59282.5'
+            - '0.06829'
+          - - '59278.5'
+            - '0.01472'
+          seqNum: 628282
+          prevSeqNum: 628281
+          type: snapshot
+          timestamp: 1565135165600
+          symbol: BTC-USD
+    spot_OrderbookDelta:
+      payload:
+        $ref: '#/components/schemas/spot_OrderbookUpdateSchema'
+      example:
+        topic: update:BTC-USD_0
+        data:
+          bids: []
+          asks:
+          - - '59367.5'
+            - '2.15622'
+          - - '59325.5'
+            - '0'
+          seqNum: 628283
+          prevSeqNum: 628282
+          type: delta
+          timestamp: 1565135165600
+          symbol: BTC-USD
+    spot_PublicTradeMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: WebSocket topic
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol:
+                type: string
+                description: Market symbol
+              side:
+                type: string
+                enum:
+                - BUY
+                - SELL
+                description: Trade side
+              size:
+                type: number
+                description: Transacted size
+              price:
+                type: number
+                description: Transacted price
+              tradeId:
+                type: integer
+                format: int64
+                description: Trade sequence ID
+              timestamp:
+                type: integer
+                format: int64
+                description: Trade timestamp
+      example:
+        topic: tradeHistoryApi:BTC-USD
+        data:
+        - symbol: BTC-USD
+          side: SELL
+          size: 0.007
+          price: 5302.8
+          tradeId: 118974855
+          timestamp: 1584446020295
+    spot_NotificationMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          const: notificationApiV3
+        data:
+          type: object
+          properties:
+            symbol:
+              type: string
+              description: Market symbol
+            orderID:
+              type: string
+              description: Internal order ID
+            side:
+              type: string
+              description: Trade direction (BUY or SELL)
+            orderType:
+              type: integer
+              description: 'Order classification — `76`: Limit · `77`: Market · `80`: Peg/Algo'
+            txType:
+              type: integer
+              description: 'Transaction type — `0`: LIMIT · `1`: STOP · `2`: TRIGGER · `3`: OCO'
+            price:
+              type: number
+              description: Order price or executed transaction price
+            triggerPrice:
+              type: number
+              description: Activation price for conditional orders
+            pegPriceDeviation:
+              type: number
+              description: Deviation percentage (Algo orders only)
+            stealth:
+              type: number
+              description: Order visibility percentage on orderbook (Algo orders only)
+            status:
+              type: integer
+              description: Current order state — `1` (MARKET_UNAVAILABLE) · `2` (ORDER_INSERTED) · `4` (ORDER_FULLY_TRANSACTED)
+                · `5` (ORDER_PARTIALLY_TRANSACTED) · `6` (ORDER_CANCELLED) · `8` (INSUFFICIENT_BALANCE) · `9` (TRIGGER_INSERTED)
+                · `10` (TRIGGER_ACTIVATED) · `12` (ERROR_UPDATE_RISK_LIMIT) · `15` (ORDER_REJECTED) · `27` (TRANSFER_SUCCESSFUL)
+                · `28` (TRANSFER_UNSUCCESSFUL) · `41` (ERROR_INVALID_RISK_LIMIT) · `64` (STATUS_LIQUIDATION) · `101` (FUTURES_ORDER_PRICE_OUTSIDE_LIQUIDATION_PRICE)
+                · `1003` (ORDER_LIQUIDATION) · `1004` (ORDER_ADL)
+            timestamp:
+              type: integer
+              format: int64
+              description: Order or transaction timestamp (ms)
+            avgFilledPrice:
+              type: number
+              description: Mean execution price across fills
+            clOrderID:
+              type: string
+              description: User-supplied order identifier
+            maker:
+              type: boolean
+              description: Whether this fill was on the maker side
+            postOnly:
+              type: boolean
+              description: Resting order without aggressive matching
+            orderUserInitiated:
+              type: boolean
+              description: Manual (true) vs. automated (false) order origin
+            originalOrderBaseSize:
+              type: number
+              description: Initial base currency quantity
+            originalOrderQuoteSize:
+              type: number
+              description: Initial quote currency quantity
+            currentOrderBaseSize:
+              type: number
+              description: Latest base currency quantity
+            currentOrderQuoteSize:
+              type: number
+              description: Latest quote currency quantity
+            filledBaseSize:
+              type: number
+              description: Base currency amount executed on this event
+            totalFilledBaseSize:
+              type: number
+              description: Cumulative base currency fills
+            remainingBaseSize:
+              type: number
+              description: Unfilled base currency portion
+            remainingQuoteSize:
+              type: number
+              description: Unfilled quote currency portion
+            orderCurrency:
+              type: string
+              description: Size denomination of the order (`base` or `quote`)
+            time_in_force:
+              type: string
+              description: 'Time in force: `GTC` · `IOC` · `FOK` · `HALFMIN` · `FIVEMIN` · `HOUR` · `TWELVEHOUR` · `DAY` ·
+                `WEEK` · `MONTH`'
+      example:
+        topic: notificationApiV3
+        data:
+          symbol: BTC-USDT
+          orderID: 789b05fa-dd43-43e8-8626-e229ae216ead
+          side: BUY
+          orderType: 77
+          txType: 0
+          price: 111131
+          triggerPrice: 0
+          pegPriceDeviation: 1
+          stealth: 1
+          status: 5
+          timestamp: 1752147703368
+          avgFilledPrice: 111131
+          clOrderID: _W_bjvf1752147703280
+          maker: false
+          postOnly: false
+          orderUserInitiated: true
+          originalOrderBaseSize: 0
+          originalOrderQuoteSize: 1000
+          currentOrderBaseSize: 0
+          currentOrderQuoteSize: 1000
+          filledBaseSize: 0.00899
+          totalFilledBaseSize: 0.00899
+          remainingBaseSize: 0
+          remainingQuoteSize: 0.93231
+          orderCurrency: quote
+          time_in_force: GTC
+    spot_UserFillMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          const: fills
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol:
+                type: string
+                description: Market symbol
+              orderId:
+                type: string
+                description: Internal order ID
+              clOrderId:
+                type: string
+                description: Custom order ID
+              side:
+                type: string
+                description: BUY or SELL
+              price:
+                type: string
+                description: Fill price
+              size:
+                type: string
+                description: Fill size
+              feeAmount:
+                type: string
+                description: Fee amount charged
+              feeCurrency:
+                type: string
+                description: 'Fee currency (BUY: base, SELL: quote)'
+              base:
+                type: string
+                description: Base currency
+              quote:
+                type: string
+                description: Quote currency
+              maker:
+                type: boolean
+                description: Whether this was a maker trade
+              timestamp:
+                type: string
+                description: Fill timestamp
+              tradeId:
+                type: string
+                description: Unique trade ID
+      example:
+        topic: fills
+        data:
+        - orderId: <order ID>
+          serialId: <serial ID>
+          clOrderId: <custom order ID>
+          type: <order type>
+          symbol: BTC-USD
+          side: BUY
+          price: '34000.0'
+          size: '1.0'
+          feeAmount: '0.01'
+          feeCurrency: USD
+          base: BTC
+          quote: USD
+          maker: false
+          timestamp: '1624985375123'
+          tradeId: <trade unique ID>
+    futures_L1Subscribe:
+      example:
+        op: subscribe
+        args:
+        - snapshotL1:BTC-PERP
+    futures_L1Unsubscribe:
+      example:
+        op: unsubscribe
+        args:
+        - snapshotL1:BTC-PERP
+    futures_L2Subscribe:
+      example:
+        op: subscribe
+        args:
+        - update:BTC-PERP_0
+    futures_L2Unsubscribe:
+      example:
+        op: unsubscribe
+        args:
+        - update:BTC-PERP_0
+    futures_OrderbookSnapshot:
+      payload:
+        $ref: '#/components/schemas/futures_OrderbookUpdateSchema'
+      example:
+        topic: update:BTC-PERP_0
+        data:
+          bids:
+          - - '122160.1'
+            - '69350'
+          - - '122159.9'
+            - '226150'
+          - - '122159.5'
+            - '63050'
+          - - '122159.3'
+            - '109800'
+          - - '122159.2'
+            - '104050'
+          asks:
+          - - '122133.3'
+            - '1000'
+          - - '122124.0'
+            - '343410'
+          - - '122123.9'
+            - '78500'
+          - - '122123.8'
+            - '98500'
+          seqNum: 628282
+          prevSeqNum: 628281
+          type: snapshot
+          timestamp: 1565135165600
+          symbol: BTC-PERP
+    futures_OrderbookDelta:
+      payload:
+        $ref: '#/components/schemas/futures_OrderbookUpdateSchema'
+      example:
+        topic: update:BTC-PERP_0
+        data:
+          bids: []
+          asks:
+          - - '122123.9'
+            - '78500'
+          - - '122123.8'
+            - '98500'
+          seqNum: 628283
+          prevSeqNum: 628282
+          type: delta
+          timestamp: 1565135165600
+          symbol: BTC-PERP
+    futures_PublicTradeMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: WebSocket topic
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol:
+                type: string
+                description: Market symbol
+              side:
+                type: string
+                enum:
+                - BUY
+                - SELL
+                description: Trade side
+              size:
+                type: integer
+                description: Transacted size
+              price:
+                type: number
+                description: Transacted price
+              tradeId:
+                type: integer
+                format: int64
+                description: Trade sequence ID
+              timestamp:
+                type: integer
+                format: int64
+                description: Trade timestamp
+      example:
+        topic: tradeHistoryApiV3:BTC-PERP
+        data:
+        - symbol: BTC-PERP
+          side: SELL
+          size: 152
+          price: 111144.8
+          tradeId: 927002515
+          timestamp: 1752129545326
+    futures_NotificationMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          const: notificationApiV4
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol:
+                type: string
+                description: Market symbol
+              orderID:
+                type: string
+                description: Internal order ID
+              side:
+                type: string
+                description: BUY or SELL
+              type:
+                type: integer
+                description: '76: Limit · 77: Market · 80: Algo'
+              price:
+                type: number
+                description: Order price or transacted price
+              originalOrderSize:
+                type: integer
+                description: Original order quantity
+              currentOrderSize:
+                type: integer
+                description: Latest order quantity
+              filledSize:
+                type: integer
+                description: Quantity filled in this update
+              totalFilledSize:
+                type: integer
+                description: Cumulative filled quantity
+              remainingSize:
+                type: integer
+                description: Remaining quantity
+              avgFilledPrice:
+                type: number
+                description: Average filled price
+              status:
+                type: integer
+                description: 'Order status code: `2` (ORDER_INSERTED) · `4` (FULLY_MATCHED) · `5` (PARTIAL_FILL) · `6` (CANCELLED)
+                  · `9` (TRIGGER_INSERTED) · `10` (TRIGGER_ACTIVATED) · `15` (REJECTED)'
+              clOrderID:
+                type: string
+                description: Custom order ID
+              maker:
+                type: boolean
+                description: Whether this was a maker trade
+              time_in_force:
+                type: string
+                description: 'Time in force: `GTC` · `IOC` · `FOK` · `HALFMIN` · `FIVEMIN` · `HOUR` · `TWELVEHOUR` · `DAY`
+                  · `WEEK` · `MONTH`'
+              timestamp:
+                type: integer
+                format: int64
+                description: Order/trade timestamp
+              txType:
+                type: string
+                description: STOP · TAKEPROFIT · LIMIT
+              triggerPrice:
+                type: number
+                description: Trigger price
+              stealth:
+                type: number
+                description: Algo orders only
+              pegPriceDeviation:
+                type: number
+                description: Algo orders only
+              positionId:
+                type: string
+                description: Position ID
+              postOnly:
+                type: boolean
+                description: Whether post-only order
+      example:
+        topic: notificationApiV4
+        data:
+        - symbol: BTC-PERP
+          orderID: 45e8bb8d-d708-4a90-a428-c61583f90efe
+          side: BUY
+          orderType: 77
+          type: 0
+          price: 111085.1
+          triggerPrice: 0
+          status: 4
+          timestamp: 1752147101805
+          avgFilledPrice: 111085.1
+          clOrderID: ''
+          postOnly: false
+          maker: false
+          positionId: BTC-PERP-USDT
+          originalOrderSize: 900
+          currentOrderSize: 900
+          filledSize: 900
+          totalFilledSize: 900
+          remainingSize: 0
+          time_in_force: GTC
+    futures_UserFillMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          const: fillsV2
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              symbol:
+                type: string
+                description: Market symbol
+              orderId:
+                type: string
+                description: Internal order ID
+              clOrderId:
+                type: string
+                description: Custom order ID
+              serialId:
+                type: integer
+                format: int64
+                description: Trade sequence ID
+              tradeId:
+                type: string
+                description: Trade unique identifier
+              type:
+                type: string
+                description: '76: Limit · 77: Market · 80: Algo'
+              side:
+                type: string
+                description: BUY or SELL
+              price:
+                type: string
+                description: Transacted price
+              size:
+                type: string
+                description: Transacted size
+              feeAmount:
+                type: string
+                description: Fee amount
+              feeCurrency:
+                type: string
+                description: Fee currency
+              base:
+                type: string
+                description: Base currency
+              quote:
+                type: string
+                description: Quote currency
+              maker:
+                type: boolean
+                description: Whether maker trade
+              timestamp:
+                type: integer
+                format: int64
+                description: Trade timestamp
+              contractSize:
+                type: number
+                description: Contract size
+      example:
+        topic: fillsV2
+        data:
+        - orderId: 6aa36da1-0ed8-46c1-9327-c9d6313b3d12
+          serialId: 189349157
+          clOrderId: _W_ekxogc1711427518228
+          type: '77'
+          symbol: BTC-PERP
+          side: BUY
+          price: '69704.4'
+          size: '1.0'
+          feeAmount: '0.0348522'
+          feeCurrency: USDT
+          base: BTC-PERP
+          quote: USDT
+          maker: false
+          timestamp: 1711427518338
+          contractSize: 0.0001
+          tradeId: e094117f-9f84-4c82-b55d-d3d2a54d0dca
+    futures_AllPositionMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: allPositionV4 or positionsV3
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              marketName:
+                type: string
+                description: Market name
+              orderType:
+                type: integer
+                description: '90: Futures position'
+              orderMode:
+                type: integer
+                description: '66: BUY · 83: SELL'
+              entryPrice:
+                type: number
+                description: Entry price
+              liquidationPrice:
+                type: number
+                description: Liquidation price
+              markPrice:
+                type: number
+                description: Mark price
+              unrealizedProfitLoss:
+                type: number
+                description: Unrealized P&L
+              totalMaintenanceMargin:
+                type: number
+                description: Maintenance margin
+              totalContracts:
+                type: number
+                description: Contract size
+              marginType:
+                type: integer
+                description: '91: CROSS · 92: ISOLATED'
+              closeOrder:
+                type: boolean
+                description: Whether a close order exists
+              liquidationInProgress:
+                type: boolean
+                description: Whether in liquidation
+              currentLeverage:
+                type: number
+                description: Current leverage
+              adlScoreBucket:
+                type: number
+                description: ADL probability score
+              takeProfitOrder:
+                type: object
+                description: Take profit order info
+              stopLossOrder:
+                type: object
+                description: Stop loss order info
+              positionMode:
+                type: string
+                description: ONE_WAY · HEDGE · ISOLATED
+              positionDirection:
+                type: string
+                description: 'Position direction: `LONG` · `SHORT` (only present in HEDGE/ISOLATED mode)'
+              positionId:
+                type: string
+                description: Position ID
+              contractSize:
+                type: number
+                description: The position contract size
+      example:
+        topic: allPositionV4
+        data:
+        - marketName: BTC-PERP
+          orderType: 90
+          orderMode: 66
+          entryPrice: 111085.1
+          liquidationPrice: 0.0
+          markPrice: 111100.0
+          unrealizedProfitLoss: 0.01
+          totalMaintenanceMargin: 5.5
+          totalContracts: 1.0
+          marginType: 91
+          closeOrder: false
+          liquidationInProgress: false
+          currentLeverage: 10.0
+          adlScoreBucket: 2.0
+          positionMode: ONE_WAY
+          positionDirection: LONG
+          positionId: BTC-PERP-USDT
+          contractSize: 0.0001
+    otc_QuoteSubscribeRequest:
+      summary: Subscribe to quote stream
+      payload:
+        $ref: '#/components/schemas/otc_QuoteSubscribeRequest'
+      example:
+        op: quote
+        symbol: BTC-USD
+        side: buy
+        clOrderId: ClientOrder1
+        quantity:
+          quantity: 1
+          currency: BTC
+    otc_QuoteUnsubscribeRequest:
+      summary: Unsubscribe from a specific quote stream
+      payload:
+        $ref: '#/components/schemas/otc_QuoteUnsubscribeRequest'
+      example:
+        op: unsubscribe-quote
+        symbol: BTC-USD
+        clOrderId: ClientOrder1
+        quantity:
+          quantity: 1
+          currency: BTC
+    otc_QuoteUnsubscribeAllRequest:
+      summary: Unsubscribe from all quote streams
+      payload:
+        $ref: '#/components/schemas/otc_QuoteUnsubscribeAllRequest'
+      example:
+        op: unsubscribe-quote-all
+    otc_QuoteStreamMessage:
+      summary: Real-time OTC quote update
+      payload:
+        $ref: '#/components/schemas/otc_QuoteStreamMessage'
+      example:
+        topic: quote
+        buyQuoteId: 015f05ba-1d55-46d7-94d9-214229414ae7
+        sellQuoteId: 0683a41a-a2ad-467b-99b3-241f3ab0cec4
+        clOrderId: null
+        buyQuantity: 10
+        buyUnitPrice: 47865.580838
+        buyTotalAmount: 478655.80838
+        sellQuantity: 10
+        sellUnitPrice: 47649.40351972
+        sellTotalAmount: 476494.0352
+        status: null
+        reason: null
+  schemas:
+    spot_SubscriptionRequest:
+      type: object
+      required:
+      - op
+      - args
+      properties:
+        op:
+          type: string
+          enum:
+          - subscribe
+          - unsubscribe
+          description: Operation
+        args:
+          type: array
+          items:
+            type: string
+          description: Array of topic strings
+      example:
+        op: subscribe
+        args:
+        - tradeHistoryApi:BTC-USD
+    spot_SubscriptionResponse:
+      type: object
+      properties:
+        event:
+          type: string
+          description: Echo of the event type
+        channel:
+          type: array
+          items:
+            type: string
+          description: Successfully subscribed topics
+      example:
+        event: subscribe
+        channel:
+        - tradeHistoryApi:BTC-USD
+    spot_AuthRequest:
+      type: object
+      required:
+      - op
+      - args
+      properties:
+        op:
+          type: string
+          const: authKeyExpires
+          description: Operation — fixed value `authKeyExpires`
+        args:
+          type: array
+          items:
+            type: string
+          minItems: 3
+          maxItems: 3
+          description: '[API_KEY, NONCE, HMAC-SHA384_SIGNATURE]'
+      example:
+        op: authKeyExpires
+        args:
+        - <API_KEY>
+        - <NONCE>
+        - <SIGNATURE>
+    spot_L1SnapshotMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: WebSocket topic
+        data:
+          type: object
+          properties:
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Best bid [price, size]
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Best ask [price, size]
+            symbol:
+              type: string
+              description: Market symbol
+            type:
+              type: string
+              const: snapshotL1
+              description: Always `snapshotL1`
+            timestamp:
+              type: integer
+              format: int64
+              description: Orderbook timestamp (ms)
+      example:
+        topic: snapshotL1:BTC-USD
+        data:
+          bids:
+          - - '28016.7'
+            - '1.48063'
+          asks:
+          - - '28033.6'
+            - '1.34133'
+          type: snapshotL1
+          symbol: BTC-USD
+          timestamp: 1680750154232
+    spot_OrderbookUpdateSchema:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: WebSocket topic
+        data:
+          type: object
+          properties:
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Bid quotes
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Ask quotes
+            seqNum:
+              type: integer
+              description: Current sequence number
+            prevSeqNum:
+              type: integer
+              description: Previous sequence number
+            type:
+              type: string
+              enum:
+              - snapshot
+              - delta
+              description: '`snapshot` — Snapshot of the orderbook with a maximum of 50 levels; `delta` — Updates of the orderbook'
+            timestamp:
+              type: integer
+              format: int64
+              description: Timestamp of the orderbook
+            symbol:
+              type: string
+              description: Orderbook symbol
+    futures_SubscriptionRequest:
+      type: object
+      required:
+      - op
+      - args
+      properties:
+        op:
+          type: string
+          enum:
+          - subscribe
+          - unsubscribe
+          description: Operation
+        args:
+          type: array
+          items:
+            type: string
+          description: Array of topic strings
+      example:
+        op: subscribe
+        args:
+        - tradeHistoryApiV3:BTC-PERP
+    futures_SubscriptionResponse:
+      type: object
+      properties:
+        event:
+          type: string
+          description: Echo of the event type
+        channel:
+          type: array
+          items:
+            type: string
+          description: Successfully subscribed topics
+      example:
+        event: subscribe
+        channel:
+        - tradeHistoryApiV3:BTC-PERP
+    futures_AuthRequest:
+      type: object
+      required:
+      - op
+      - args
+      properties:
+        op:
+          type: string
+          const: authKeyExpires
+          description: Operation — fixed value `authKeyExpires`
+        args:
+          type: array
+          items:
+            type: string
+          minItems: 3
+          maxItems: 3
+          description: '[API_KEY, NONCE, HMAC-SHA384_SIGNATURE]'
+      example:
+        op: authKeyExpires
+        args:
+        - <API_KEY>
+        - <NONCE>
+        - <SIGNATURE>
+    futures_L1SnapshotMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: WebSocket topic
+        data:
+          type: object
+          properties:
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Best bid [price, size]
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Best ask [price, size]
+            symbol:
+              type: string
+              description: Market symbol
+            type:
+              type: string
+              const: snapshotL1
+              description: Always `snapshotL1`
+            timestamp:
+              type: integer
+              format: int64
+              description: Orderbook timestamp (ms)
+      example:
+        topic: snapshotL1:BTC-PERP
+        data:
+          bids:
+          - - '122160.1'
+            - '69350'
+          asks:
+          - - '122133.3'
+            - '1000'
+          type: snapshotL1
+          symbol: BTC-PERP
+          timestamp: 1565135165600
+    futures_OrderbookUpdateSchema:
+      type: object
+      properties:
+        topic:
+          type: string
+          description: WebSocket topic
+        data:
+          type: object
+          properties:
+            bids:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Bid quotes
+            asks:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+              description: Ask quotes
+            seqNum:
+              type: integer
+              description: Current sequence number
+            prevSeqNum:
+              type: integer
+              description: Previous sequence number
+            type:
+              type: string
+              enum:
+              - snapshot
+              - delta
+              description: '`snapshot` — Snapshot of the orderbook with a maximum of 50 levels; `delta` — Updates of the orderbook'
+            timestamp:
+              type: integer
+              format: int64
+              description: Timestamp of the orderbook
+            symbol:
+              type: string
+              description: Orderbook symbol
+    otc_AuthRequest:
+      type: object
+      required:
+      - op
+      - args
+      properties:
+        op:
+          type: string
+          const: authKeyExpires
+          description: Operation — fixed value `authKeyExpires`
+        args:
+          type: array
+          items:
+            type: string
+          minItems: 3
+          maxItems: 3
+          description: '[API_KEY, NONCE, HMAC-SHA384_SIGNATURE]'
+      example:
+        op: authKeyExpires
+        args:
+        - <API_KEY>
+        - <NONCE>
+        - <SIGNATURE>
+    otc_QuantityObject:
+      type: object
+      required:
+      - quantity
+      - currency
+      properties:
+        quantity:
+          type: number
+          description: Order quantity
+        currency:
+          type: string
+          description: Currency (base or quote)
+    otc_QuoteSubscribeRequest:
+      type: object
+      required:
+      - op
+      - symbol
+      - quantity
+      properties:
+        op:
+          type: string
+          const: quote
+          description: Subscribe operation
+        symbol:
+          type: string
+          description: Market symbol (from getMarket)
+        side:
+          type: string
+          enum:
+          - buy
+          - sell
+          description: '`buy` · `sell` (case sensitive). Both sides returned when omitted'
+        clOrderId:
+          type: string
+          description: Custom client order ID
+        quantity:
+          $ref: '#/components/schemas/otc_QuantityObject'
+    otc_QuoteUnsubscribeRequest:
+      type: object
+      required:
+      - op
+      - symbol
+      - quantity
+      properties:
+        op:
+          type: string
+          const: unsubscribe-quote
+          description: Unsubscribe operation
+        symbol:
+          type: string
+          description: Market symbol
+        clOrderId:
+          type: string
+          description: Custom client order ID
+        quantity:
+          $ref: '#/components/schemas/otc_QuantityObject'
+    otc_QuoteUnsubscribeAllRequest:
+      type: object
+      required:
+      - op
+      properties:
+        op:
+          type: string
+          const: unsubscribe-quote-all
+          description: Unsubscribe all operation
+    otc_QuoteStreamMessage:
+      type: object
+      properties:
+        topic:
+          type: string
+          const: quote
+          description: Always `quote`
+        buyQuoteId:
+          type: string
+          nullable: true
+          description: Quote ID for buy side. `null` if not subscribed to buy or not authenticated
+        sellQuoteId:
+          type: string
+          nullable: true
+          description: Quote ID for sell side. `null` if not subscribed to sell or not authenticated
+        clOrderId:
+          type: string
+          description: Client order ID
+        buyQuantity:
+          type: number
+          nullable: true
+          description: Buy quantity. `null` if not subscribed to buy side
+        buyUnitPrice:
+          type: number
+          nullable: true
+          description: Unit buy price. `null` if not subscribed to buy side
+        buyTotalAmount:
+          type: number
+          nullable: true
+          description: Total buy amount. `null` if not subscribed to buy side
+        sellQuantity:
+          type: number
+          nullable: true
+          description: Sell quantity. `null` if not subscribed to sell side
+        sellUnitPrice:
+          type: number
+          nullable: true
+          description: Unit sell price. `null` if not subscribed to sell side
+        sellTotalAmount:
+          type: number
+          nullable: true
+          description: Total sell amount. `null` if not subscribed to sell side
+        status:
+          type: string
+          nullable: true
+          description: Response status (`null` on normal updates)
+        reason:
+          type: string
+          nullable: true
+          description: Error reason if present

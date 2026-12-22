@@ -1,0 +1,412 @@
+# Mercado Bitcoin WS — authored AsyncAPI from official docs. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Mercado Bitcoin WebSocket API
+  version: 0.0.4
+  description: AUTHORED 2026-12-23 from official docs https://ws.mercadobitcoin.net/docs/v0 (README/GeneralMessages/PublicMessages/Errors
+    markdown); no vendor AsyncAPI found. Public market data only; private page under construction.
+  x-authored: true
+  x-source: https://ws.mercadobitcoin.net/docs/v0
+  x-retrieved: '2026-12-23'
+servers:
+  production:
+    host: ws.mercadobitcoin.net
+    pathname: /ws
+    protocol: wss
+    description: Production
+channels:
+  ws:
+    address: /ws
+    description: wss://ws.mercadobitcoin.net/ws — public only; private messages page is "Under construction". Send a message
+      within 5s or connection closes; User-Agent header SHOULD be sent.
+    messages:
+      ping:
+        $ref: '#/components/messages/Ping'
+      pong:
+        $ref: '#/components/messages/Pong'
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      unsubscribe:
+        $ref: '#/components/messages/Unsubscribe'
+      subscriptionAck:
+        $ref: '#/components/messages/SubscriptionAck'
+      error:
+        $ref: '#/components/messages/Error'
+      ticker:
+        $ref: '#/components/messages/Ticker'
+      trade:
+        $ref: '#/components/messages/Trade'
+      orderbook:
+        $ref: '#/components/messages/Orderbook'
+operations:
+  sendPing:
+    action: send
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/ping'
+  receivePong:
+    action: receive
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/pong'
+  sendSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/subscribe'
+  sendUnsubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/unsubscribe'
+  receiveSubscriptionAck:
+    action: receive
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/subscriptionAck'
+  receiveError:
+    action: receive
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/error'
+  receiveTicker:
+    action: receive
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/ticker'
+  receiveTrade:
+    action: receive
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/trade'
+  receiveOrderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/ws'
+    messages:
+    - $ref: '#/channels/ws/messages/orderbook'
+components:
+  messages:
+    Ping:
+      name: Ping
+      title: Ping
+      summary: Ping request
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            enum:
+            - ping
+      examples:
+      - name: example
+        payload:
+          type: ping
+    Pong:
+      name: Pong
+      title: Pong
+      summary: Pong response
+      contentType: application/json
+      payload:
+        type: object
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            enum:
+            - pong
+      examples:
+      - name: example
+        payload:
+          type: pong
+    Subscribe:
+      name: Subscribe
+      title: Subscribe
+      summary: Subscribe to a topic; answer echoes subscription data
+      contentType: application/json
+      payload: &id001
+        type: object
+        additionalProperties: true
+        required:
+        - type
+        - subscription
+        properties:
+          type:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            description: Vendor unsubscribe table repeats `subscribe` (typo); heading/example context is unsubscribe.
+          subscription:
+            type: object
+            additionalProperties: true
+            required:
+            - id
+            - name
+            properties:
+              id:
+                type: string
+                description: Available market, e.g. BRLBTC (quote-first, unlike REST BASE-QUOTE)
+              name:
+                type: string
+                description: Subscription type. Table lists ticker/orderbook/trades; subscribe example uses `trade` for trades
+                  — vendor inconsistency, both recorded.
+                enum:
+                - ticker
+                - orderbook
+                - trades
+                - trade
+              limit:
+                type: integer
+                description: Orderbook only
+                enum:
+                - 10
+                - 20
+                - 50
+                - 100
+                - 200
+      examples:
+      - name: example
+        payload:
+          type: subscribe
+          subscription:
+            name: ticker
+            id: BRLBTC
+    Unsubscribe:
+      name: Unsubscribe
+      title: Unsubscribe
+      summary: Unsubscribe; send same information as subscription
+      contentType: application/json
+      payload: *id001
+      examples:
+      - name: example
+        payload:
+          type: unsubscribe
+          subscription:
+            name: ticker
+            id: BRLBTC
+    SubscriptionAck:
+      name: SubscriptionAck
+      title: SubscriptionAck
+      summary: Subscription answer with request subscription data
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          limit:
+            type: integer
+      examples:
+      - name: example
+        payload:
+          id: BRLBTC
+          name: ticker
+    Error:
+      name: Error
+      title: Error
+      summary: 'Error; messages: unknown message type / unexpected end of JSON input / already subscribed / not subscribed'
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - error
+          message:
+            type: string
+      examples:
+      - name: example
+        payload:
+          type: error
+          message: <message>
+    Ticker:
+      name: ticker
+      title: ticker
+      summary: ticker event
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - ticker
+          id:
+            type: string
+            description: Market
+          ts:
+            type: integer
+            description: Unix timestamp in nanoseconds, server send time
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              high:
+                type: string
+                description: High price
+              low:
+                type: string
+                description: Low price
+              last:
+                type: string
+                description: Last price
+              buy:
+                type: string
+                description: Buy price
+              sell:
+                type: string
+                description: Sell price
+              open:
+                type: string
+                description: Open price
+              vol:
+                type: string
+                description: Volume
+              date:
+                type: integer
+                description: Unix timestamp when ticker generated
+      examples:
+      - name: example
+        payload:
+          type: ticker
+          id: BRLBTC
+          ts: 1607685693918511270
+          data:
+            high: '254500.00000000'
+            low: '237600.00001000'
+            vol: '307.04796002'
+            last: '241799.99972000'
+            buy: '241499.99011000'
+            sell: '241799.99957000'
+            open: '252403.28341000'
+            date: 1613003141
+    Trade:
+      name: trade
+      title: trade
+      summary: trade event
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - trade
+          id:
+            type: string
+            description: Market
+          ts:
+            type: integer
+            description: Unix timestamp in nanoseconds, server send time
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              tid:
+                type: integer
+                description: Trade ID
+              date:
+                type: integer
+              type:
+                type: string
+                enum:
+                - buy
+                - sell
+              price:
+                type: number
+              amount:
+                type: number
+      examples:
+      - name: example
+        payload:
+          type: trade
+          id: BRLBTC
+          ts: 1607685693917511270
+          data:
+            tid: 8522200
+            date: 1613000055
+            type: sell
+            price: 244500.03022
+            amount: 0.00052
+    Orderbook:
+      name: Orderbook
+      title: Orderbook
+      summary: Orderbook event; vendor field table says ask/bid objects, example uses asks/bids arrays of [price,volume] —
+        example shape recorded
+      contentType: application/json
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - orderbook
+          id:
+            type: string
+          ts:
+            type: integer
+          limit:
+            type: integer
+            enum:
+            - 10
+            - 20
+            - 50
+            - 100
+            - 200
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              timestamp:
+                type: integer
+                description: Unix ns when orderbook generated (table says object; example is integer)
+              asks:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: number
+                  description: '[price, volume] per example'
+              bids:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: number
+                  description: '[price, volume] per example'
+      examples:
+      - name: example
+        payload:
+          type: orderbook
+          id: BRLBTC
+          ts: 1607685456412989154
+          data:
+            asks:
+            - - 12221
+              - 7
+            - - 13469
+              - 2
+            bids:
+            - - 10000
+              - 100
+            timestamp: 1607685456412989154

@@ -1,0 +1,729 @@
+# Bitnomial REST OpenAPI — authored from official docs at bitnomial.com/exchange/docs, 2026-12-23. See ../README.md
+openapi: 3.0.3
+info:
+  title: Bitnomial Exchange REST API (authored)
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from official docs at bitnomial.com/exchange/docs (no official OpenAPI found). Public-internet
+    REST only: no order entry (that is BTP binary DMA / FIX 4.4 dropcopy, out of scope). Private auth BTNL-AUTH-TIMESTAMP/BTNL-CONNECTION-ID/BTNL-SIGNATURE,
+    base64 HMAC-SHA256(method+path+query+headers+body, hex AuthToken). Rate limit 200/5min. Paginated endpoints return {data,pagination:{cursor}}.
+    Response payloads not fully typed; TS interfaces at x-source.'
+servers:
+- url: https://bitnomial.com/exchange/api/v1/prod
+paths:
+  /product/data/:
+    get:
+      summary: Get all product data
+      operationId: GetAllProductData
+      x-source: https://bitnomial.com/exchange/docs/api/rest/products/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters: &id001
+      - &id002
+        name: day
+        in: query
+        required: false
+        schema:
+          type: string
+      - &id003
+        name: active
+        in: query
+        required: false
+        schema:
+          type: string
+      - &id004
+        name: base_symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+  /product/specs/:
+    get:
+      summary: Get all product specs
+      operationId: GetAllProductSpecs
+      x-source: https://bitnomial.com/exchange/docs/api/rest/products/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters: *id001
+      security: []
+  /product/data/{product_id}:
+    get:
+      summary: Get product data by ID
+      operationId: GetProductDataById
+      x-source: https://bitnomial.com/exchange/docs/api/rest/products/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - *id002
+      - *id003
+      - *id004
+      security: []
+  /product/spec/{product_id}:
+    get:
+      summary: Get product spec by ID
+      operationId: GetProductSpecById
+      x-source: https://bitnomial.com/exchange/docs/api/rest/products/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - *id002
+      - *id003
+      - *id004
+      security: []
+  /block-trades:
+    get:
+      summary: Query block trades
+      operationId: QueryBlockTrades
+      x-source: https://bitnomial.com/exchange/docs/api/rest/block-trades/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: product_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clearing_firm_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: account_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: connection_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: day
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      security: &id005
+      - btnlTimestamp: []
+        btnlConnectionId: []
+        btnlSignature: []
+    post:
+      summary: Submit block trade
+      operationId: SubmitBlockTrade
+      x-source: https://bitnomial.com/exchange/docs/api/rest/block-trades/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: account_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: short_name
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                leader_block_trader_id:
+                  type: string
+                  nullable: true
+                counterparty_block_trader_id:
+                  type: string
+                product_id:
+                  type: integer
+                side:
+                  type: string
+                  enum:
+                  - Bid
+                  - Ask
+                price:
+                  type: number
+                quantity:
+                  type: number
+                cti:
+                  type: integer
+                  enum:
+                  - 1
+                  - 2
+                  - 3
+                  - 4
+                execution_time:
+                  type: string
+              required:
+              - counterparty_block_trader_id
+              - product_id
+              - side
+              - price
+              - quantity
+              - cti
+              - execution_time
+      security: *id005
+  /block-trades/{block_trade_id}/confirmation:
+    post:
+      summary: Confirm block trade
+      operationId: ConfirmBlockTrade
+      x-source: https://bitnomial.com/exchange/docs/api/rest/block-trades/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: block_trade_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: account_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: short_name
+        in: query
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                follower_block_trader_id:
+                  type: string
+                  nullable: true
+                cti:
+                  type: integer
+                  enum:
+                  - 1
+                  - 2
+                  - 3
+                  - 4
+              required:
+              - cti
+      security: *id005
+  /index/hashrate/data/:
+    get:
+      summary: Get hashrate index data
+      operationId: GetHashrateIndexData
+      x-source: https://bitnomial.com/exchange/docs/api/rest/indexes/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+  /funding-rates/:
+    get:
+      summary: Get funding rates
+      operationId: GetFundingRates
+      x-source: https://bitnomial.com/exchange/docs/api/rest/funding-rates/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: Without begin_time only most recent rate(s). Docs example URL omits /prod segment — see README gap.
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: base_symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+  /funding-rates/estimated/{base_symbol}:
+    get:
+      summary: Get estimated funding rate
+      operationId: GetEstimatedFundingRate
+      x-source: https://bitnomial.com/exchange/docs/api/rest/funding-rates/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: base_symbol
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+  /web/charts/price/{id}:
+    get:
+      summary: Get price history (draft)
+      operationId: GetPriceHistoryDraft
+      x-source: https://bitnomial.com/exchange/docs/api/rest/charts/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: 'Draft /web endpoint: non-stable, subject to change without notice (docs).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      servers:
+      - url: https://bitnomial.com/exchange/api
+  /web/charts/voi:
+    get:
+      summary: Get volume/open-interest history (draft)
+      operationId: GetVolumeOpenInterestHistoryDraft
+      x-source: https://bitnomial.com/exchange/docs/api/rest/charts/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: 'Draft /web endpoint: non-stable, subject to change without notice (docs).'
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      security: []
+      servers:
+      - url: https://bitnomial.com/exchange/api
+  /web/market/stats/trailing/all-products:
+    get:
+      summary: Get trailing stats all products (draft)
+      operationId: GetTrailingStatsAllProductsDraft
+      x-source: https://bitnomial.com/exchange/docs/api/rest/market-stats/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: 'Draft /web endpoint: non-stable, subject to change without notice (docs).'
+      security: []
+      servers:
+      - url: https://bitnomial.com/exchange/api
+  /web/market/stats/trailing/{product_id}:
+    get:
+      summary: Get trailing stats single product (draft)
+      operationId: GetTrailingStatsSingleProductDraft
+      x-source: https://bitnomial.com/exchange/docs/api/rest/market-stats/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: 'Draft /web endpoint: non-stable, subject to change without notice (docs).'
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      security: []
+      servers:
+      - url: https://bitnomial.com/exchange/api
+  /orders:
+    get:
+      summary: Query orders
+      operationId: QueryOrders
+      x-source: https://bitnomial.com/exchange/docs/api/rest/orders/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: product_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clearing_member_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: account_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: connection_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: day
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      security: *id005
+  /orders/working:
+    get:
+      summary: Query working orders
+      operationId: QueryWorkingOrders
+      x-source: https://bitnomial.com/exchange/docs/api/rest/orders/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      description: Max 10000; no pagination.
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: product_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clearing_member_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: account_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: connection_id
+        in: query
+        required: false
+        schema:
+          type: string
+      security: *id005
+  /fills:
+    get:
+      summary: Query fills
+      operationId: QueryFills
+      x-source: https://bitnomial.com/exchange/docs/api/rest/fills/
+      responses:
+        '200':
+          description: Success (envelope/shape as documented at x-source).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: product_type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: clearing_firm_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: account_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: connection_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: day
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: begin_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: end_time
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      security: *id005
+components:
+  securitySchemes:
+    btnlTimestamp:
+      type: apiKey
+      in: header
+      name: BTNL-AUTH-TIMESTAMP
+    btnlConnectionId:
+      type: apiKey
+      in: header
+      name: BTNL-CONNECTION-ID
+    btnlSignature:
+      type: apiKey
+      in: header
+      name: BTNL-SIGNATURE

@@ -1,0 +1,564 @@
+asyncapi: 3.0.0
+info:
+  title: dYdX v4 Indexer WebSocket
+  version: 1.0.0
+  description: >-
+    Authored 2026-12-22 from official dYdX documentation (dYdX publishes no
+    official AsyncAPI). One socket, JSON frames: client sends
+    {"type":"subscribe"|"unsubscribe","channel":<channel>,"id":<id>} (id
+    omitted only for v4_markets and v4_block_height); server first sends
+    {"type":"connected","connection_id":...,"message_id":0}, then per
+    subscription a "subscribed" snapshot frame, then "channel_data" /
+    "channel_batch_data" updates and "unsubscribed" / "error" frames.
+    No API key, no signature, no auth header: account channels are
+    address-scoped only (anyone who knows an address can subscribe), which
+    matches the Indexer's public read model. Server sends a WebSocket ping
+    control frame every 30s; no pong within 10s disconnects. Documented
+    limits: 2 subscriptions per (connection+channel+id) per second, 2 invalid
+    messages per connection per second; per-connection subscription caps
+    reported in current docs summaries as 32 each for
+    v4_candles/v4_markets/v4_orderbook/v4_trades and 256 each for the
+    account channels (v4_subaccounts/v4_parent_subaccounts) - re-verify
+    before relying on the caps. SCOPE: Indexer read stream only. Order
+    placement/cancellation, transfers and all trading writes are signed
+    Cosmos transactions to a validator/full node over gRPC (protobuf) and
+    are NOT covered here; neither is full-node gRPC/WebSocket streaming
+    (StreamOrderbookUpdates, L3). See dydx_protocols.yaml.
+  x-official-spec: false
+  x-authored-from-official-docs: true
+  x-docs-url: https://docs.dydx.trade/developers/indexer/websockets
+  x-docs-url-alt: https://github.com/dydxprotocol/v4-chain/blob/HEAD/indexer/services/comlink/public/websocket-documentation.md
+  x-verified-at: '2026-12-22'
+  x-onchain-not-covered: true
+  x-grpc-not-covered: true
+servers:
+  mainnet:
+    host: indexer.dydx.trade
+    pathname: /v4/ws
+    protocol: wss
+    description: Mainnet Indexer (deployment by dYdX token holders)
+  testnet:
+    host: indexer.v4testnet.dydx.exchange
+    pathname: /v4/ws
+    protocol: wss
+    description: Public testnet Indexer
+channels:
+  v4_markets:
+    address: v4_markets
+    description: >-
+      All perpetual markets. No id. Subscribed snapshot = REST
+      /v4/perpetualMarkets contents.markets map; updates are batched
+      (channel_batch_data) with contents.trading / contents.oraclePrices
+      partial per-ticker maps.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeMarkets'}
+      subscribed: {$ref: '#/components/messages/marketsSubscribed'}
+      channelData: {$ref: '#/components/messages/marketsChannelData'}
+  v4_trades:
+    address: v4_trades
+    description: Trades for one market; id = ticker e.g. BTC-USD. Snapshot = recent trades.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeTrades'}
+      subscribed: {$ref: '#/components/messages/tradesSubscribed'}
+      channelData: {$ref: '#/components/messages/tradesChannelData'}
+  v4_orderbook:
+    address: v4_orderbook
+    description: >-
+      L2 orderbook for one market; id = ticker. Subscribed snapshot levels
+      are {price,size} objects; channel_data levels are [price,size] string
+      pairs (size "0" removes the level). L3 is full-node streaming only,
+      not covered.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeOrderbook'}
+      subscribed: {$ref: '#/components/messages/orderbookSubscribed'}
+      channelData: {$ref: '#/components/messages/orderbookChannelData'}
+  v4_candles:
+    address: v4_candles
+    description: >-
+      Candles for one market+resolution; id = "{ticker}/{resolution}",
+      resolution in 1MIN,5MINS,15MINS,30MINS,1HOUR,4HOURS,1DAY.
+      channel_data contents is an array of candle objects (usually 1 entry,
+      2 at a resolution boundary). Not in the in-repo websocket doc; shape
+      from official clients/web app - marked lower confidence.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeCandles'}
+      subscribed: {$ref: '#/components/messages/candlesSubscribed'}
+      channelData: {$ref: '#/components/messages/candlesChannelData'}
+  v4_subaccounts:
+    address: v4_subaccounts
+    description: >-
+      One subaccount: orders, fills, transfers, perpetual/asset positions.
+      id = "{address}/{subaccountNumber}". No auth; address-scoped.
+      Snapshot = subaccount + open orders + blockHeight. Note: the Indexer
+      does not notify when a short-term order expires by block height.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeSubaccounts'}
+      subscribed: {$ref: '#/components/messages/subaccountsSubscribed'}
+      channelData: {$ref: '#/components/messages/subaccountsChannelData'}
+  v4_parent_subaccounts:
+    address: v4_parent_subaccounts
+    description: >-
+      Parent subaccount plus its isolated-margin child subaccounts;
+      id = "{address}/{parentSubaccountNumber}" (parent 0-127). Same update
+      contents as v4_subaccounts; snapshot carries childSubaccounts.
+      Not in the in-repo websocket doc - marked lower confidence.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeParentSubaccounts'}
+      subscribed: {$ref: '#/components/messages/parentSubaccountsSubscribed'}
+      channelData: {$ref: '#/components/messages/subaccountsChannelData'}
+  v4_block_height:
+    address: v4_block_height
+    description: >-
+      Chain block height stream; no id. Snapshot/update contents carry the
+      latest height (and block time where provided). Not in the in-repo
+      websocket doc - marked lower confidence.
+    messages:
+      subscribe: {$ref: '#/components/messages/subscribeBlockHeight'}
+      subscribed: {$ref: '#/components/messages/blockHeightSubscribed'}
+      channelData: {$ref: '#/components/messages/blockHeightChannelData'}
+operations:
+  subscribeMarkets: {action: send, channel: {$ref: '#/channels/v4_markets'}}
+  receiveMarkets: {action: receive, channel: {$ref: '#/channels/v4_markets'}}
+  subscribeTrades: {action: send, channel: {$ref: '#/channels/v4_trades'}}
+  receiveTrades: {action: receive, channel: {$ref: '#/channels/v4_trades'}}
+  subscribeOrderbook: {action: send, channel: {$ref: '#/channels/v4_orderbook'}}
+  receiveOrderbook: {action: receive, channel: {$ref: '#/channels/v4_orderbook'}}
+  subscribeCandles: {action: send, channel: {$ref: '#/channels/v4_candles'}}
+  receiveCandles: {action: receive, channel: {$ref: '#/channels/v4_candles'}}
+  subscribeSubaccounts: {action: send, channel: {$ref: '#/channels/v4_subaccounts'}}
+  receiveSubaccounts: {action: receive, channel: {$ref: '#/channels/v4_subaccounts'}}
+  subscribeParentSubaccounts: {action: send, channel: {$ref: '#/channels/v4_parent_subaccounts'}}
+  receiveParentSubaccounts: {action: receive, channel: {$ref: '#/channels/v4_parent_subaccounts'}}
+  subscribeBlockHeight: {action: send, channel: {$ref: '#/channels/v4_block_height'}}
+  receiveBlockHeight: {action: receive, channel: {$ref: '#/channels/v4_block_height'}}
+components:
+  messages:
+    subscribeMarkets: {payload: {$ref: '#/components/schemas/SubscribeMarkets'}}
+    subscribeTrades: {payload: {$ref: '#/components/schemas/SubscribeTrades'}}
+    subscribeOrderbook: {payload: {$ref: '#/components/schemas/SubscribeOrderbook'}}
+    subscribeCandles: {payload: {$ref: '#/components/schemas/SubscribeCandles'}}
+    subscribeSubaccounts: {payload: {$ref: '#/components/schemas/SubscribeSubaccounts'}}
+    subscribeParentSubaccounts: {payload: {$ref: '#/components/schemas/SubscribeParentSubaccounts'}}
+    subscribeBlockHeight: {payload: {$ref: '#/components/schemas/SubscribeBlockHeight'}}
+    marketsSubscribed: {payload: {$ref: '#/components/schemas/MarketsSubscribed'}}
+    marketsChannelData: {payload: {$ref: '#/components/schemas/MarketsChannelData'}}
+    tradesSubscribed: {payload: {$ref: '#/components/schemas/TradesSubscribed'}}
+    tradesChannelData: {payload: {$ref: '#/components/schemas/TradesChannelData'}}
+    orderbookSubscribed: {payload: {$ref: '#/components/schemas/OrderbookSubscribed'}}
+    orderbookChannelData: {payload: {$ref: '#/components/schemas/OrderbookChannelData'}}
+    candlesSubscribed: {payload: {$ref: '#/components/schemas/CandlesSubscribed'}}
+    candlesChannelData: {payload: {$ref: '#/components/schemas/CandlesChannelData'}}
+    subaccountsSubscribed: {payload: {$ref: '#/components/schemas/SubaccountsSubscribed'}}
+    parentSubaccountsSubscribed: {payload: {$ref: '#/components/schemas/ParentSubaccountsSubscribed'}}
+    subaccountsChannelData: {payload: {$ref: '#/components/schemas/SubaccountsChannelData'}}
+    blockHeightSubscribed: {payload: {$ref: '#/components/schemas/BlockHeightFrame'}}
+    blockHeightChannelData: {payload: {$ref: '#/components/schemas/BlockHeightFrame'}}
+    connected: {payload: {$ref: '#/components/schemas/Connected'}}
+    error: {payload: {$ref: '#/components/schemas/ErrorFrame'}}
+  schemas:
+    DecimalString: {type: string, description: Decimal encoded as string}
+    IsoString: {type: string, format: date-time}
+    SubscribeBase:
+      type: object
+      required: [type, channel]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string}
+        id: {type: string}
+    SubscribeMarkets:
+      type: object
+      required: [type, channel]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_markets}
+    SubscribeTrades:
+      type: object
+      required: [type, channel, id]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_trades}
+        id: {type: string, examples: [BTC-USD]}
+    SubscribeOrderbook:
+      type: object
+      required: [type, channel, id]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_orderbook}
+        id: {type: string, examples: [BTC-USD]}
+    SubscribeCandles:
+      type: object
+      required: [type, channel, id]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_candles}
+        id: {type: string, pattern: '^[^/]+/(1MIN|5MINS|15MINS|30MINS|1HOUR|4HOURS|1DAY)$', examples: [BTC-USD/1MIN]}
+    SubscribeSubaccounts:
+      type: object
+      required: [type, channel, id]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_subaccounts}
+        id: {type: string, pattern: '^dydx1[0-9a-z]+/[0-9]+$'}
+    SubscribeParentSubaccounts:
+      type: object
+      required: [type, channel, id]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_parent_subaccounts}
+        id: {type: string, pattern: '^dydx1[0-9a-z]+/[0-9]+$'}
+    SubscribeBlockHeight:
+      type: object
+      required: [type, channel]
+      properties:
+        type: {type: string, enum: [subscribe, unsubscribe]}
+        channel: {type: string, const: v4_block_height}
+    Connected:
+      type: object
+      required: [type, connection_id, message_id]
+      properties:
+        type: {type: string, const: connected}
+        connection_id: {type: string, format: uuid}
+        message_id: {type: integer}
+    ErrorFrame:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, const: error}
+        connection_id: {type: string}
+        message_id: {type: integer}
+        channel: {type: string}
+        id: {type: string}
+        message: {type: string}
+    FrameBase:
+      type: object
+      required: [type, connection_id, message_id, channel]
+      properties:
+        type: {type: string, enum: [subscribed, channel_data, channel_batch_data, unsubscribed]}
+        connection_id: {type: string, format: uuid}
+        message_id: {type: integer}
+        channel: {type: string}
+        id: {type: string}
+        version: {type: string}
+        clobPairId: {type: string}
+        blockHeight: {type: string}
+    Market:
+      type: object
+      properties:
+        clobPairId: {type: string}
+        ticker: {type: string}
+        status: {type: string, enum: [ACTIVE, PAUSED, CANCEL_ONLY, POST_ONLY, INITIALIZING, FINAL_SETTLEMENT]}
+        baseAsset: {type: string}
+        quoteAsset: {type: string}
+        oraclePrice: {$ref: '#/components/schemas/DecimalString'}
+        priceChange24H: {$ref: '#/components/schemas/DecimalString'}
+        volume24H: {$ref: '#/components/schemas/DecimalString'}
+        trades24H: {type: integer}
+        nextFundingRate: {$ref: '#/components/schemas/DecimalString'}
+        initialMarginFraction: {$ref: '#/components/schemas/DecimalString'}
+        maintenanceMarginFraction: {$ref: '#/components/schemas/DecimalString'}
+        basePositionSize: {$ref: '#/components/schemas/DecimalString'}
+        incrementalPositionSize: {$ref: '#/components/schemas/DecimalString'}
+        maxPositionSize: {$ref: '#/components/schemas/DecimalString'}
+        openInterest: {$ref: '#/components/schemas/DecimalString'}
+        atomicResolution: {type: integer}
+        quantumConversionExponent: {type: integer}
+        tickSize: {$ref: '#/components/schemas/DecimalString'}
+        stepSize: {$ref: '#/components/schemas/DecimalString'}
+        stepBaseQuantums: {type: integer}
+        subticksPerTick: {type: integer}
+    OraclePrice:
+      type: object
+      required: [oraclePrice, effectiveAt, effectiveAtHeight, marketId]
+      properties:
+        oraclePrice: {$ref: '#/components/schemas/DecimalString'}
+        effectiveAt: {$ref: '#/components/schemas/IsoString'}
+        effectiveAtHeight: {type: string}
+        marketId: {type: integer}
+    MarketsSubscribed:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              required: [markets]
+              properties:
+                markets: {type: object, additionalProperties: {$ref: '#/components/schemas/Market'}}
+    MarketsChannelData:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              properties:
+                trading: {type: object, additionalProperties: {$ref: '#/components/schemas/Market'}}
+                oraclePrices: {type: object, additionalProperties: {$ref: '#/components/schemas/OraclePrice'}}
+    Trade:
+      type: object
+      properties:
+        id: {type: string}
+        side: {type: string, enum: [BUY, SELL]}
+        size: {$ref: '#/components/schemas/DecimalString'}
+        price: {$ref: '#/components/schemas/DecimalString'}
+        createdAt: {$ref: '#/components/schemas/IsoString'}
+        createdAtHeight: {type: string}
+        type: {type: string, enum: [LIMIT, LIQUIDATED, DELEVERAGED]}
+    TradesSubscribed:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              required: [trades]
+              properties:
+                trades: {type: array, items: {$ref: '#/components/schemas/Trade'}}
+    TradesChannelData:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              required: [trades]
+              properties:
+                trades: {type: array, items: {$ref: '#/components/schemas/Trade'}}
+    PriceLevelObject:
+      type: object
+      required: [price, size]
+      properties:
+        price: {$ref: '#/components/schemas/DecimalString'}
+        size: {$ref: '#/components/schemas/DecimalString'}
+    PriceLevelPair:
+      type: array
+      prefixItems: [{type: string}, {type: string}]
+      items: false
+      minItems: 2
+      maxItems: 2
+      description: '[price, size]; size "0" removes the level'
+    OrderbookSubscribed:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              required: [bids, asks]
+              properties:
+                bids: {type: array, items: {$ref: '#/components/schemas/PriceLevelObject'}}
+                asks: {type: array, items: {$ref: '#/components/schemas/PriceLevelObject'}}
+    OrderbookChannelData:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              properties:
+                bids: {type: array, items: {$ref: '#/components/schemas/PriceLevelPair'}}
+                asks: {type: array, items: {$ref: '#/components/schemas/PriceLevelPair'}}
+    Candle:
+      type: object
+      properties:
+        startedAt: {$ref: '#/components/schemas/IsoString'}
+        ticker: {type: string}
+        resolution: {type: string, enum: [1MIN, 5MINS, 15MINS, 30MINS, 1HOUR, 4HOURS, 1DAY]}
+        low: {$ref: '#/components/schemas/DecimalString'}
+        high: {$ref: '#/components/schemas/DecimalString'}
+        open: {$ref: '#/components/schemas/DecimalString'}
+        close: {$ref: '#/components/schemas/DecimalString'}
+        baseTokenVolume: {$ref: '#/components/schemas/DecimalString'}
+        usdVolume: {$ref: '#/components/schemas/DecimalString'}
+        trades: {type: integer}
+        startingOpenInterest: {$ref: '#/components/schemas/DecimalString'}
+        orderbookMidPriceOpen: {$ref: '#/components/schemas/DecimalString'}
+        orderbookMidPriceClose: {$ref: '#/components/schemas/DecimalString'}
+    CandlesSubscribed:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              description: Snapshot shape lower-confidence; array of candles or {candles:[...]}
+              oneOf:
+                - {type: array, items: {$ref: '#/components/schemas/Candle'}}
+                - type: object
+                  properties:
+                    candles: {type: array, items: {$ref: '#/components/schemas/Candle'}}
+    CandlesChannelData:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents: {type: array, items: {$ref: '#/components/schemas/Candle'}}
+    AssetPosition:
+      type: object
+      properties:
+        address: {type: string}
+        subaccountNumber: {type: integer}
+        positionId: {type: string}
+        assetId: {type: string}
+        symbol: {type: string}
+        side: {type: string, enum: [LONG, SHORT]}
+        size: {$ref: '#/components/schemas/DecimalString'}
+    PerpetualPosition:
+      type: object
+      properties:
+        address: {type: string}
+        subaccountNumber: {type: integer}
+        positionId: {type: string}
+        market: {type: string}
+        side: {type: string, enum: [LONG, SHORT]}
+        status: {type: string, enum: [OPEN, CLOSED, LIQUIDATED]}
+        size: {$ref: '#/components/schemas/DecimalString'}
+        maxSize: {$ref: '#/components/schemas/DecimalString'}
+        netFunding: {$ref: '#/components/schemas/DecimalString'}
+        entryPrice: {$ref: '#/components/schemas/DecimalString'}
+        exitPrice: {$ref: '#/components/schemas/DecimalString'}
+        sumOpen: {$ref: '#/components/schemas/DecimalString'}
+        sumClose: {$ref: '#/components/schemas/DecimalString'}
+        realizedPnl: {$ref: '#/components/schemas/DecimalString'}
+        unrealizedPnl: {$ref: '#/components/schemas/DecimalString'}
+    Order:
+      type: object
+      properties:
+        id: {type: string}
+        subaccountId: {type: string}
+        clientId: {type: string}
+        clobPairId: {type: string}
+        side: {type: string, enum: [BUY, SELL]}
+        size: {$ref: '#/components/schemas/DecimalString'}
+        ticker: {type: string}
+        price: {$ref: '#/components/schemas/DecimalString'}
+        type: {type: string, enum: [LIMIT, MARKET, STOP_LIMIT, STOP_MARKET, TRAILING_STOP, TAKE_PROFIT, TAKE_PROFIT_MARKET]}
+        timeInForce: {type: string, enum: [GTT, FOK, IOC]}
+        postOnly: {type: boolean}
+        reduceOnly: {type: boolean}
+        status: {type: string, enum: [OPEN, FILLED, CANCELED, BEST_EFFORT_CANCELED, BEST_EFFORT_OPENED, UNTRIGGERED]}
+        orderFlags: {type: string}
+        totalFilled: {$ref: '#/components/schemas/DecimalString'}
+        totalOptimisticFilled: {$ref: '#/components/schemas/DecimalString'}
+        goodTilBlock: {type: string}
+        goodTilBlockTime: {type: [string, 'null']}
+        triggerPrice: {$ref: '#/components/schemas/DecimalString'}
+        updatedAt: {$ref: '#/components/schemas/IsoString'}
+        updatedAtHeight: {type: string}
+        removalReason: {type: string}
+        createdAtHeight: {type: string}
+        clientMetadata: {type: string}
+    Fill:
+      type: object
+      properties:
+        id: {type: string}
+        subaccountId: {type: string}
+        side: {type: string, enum: [BUY, SELL]}
+        liquidity: {type: string, enum: [TAKER, MAKER]}
+        type: {type: string, enum: [LIMIT, LIQUIDATED, LIQUIDATION, DELEVERAGED, OFFSETTING]}
+        clobPairId: {type: string}
+        size: {$ref: '#/components/schemas/DecimalString'}
+        price: {$ref: '#/components/schemas/DecimalString'}
+        quoteAmount: {$ref: '#/components/schemas/DecimalString'}
+        transactionHash: {type: string}
+        createdAt: {$ref: '#/components/schemas/IsoString'}
+        createdAtHeight: {type: string}
+        orderId: {type: string}
+        ticker: {type: string}
+    Transfer:
+      type: object
+      properties:
+        sender:
+          type: object
+          properties:
+            address: {type: string}
+            subaccountNumber: {type: integer}
+        recipient:
+          type: object
+          properties:
+            address: {type: string}
+            subaccountNumber: {type: integer}
+        symbol: {type: string}
+        size: {$ref: '#/components/schemas/DecimalString'}
+        type: {type: string, enum: [TRANSFER_IN, TRANSFER_OUT, DEPOSIT, WITHDRAWAL]}
+        createdAt: {$ref: '#/components/schemas/IsoString'}
+        createdAtHeight: {type: string}
+        transactionHash: {type: string}
+    Subaccount:
+      type: object
+      properties:
+        address: {type: string}
+        subaccountNumber: {type: integer}
+        equity: {$ref: '#/components/schemas/DecimalString'}
+        freeCollateral: {$ref: '#/components/schemas/DecimalString'}
+        openPerpetualPositions: {type: object, additionalProperties: {$ref: '#/components/schemas/PerpetualPosition'}}
+        assetPositions: {type: object, additionalProperties: {$ref: '#/components/schemas/AssetPosition'}}
+        marginEnabled: {type: boolean}
+        updatedAtHeight: {type: string}
+        latestProcessedBlockHeight: {type: string}
+    SubaccountsSubscribed:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              required: [subaccount, orders]
+              properties:
+                subaccount: {$ref: '#/components/schemas/Subaccount'}
+                orders: {type: array, items: {$ref: '#/components/schemas/Order'}}
+                blockHeight: {type: string}
+    ParentSubaccountsSubscribed:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              properties:
+                subaccount:
+                  type: object
+                  properties:
+                    address: {type: string}
+                    parentSubaccountNumber: {type: integer}
+                    equity: {$ref: '#/components/schemas/DecimalString'}
+                    freeCollateral: {$ref: '#/components/schemas/DecimalString'}
+                    childSubaccounts: {type: array, items: {$ref: '#/components/schemas/Subaccount'}}
+                orders: {type: array, items: {$ref: '#/components/schemas/Order'}}
+                blockHeight: {type: string}
+    SubaccountsChannelData:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              properties:
+                perpetualPositions: {type: array, items: {$ref: '#/components/schemas/PerpetualPosition'}}
+                assetPositions: {type: array, items: {$ref: '#/components/schemas/AssetPosition'}}
+                orders: {type: array, items: {$ref: '#/components/schemas/Order'}}
+                fills: {type: array, items: {$ref: '#/components/schemas/Fill'}}
+                transfers: {$ref: '#/components/schemas/Transfer'}
+                blockHeight: {type: string}
+    BlockHeightFrame:
+      allOf:
+        - {$ref: '#/components/schemas/FrameBase'}
+        - type: object
+          required: [contents]
+          properties:
+            contents:
+              type: object
+              properties:
+                height: {type: string}
+                blockHeight: {type: string}
+                time: {$ref: '#/components/schemas/IsoString'}

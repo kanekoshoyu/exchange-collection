@@ -1,0 +1,500 @@
+# Authored from official docs https://apidocs.bithumb.com WebSocket pages (fetched 2026-12-23 HKT). Private v1 excluded (termination scheduled).
+asyncapi: 3.0.0
+info:
+  title: Bithumb WebSocket API
+  version: public v1 / private v2
+  description: 'Authored from official docs https://apidocs.bithumb.com (기본 정보, 요청 포맷, 연결 관리, 웹소켓 에러, ticker/trade/orderbook/myOrder/myAsset
+    pages; fetched 2026-12-23 HKT). Public: no auth. Private v2: Authorization Bearer JWT (HS256, access_key/nonce/timestamp)
+    on handshake. Private v1 is scheduled for termination and excluded. From 2026-12-29 17:00 KST, public codes sum across
+    ticker+trade+orderbook capped at 250 per session (TOO_MANY_CODES). permessage-deflate supported. Messages may be lost/reordered;
+    reconnect and resubscribe.'
+servers:
+  public:
+    host: ws-api.bithumb.com
+    protocol: wss
+    pathname: /websocket/v1
+  private:
+    host: ws-api.bithumb.com
+    protocol: wss
+    pathname: /websocket/v2/private
+    security:
+    - bearerJwt: []
+channels:
+  ticker:
+    address: ticker
+    summary: Public ticker (snapshot + realtime)
+    messages:
+      subscribe:
+        name: TickerSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+              enum:
+              - ticker
+            codes:
+              type: array
+              items:
+                type: string
+              description: Uppercase market codes, e.g. KRW-BTC.
+            isOnlySnapshot:
+              type: boolean
+              default: false
+            isOnlyRealtime:
+              type: boolean
+              default: false
+          required:
+          - type
+          - codes
+      event:
+        name: TickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+            code:
+              type: string
+            opening_price:
+              type: number
+            high_price:
+              type: number
+            low_price:
+              type: number
+            trade_price:
+              type: number
+            prev_closing_price:
+              type: number
+            change:
+              type: string
+            change_price:
+              type: number
+            signed_change_price:
+              type: number
+            change_rate:
+              type: number
+            signed_change_rate:
+              type: number
+            trade_volume:
+              type: number
+            acc_trade_volume:
+              type: number
+            acc_trade_volume_24h:
+              type: number
+            acc_trade_price:
+              type: number
+            acc_trade_price_24h:
+              type: number
+            trade_date:
+              type: string
+            trade_time:
+              type: string
+            trade_timestamp:
+              type: integer
+            ask_bid:
+              type: string
+            acc_ask_volume:
+              type: number
+            acc_bid_volume:
+              type: number
+            highest_52_week_price:
+              type: number
+            highest_52_week_date:
+              type: string
+            lowest_52_week_price:
+              type: number
+            lowest_52_week_date:
+              type: string
+            market_state:
+              type: string
+            is_trading_suspended:
+              type: boolean
+            delisting_date:
+              type: string
+            market_warning:
+              type: string
+            timestamp:
+              type: integer
+            stream_type:
+              type: string
+  trade:
+    address: trade
+    summary: Public trades
+    messages:
+      subscribe:
+        name: TradeSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+              enum:
+              - trade
+            codes:
+              type: array
+              items:
+                type: string
+              description: Uppercase market codes, e.g. KRW-BTC.
+            isOnlySnapshot:
+              type: boolean
+              default: false
+            isOnlyRealtime:
+              type: boolean
+              default: false
+          required:
+          - type
+          - codes
+      event:
+        name: TradeEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+            code:
+              type: string
+            trade_price:
+              type: number
+            trade_volume:
+              type: number
+            ask_bid:
+              type: string
+            prev_closing_price:
+              type: number
+            change:
+              type: string
+            change_price:
+              type: number
+            trade_date:
+              type: string
+            trade_time:
+              type: string
+            trade_timestamp:
+              type: integer
+            timestamp:
+              type: integer
+            sequential_id:
+              type: integer
+            stream_type:
+              type: string
+  orderbook:
+    address: orderbook
+    summary: Public order book (max 15 levels)
+    messages:
+      subscribe:
+        name: OrderbookSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+              enum:
+              - orderbook
+            codes:
+              type: array
+              items:
+                type: string
+              description: Uppercase market codes, e.g. KRW-BTC.
+            isOnlySnapshot:
+              type: boolean
+              default: false
+            isOnlyRealtime:
+              type: boolean
+              default: false
+            level:
+              type: number
+              default: 1
+              description: Grouping unit.
+          required:
+          - type
+          - codes
+      event:
+        name: OrderbookEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+            code:
+              type: string
+            total_ask_size:
+              type: number
+            total_bid_size:
+              type: number
+            timestamp:
+              type: integer
+            level:
+              type: number
+            orderbook_units:
+              type: array
+              description: Max 15 levels.
+              items:
+                type: object
+                additionalProperties: true
+                properties:
+                  ask_price:
+                    type: number
+                  bid_price:
+                    type: number
+                  ask_size:
+                    type: number
+                  bid_size:
+                    type: number
+  myOrder:
+    address: myOrder
+    summary: Private order/fill events (v2; state wait|trade|done|cancel)
+    messages:
+      subscribe:
+        name: MyOrderSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+              enum:
+              - myOrder
+            codes:
+              type: array
+              items:
+                type: string
+              description: Optional; omitted/empty = all markets.
+          required:
+          - type
+      event:
+        name: MyOrderEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+            stream_type:
+              type: string
+            code:
+              type: string
+            order_id:
+              type: string
+            client_order_id:
+              type: string
+            side:
+              type: string
+            order_type:
+              type: string
+            state:
+              type: string
+            time_in_force:
+              type: string
+            order_price:
+              type: number
+            order_quantity:
+              type: number
+            order_amount:
+              type: number
+            order_timestamp:
+              type: integer
+            timestamp:
+              type: integer
+            trade_id:
+              type: string
+            trade_price:
+              type: number
+            trade_quantity:
+              type: number
+            trade_amount:
+              type: number
+            trade_timestamp:
+              type: integer
+            executed_quantity:
+              type: number
+            remaining_quantity:
+              type: number
+            executed_amount:
+              type: number
+            paid_fee:
+              type: number
+            remaining_fee:
+              type: number
+            reserved_fee:
+              type: number
+            cancel_type:
+              type: string
+            canceling_order_id:
+              type: string
+  myAsset:
+    address: myAsset
+    summary: Private asset balance events (v2)
+    messages:
+      subscribe:
+        name: MyAssetSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+              enum:
+              - myAsset
+          required:
+          - type
+      event:
+        name: MyAssetEvent
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            type:
+              type: string
+            stream_type:
+              type: string
+            asset_timestamp:
+              type: integer
+            timestamp:
+              type: integer
+            assets:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+                properties:
+                  currency:
+                    type: string
+                  balance:
+                    type: number
+                  locked:
+                    type: number
+  control:
+    address: (connection)
+    summary: Errors and keepalive
+    messages:
+      error:
+        name: WsError
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            error:
+              type: object
+              additionalProperties: true
+              properties:
+                name:
+                  type: string
+                  enum:
+                  - WRONG_FORMAT
+                  - NO_TICKET
+                  - NO_TYPE
+                  - NO_CODES
+                  - INVALID_PARAM
+                  - TOO_MANY_CODES
+                message:
+                  type: string
+              required:
+              - name
+              - message
+          required:
+          - error
+      ping:
+        name: Ping
+        payload:
+          type: string
+          enum:
+          - PING
+          description: Text PING; server replies {"status":"UP"} every 10s. WS ping frames also supported; idle timeout ~120s.
+      status:
+        name: Status
+        payload:
+          type: object
+          additionalProperties: true
+          properties:
+            status:
+              type: string
+              enum:
+              - UP
+operations:
+  sendSubscribe:
+    action: send
+    channel:
+      $ref: '#/channels/ticker'
+    summary: Send the array subscribe request (ticket + one or more type fields + optional format) on the public or private
+      connection as applicable; per-channel type-field schemas are on each channel.
+    messages:
+    - $ref: '#/components/messages/SubscribeRequest'
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/event'
+  receive_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+    messages:
+    - $ref: '#/channels/trade/messages/event'
+  receive_orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+    messages:
+    - $ref: '#/channels/orderbook/messages/event'
+  receive_myOrder:
+    action: receive
+    channel:
+      $ref: '#/channels/myOrder'
+    messages:
+    - $ref: '#/channels/myOrder/messages/event'
+  receive_myAsset:
+    action: receive
+    channel:
+      $ref: '#/channels/myAsset'
+    messages:
+    - $ref: '#/channels/myAsset/messages/event'
+  receiveControl:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+components:
+  messages:
+    SubscribeRequest:
+      name: SubscribeRequest
+      payload:
+        type: array
+        description: '[ticket field, type field..., format field?]. Ticket: {ticket: unique string} required. Format: {format:
+          DEFAULT|SIMPLE} optional, default DEFAULT; SIMPLE shortens response field names (abbreviations in official tables,
+          not modelled).'
+        items:
+          type: object
+          additionalProperties: true
+          properties:
+            ticket:
+              type: string
+            type:
+              type: string
+            codes:
+              type: array
+              items:
+                type: string
+            format:
+              type: string
+              enum:
+              - DEFAULT
+              - SIMPLE
+            isOnlySnapshot:
+              type: boolean
+            isOnlyRealtime:
+              type: boolean
+            level:
+              type: number
+  securitySchemes:
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: HS256 JWT signed with secret key; payload access_key, nonce (UUID), timestamp (ms).

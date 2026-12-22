@@ -1,0 +1,177 @@
+# Tapbit WS - authored 2026-12-23 from official docs ws pages
+asyncapi: 3.0.0
+info:
+  title: Tapbit WebSocket API
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from https://www.tapbit.com/openapi-docs/spot/ws/ticker/ + order_book/ and usdt_perpetual
+    equivalents. wss://ws-openapi.tapbit.com/stream/ws; {op:subscribe|unsubscribe,args:[topic]}. Only ticker/orderBook topics
+    verified in docs pages retrieved; trade/kline topics may exist - GAP, verify in docs sidebar.
+  x-source: https://www.tapbit.com/openapi-docs/spot/ws/ticker/
+  x-retrieved: '2026-12-23'
+servers:
+  production:
+    host: ws-openapi.tapbit.com
+    pathname: /stream/ws
+    protocol: wss
+channels:
+  spot_ticker_instrument_id:
+    address: spot/ticker.{instrument_id}
+    summary: spot_ticker_instrument_id
+    description: Spot ticker, instrument_id BTCUSDT or all
+    messages:
+      request:
+        name: spot_ticker_instrument_idRequest
+        payload:
+          type: object
+          required:
+          - op
+          - args
+          properties:
+            op:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            args:
+              type: array
+              items:
+                type: string
+      event:
+        name: spot_ticker_instrument_idEvent
+        payload:
+          type: object
+          properties:
+            topic:
+              type: string
+            action:
+              type: string
+            data:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+  spot_orderBook_instrument_id_depth:
+    address: spot/orderBook.{instrument_id}.{depth}
+    summary: spot_orderBook_instrument_id_depth
+    description: Spot book, depth 5/10/50/100/200
+    messages:
+      request:
+        name: spot_orderBook_instrument_id_depthRequest
+        payload:
+          type: object
+          required:
+          - op
+          - args
+          properties:
+            op:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            args:
+              type: array
+              items:
+                type: string
+      event:
+        name: spot_orderBook_instrument_id_depthEvent
+        payload:
+          type: object
+          properties:
+            topic:
+              type: string
+            action:
+              type: string
+            data:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+  usdt_ticker_instrument_id:
+    address: usdt/ticker.{instrument_id}
+    summary: usdt_ticker_instrument_id
+    description: Perp ticker, BTC-SWAP or all
+    messages:
+      request:
+        name: usdt_ticker_instrument_idRequest
+        payload:
+          type: object
+          required:
+          - op
+          - args
+          properties:
+            op:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            args:
+              type: array
+              items:
+                type: string
+      event:
+        name: usdt_ticker_instrument_idEvent
+        payload:
+          type: object
+          properties:
+            topic:
+              type: string
+            action:
+              type: string
+            data:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+  usdt_orderBook_instrument_id_depth:
+    address: usdt/orderBook.{instrument_id}.{depth}
+    summary: usdt_orderBook_instrument_id_depth
+    description: Perp book, depth 5/10/50/100/200
+    messages:
+      request:
+        name: usdt_orderBook_instrument_id_depthRequest
+        payload:
+          type: object
+          required:
+          - op
+          - args
+          properties:
+            op:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            args:
+              type: array
+              items:
+                type: string
+      event:
+        name: usdt_orderBook_instrument_id_depthEvent
+        payload:
+          type: object
+          properties:
+            topic:
+              type: string
+            action:
+              type: string
+            data:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+operations:
+  receive_spot_ticker_instrument_id:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_ticker_instrument_id'
+  receive_spot_orderBook_instrument_id_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_orderBook_instrument_id_depth'
+  receive_usdt_ticker_instrument_id:
+    action: receive
+    channel:
+      $ref: '#/channels/usdt_ticker_instrument_id'
+  receive_usdt_orderBook_instrument_id_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/usdt_orderBook_instrument_id_depth'

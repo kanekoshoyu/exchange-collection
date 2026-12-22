@@ -1,0 +1,563 @@
+# One Trading REST — expanded from official docs 2026-12-23.
+openapi: 3.0.3
+info:
+  title: One Trading REST API
+  version: expanded-2026-12-23
+  description: 'Expanded 2026-12-23 from official https://docs.onetrading.com/llms.txt + endpoint pages. Auth: X-1T-Key/X-1T-Timestamp/X-1T-Content-SHA256/X-1T-Signature
+    HMAC-SHA256 (some pages also show Bearer). GAP: exotic TP/SL order pages, modify-order, withdraw/transfer endpoint paths
+    were not captured verbatim in this pass and are NOT modelled; instruments path kept as previously captured (/v1/market/instruments)
+    — docs also reference /instruments, verify. Schemas envelope-typed.'
+servers:
+- url: https://api.onetrading.com/fast
+paths:
+  /v1/account/orders:
+    post:
+      summary: Create order
+      operationId: post_v1_account_orders
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+    get:
+      summary: Orders (verify path)
+      operationId: get_v1_account_orders
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    delete:
+      summary: DELETE /v1/account/orders (cancel all / by ids/client_ids/instrument_code)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: ids
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: client_ids
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed TRADE
+      operationId: delete_v1_account_orders
+  /v1/account/fees:
+    get:
+      summary: Account fees
+      operationId: get_v1_account_fees
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /v1/market/instruments:
+    get:
+      summary: Instruments (verify path)
+      operationId: get_v1_market_instruments
+      responses:
+        '200':
+          description: OK (schema not captured; generic object)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /v1/currencies:
+    get:
+      summary: GET /v1/currencies
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v1_currencies
+  /v1/order-book/{instrument_code}:
+    get:
+      summary: GET /v1/order-book/{instrument_code}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: depth
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v1_order_book_instrument_code
+  /v1/candlesticks/{instrument_code}:
+    get:
+      summary: GET /v1/candlesticks/{instrument_code}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: countBack
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v1_candlesticks_instrument_code
+  /v1/market-ticker:
+    get:
+      summary: GET /v1/market-ticker
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      operationId: get_v1_market_ticker
+  /v1/market-ticker/{instrument_code}:
+    get:
+      summary: GET /v1/market-ticker/{instrument_code}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: path
+        required: true
+        schema:
+          type: string
+      operationId: get_v1_market_ticker_instrument_code
+  /v1/mark-prices:
+    get:
+      summary: GET /v1/mark-prices
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v1_mark_prices
+  /v1/funding-rate/schedule:
+    get:
+      summary: GET /v1/funding-rate/schedule
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: query
+        required: false
+        schema:
+          type: string
+      operationId: get_v1_funding_rate_schedule
+  /v1/account/balances:
+    get:
+      summary: GET /v1/account/balances
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: signed
+      operationId: get_v1_account_balances
+  /v1/subaccounts:
+    get:
+      summary: GET /v1/subaccounts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: signed
+      operationId: get_v1_subaccounts
+  /v1/account/trades:
+    get:
+      summary: GET /v1/account/trades
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: instrument_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: max_page_size
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed
+      operationId: get_v1_account_trades
+  /v1/account/transactions:
+    get:
+      summary: GET /v1/account/transactions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed READ_ONLY
+      operationId: get_v1_account_transactions
+  /v1/account/deposit-addresses:
+    get:
+      summary: GET /v1/account/deposit-addresses
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: network
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed main-account
+      operationId: get_v1_account_deposit_addresses
+    post:
+      summary: POST /v1/account/deposit-addresses
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      x-auth: signed TRADE/WITHDRAW main-account
+      operationId: post_v1_account_deposit_addresses
+  /v1/account/futures/positions:
+    get:
+      summary: GET /v1/account/futures/positions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: instrument_code
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed
+      operationId: get_v1_account_futures_positions
+  /v1/account/futures/positions-history:
+    get:
+      summary: GET /v1/account/futures/positions-history
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: instrument_code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed
+      operationId: get_v1_account_futures_positions_history
+  /v1/account/futures/positions/{position_id}/trades:
+    get:
+      summary: GET /v1/account/futures/positions/{position_id}/trades
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: position_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      x-auth: signed
+      operationId: get_v1_account_futures_positions_position_id_trades
+  /v1/account/futures/summary:
+    get:
+      summary: GET /v1/account/futures/summary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-auth: signed
+      operationId: get_v1_account_futures_summary
+  /v1/account/orders/client/{client_id}:
+    get:
+      summary: GET /v1/account/orders/client/{client_id}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: client_id
+        in: path
+        required: true
+        schema:
+          type: string
+      x-auth: signed
+      operationId: get_v1_account_orders_client_client_id

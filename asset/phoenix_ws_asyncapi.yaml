@@ -1,0 +1,213 @@
+# Phoenix Perp WS AsyncAPI — authored from official docs at docs.phoenix.trade, 2026-12-23. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Phoenix Perp WebSocket API (authored)
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from official WS docs https://docs.phoenix.trade/api/websocket.md (no official AsyncAPI
+    found). JSON messages; subscribe/unsubscribe envelope as on control channel. Payloads not fully typed.
+servers:
+  production:
+    host: perp-api.phoenix.trade
+    protocol: wss
+    pathname: /v1/ws
+channels:
+  exchange:
+    address: exchange
+    description: 'Exchange snapshot then sequenced deltas (status, market params, lifecycle, collateral/keys). Subscription
+      fields: optional encoding.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      ExchangeMessage:
+        $ref: '#/components/messages/ExchangeMessage'
+  marketStatsV2:
+    address: marketStatsV2
+    description: 'Market stats updates. Subscription fields: optional symbols.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      MarketStatsV2Update:
+        $ref: '#/components/messages/MarketStatsV2Update'
+  spotCollateralStats:
+    address: spotCollateralStats
+    description: 'Spot collateral statistics. Subscription fields: none.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      SpotCollateralStatsUpdate:
+        $ref: '#/components/messages/SpotCollateralStatsUpdate'
+  allMids:
+    address: allMids
+    description: 'All mid prices. Subscription fields: none.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      AllMidsData:
+        $ref: '#/components/messages/AllMidsData'
+  l2Book:
+    address: l2Book
+    description: 'L2 order book for a coin. Subscription fields: coin, optional bypassExecutionBand.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      L2BookUpdate:
+        $ref: '#/components/messages/L2BookUpdate'
+  fills:
+    address: fills
+    description: 'Market fills. Subscription fields: optional marketSymbol.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      FillsMessage:
+        $ref: '#/components/messages/FillsMessage'
+  candles:
+    address: candles
+    description: 'Candle updates. Subscription fields: symbol, timeframe.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      CandleData:
+        $ref: '#/components/messages/CandleData'
+  traderState:
+    address: traderState
+    description: 'Trader state (positions/orders/margin) for authority+traderPdaIndex. Subscription fields: authority, traderPdaIndex.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      TraderStateServerMessage:
+        $ref: '#/components/messages/TraderStateServerMessage'
+  twap:
+    address: twap
+    description: 'TWAP snapshot for authority+traderPdaIndex. Subscription fields: authority, traderPdaIndex.'
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      TwapSnapshot:
+        $ref: '#/components/messages/TwapSnapshot'
+  control:
+    address: /
+    description: Client messages {"type":"subscribe"|"unsubscribe","subscription":{"channel":...,...}}; server replies subscriptionConfirmed
+      / subscriptionError, and error channel {"channel":"error","code":400,"error":"unknown channel"}.
+    x-source: https://docs.phoenix.trade/api/websocket.md
+    messages:
+      ControlMessage:
+        $ref: '#/components/messages/ControlMessage'
+operations:
+  receiveexchange:
+    action: receive
+    channel:
+      $ref: '#/channels/exchange'
+  receivemarketStatsV2:
+    action: receive
+    channel:
+      $ref: '#/channels/marketStatsV2'
+  receivespotCollateralStats:
+    action: receive
+    channel:
+      $ref: '#/channels/spotCollateralStats'
+  receiveallMids:
+    action: receive
+    channel:
+      $ref: '#/channels/allMids'
+  receivel2Book:
+    action: receive
+    channel:
+      $ref: '#/channels/l2Book'
+  receivefills:
+    action: receive
+    channel:
+      $ref: '#/channels/fills'
+  receivecandles:
+    action: receive
+    channel:
+      $ref: '#/channels/candles'
+  receivetraderState:
+    action: receive
+    channel:
+      $ref: '#/channels/traderState'
+  receivetwap:
+    action: receive
+    channel:
+      $ref: '#/channels/twap'
+  sendcontrol:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+  receivecontrol:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+components:
+  messages:
+    ExchangeMessage:
+      name: ExchangeMessage
+      title: ExchangeMessage
+      summary: Exchange snapshot then sequenced deltas (status, market params, lifecycle, collateral/keys).
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    MarketStatsV2Update:
+      name: MarketStatsV2Update
+      title: MarketStatsV2Update
+      summary: Market stats updates.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    SpotCollateralStatsUpdate:
+      name: SpotCollateralStatsUpdate
+      title: SpotCollateralStatsUpdate
+      summary: Spot collateral statistics.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    AllMidsData:
+      name: AllMidsData
+      title: AllMidsData
+      summary: All mid prices.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    L2BookUpdate:
+      name: L2BookUpdate
+      title: L2BookUpdate
+      summary: L2 order book for a coin.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    FillsMessage:
+      name: FillsMessage
+      title: FillsMessage
+      summary: Market fills.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    CandleData:
+      name: CandleData
+      title: CandleData
+      summary: Candle updates.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    TraderStateServerMessage:
+      name: TraderStateServerMessage
+      title: TraderStateServerMessage
+      summary: Trader state (positions/orders/margin) for authority+traderPdaIndex.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    TwapSnapshot:
+      name: TwapSnapshot
+      title: TwapSnapshot
+      summary: TWAP snapshot for authority+traderPdaIndex.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+    ControlMessage:
+      name: ControlMessage
+      title: ControlMessage
+      summary: Subscribe/unsubscribe and confirmation/error control messages.
+      payload:
+        type: object
+        additionalProperties: true
+        description: Payload fields as documented at x-source; not fully typed in this authored spec.
+  schemas: {}

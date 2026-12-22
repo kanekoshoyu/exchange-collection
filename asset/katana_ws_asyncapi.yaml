@@ -1,0 +1,656 @@
+# Authored AsyncAPI 2026-12-23 from https://api-docs-v1-perps.katana.network/ (full WS section).
+asyncapi: 3.0.0
+info:
+  title: Katana Perps WebSocket (authored)
+  version: authored-expanded-2026-12-23
+  description: 'AUTHORED/EXPANDED 2026-12-23 from official docs https://api-docs-v1-perps.katana.network/ WebSocket section
+    (was a 1-channel stub). Public: tickers/candles/trades/liquidations/l1orderbook/l2orderbook/ping. Token-authenticated:
+    deposits/withdrawals/positions/fundingPayments/orders (token via REST wsToken, 15min single-use). Frames {type,data},
+    multiple JSON objects per frame possible, 1-2 letter data keys as documented. Server ping 3min, pong within 10min, 24h
+    max connection, 60s without subscription terminates. SDK also names iceberg/twap/webclient subs - not in API docs WS section,
+    not included.'
+servers:
+  mainnet:
+    host: websocket-perps.katana.network
+    pathname: /v1
+    protocol: wss
+  sandbox:
+    host: websocket-perps-sandbox.katana.network
+    pathname: /v1
+    protocol: wss
+channels:
+  tickers:
+    address: /v1#{market}@tickers
+    description: tickers subscription (public); frame {type:tickers,data:{...}}; path form /v1/{market}@tickers (single public
+      sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/tickersEvent'
+  candles:
+    address: /v1#{market}@candles
+    description: candles subscription (public); frame {type:candles,data:{...}}; path form /v1/{market}@candles (single public
+      sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/candlesEvent'
+  trades:
+    address: /v1#{market}@trades
+    description: trades subscription (public); frame {type:trades,data:{...}}; path form /v1/{market}@trades (single public
+      sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/tradesEvent'
+  liquidations:
+    address: /v1#{market}@liquidations
+    description: liquidations subscription (public); frame {type:liquidations,data:{...}}; path form /v1/{market}@liquidations
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/liquidationsEvent'
+  l1orderbook:
+    address: /v1#{market}@l1orderbook
+    description: l1orderbook subscription (public); frame {type:l1orderbook,data:{...}}; path form /v1/{market}@l1orderbook
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/l1orderbookEvent'
+  l2orderbook:
+    address: /v1#{market}@l2orderbook
+    description: l2orderbook subscription (public); frame {type:l2orderbook,data:{...}}; path form /v1/{market}@l2orderbook
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/l2orderbookEvent'
+  deposits:
+    address: /v1#deposits
+    description: deposits subscription (token-authenticated); frame {type:deposits,data:{...}}; path form /v1/{market}@deposits
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/depositsEvent'
+  withdrawals:
+    address: /v1#withdrawals
+    description: withdrawals subscription (token-authenticated); frame {type:withdrawals,data:{...}}; path form /v1/{market}@withdrawals
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/withdrawalsEvent'
+  positions:
+    address: /v1#positions
+    description: positions subscription (token-authenticated); frame {type:positions,data:{...}}; path form /v1/{market}@positions
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/positionsEvent'
+  fundingPayments:
+    address: /v1#fundingPayments
+    description: fundingPayments subscription (token-authenticated); frame {type:fundingPayments,data:{...}}; path form /v1/{market}@fundingPayments
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/fundingPaymentsEvent'
+  orders:
+    address: /v1#orders
+    description: orders subscription (token-authenticated); frame {type:orders,data:{...}}; path form /v1/{market}@orders
+      (single public sub, candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/ordersEvent'
+  ping:
+    address: /v1#ping
+    description: ping subscription (public); frame {type:ping,data:{...}}; path form /v1/{market}@ping (single public sub,
+      candles take _interval option)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      event:
+        $ref: '#/components/messages/pingEvent'
+  control:
+    address: /v1#control
+    description: subscribe/unsubscribe/subscriptions frames + subscriptions/error responses
+    messages:
+      subscribe:
+        $ref: '#/components/messages/SubscribeFrame'
+      subscriptions:
+        $ref: '#/components/messages/SubscriptionsFrame'
+      error:
+        $ref: '#/components/messages/ErrorFrame'
+operations:
+  receive_tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/tickers'
+    messages:
+    - $ref: '#/channels/tickers/messages/event'
+  receive_candles:
+    action: receive
+    channel:
+      $ref: '#/channels/candles'
+    messages:
+    - $ref: '#/channels/candles/messages/event'
+  receive_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/event'
+  receive_liquidations:
+    action: receive
+    channel:
+      $ref: '#/channels/liquidations'
+    messages:
+    - $ref: '#/channels/liquidations/messages/event'
+  receive_l1orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/l1orderbook'
+    messages:
+    - $ref: '#/channels/l1orderbook/messages/event'
+  receive_l2orderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/l2orderbook'
+    messages:
+    - $ref: '#/channels/l2orderbook/messages/event'
+  receive_deposits:
+    action: receive
+    channel:
+      $ref: '#/channels/deposits'
+    messages:
+    - $ref: '#/channels/deposits/messages/event'
+  receive_withdrawals:
+    action: receive
+    channel:
+      $ref: '#/channels/withdrawals'
+    messages:
+    - $ref: '#/channels/withdrawals/messages/event'
+  receive_positions:
+    action: receive
+    channel:
+      $ref: '#/channels/positions'
+    messages:
+    - $ref: '#/channels/positions/messages/event'
+  receive_fundingPayments:
+    action: receive
+    channel:
+      $ref: '#/channels/fundingPayments'
+    messages:
+    - $ref: '#/channels/fundingPayments/messages/event'
+  receive_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/orders'
+    messages:
+    - $ref: '#/channels/orders/messages/event'
+  receive_ping:
+    action: receive
+    channel:
+      $ref: '#/channels/ping'
+    messages:
+    - $ref: '#/channels/ping/messages/event'
+  send_subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/subscribe'
+  receive_subscriptions:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/subscriptions'
+  receive_error:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/error'
+components:
+  messages:
+    SubscribeFrame:
+      name: SubscribeFrame
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          method:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+            - subscriptions
+          token:
+            type: string
+            description: single-use WS auth token from GET /v1/wsToken (15min), required for authenticated subs
+          markets:
+            type: array
+            items: &id001
+              type: string
+          subscriptions:
+            type: array
+            items:
+              oneOf:
+              - *id001
+              - &id002
+                type: object
+                additionalProperties: true
+                properties:
+                  name: *id001
+                  markets:
+                    type: array
+                    items: *id001
+                  interval: *id001
+                required:
+                - name
+        required:
+        - method
+    SubscriptionsFrame:
+      name: SubscriptionsFrame
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - subscriptions
+          subscriptions:
+            type: array
+            items: *id002
+        required:
+        - type
+        - subscriptions
+    ErrorFrame:
+      name: ErrorFrame
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - error
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              code: *id001
+              message: *id001
+            required:
+            - code
+            - message
+        required:
+        - type
+        - data
+    tickersEvent:
+      name: tickersEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - tickers
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              t: &id003
+                type: integer
+              o: *id001
+              h: *id001
+              l: *id001
+              c: *id001
+              Q: *id001
+              v: *id001
+              q: *id001
+              P: *id001
+              n: *id003
+              a: *id001
+              b: *id001
+              mp: *id001
+              ip: *id001
+              id: *id001
+              iP: *id001
+              lf: *id001
+              nf: *id001
+              ft: *id003
+              oi: *id001
+              u: *id003
+        required:
+        - type
+        - data
+    candlesEvent:
+      name: candlesEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - candles
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              t: *id003
+              i: *id001
+              s: *id003
+              e: *id003
+              o: *id001
+              h: *id001
+              l: *id001
+              c: *id001
+              v: *id001
+              q: *id001
+              n: *id003
+              u: *id003
+        required:
+        - type
+        - data
+    tradesEvent:
+      name: tradesEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - trades
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              i: *id001
+              p: *id001
+              q: *id001
+              Q: *id001
+              t: *id003
+              s: *id001
+              u: *id003
+        required:
+        - type
+        - data
+    liquidationsEvent:
+      name: liquidationsEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - liquidations
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              i: *id001
+              p: *id001
+              q: *id001
+              Q: *id001
+              t: *id003
+              s: *id001
+        required:
+        - type
+        - data
+    l1orderbookEvent:
+      name: l1orderbookEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - l1orderbook
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              t: *id003
+              b: *id001
+              B: *id001
+              a: *id001
+              A: *id001
+              lp: *id001
+              mp: *id001
+              ip: *id001
+        required:
+        - type
+        - data
+    l2orderbookEvent:
+      name: l2orderbookEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - l2orderbook
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              t: *id003
+              u: *id003
+              b:
+                type: array
+                items:
+                  type: array
+              a:
+                type: array
+                items:
+                  type: array
+              lp: *id001
+              mp: *id001
+              ip: *id001
+        required:
+        - type
+        - data
+    depositsEvent:
+      name: depositsEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - deposits
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              w: *id001
+              i: *id001
+              a: *id001
+              q: *id001
+              qb: *id001
+              t: *id003
+        required:
+        - type
+        - data
+    withdrawalsEvent:
+      name: withdrawalsEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - withdrawals
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              w: *id001
+              i: *id001
+              a: *id001
+              q: *id001
+              g: *id001
+              qb: *id001
+              t: *id003
+        required:
+        - type
+        - data
+    positionsEvent:
+      name: positionsEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - positions
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              w: *id001
+              m: *id001
+              X: *id001
+              q: *id001
+              mq: *id001
+              np: *id001
+              xp: *id001
+              rn: *id001
+              f: *id001
+              to: *id001
+              tc: *id001
+              of: *id001
+              lf: *id001
+              qb: *id001
+              t: *id003
+        required:
+        - type
+        - data
+    fundingPaymentsEvent:
+      name: fundingPaymentsEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - fundingPayments
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              w: *id001
+              m: *id001
+              Q: *id001
+              q: *id001
+              f: *id001
+              ip: *id001
+              t: *id003
+        required:
+        - type
+        - data
+    ordersEvent:
+      name: ordersEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - orders
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              m: *id001
+              i: *id001
+              w: *id001
+              t: *id003
+              T: *id003
+              x: *id001
+              X: *id001
+              u: *id003
+              o: *id001
+              s: *id001
+              q: *id001
+              z: *id001
+              Z: *id001
+              v: *id001
+              r:
+                type: boolean
+              V: *id001
+              F:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    i: *id001
+                    p: *id001
+                    q: *id001
+                    Q: *id001
+                    t: *id003
+                    s: *id001
+                    u: *id003
+                    f: *id001
+                    l: *id001
+                    a: *id001
+                    P: *id001
+                    y: *id001
+                    T: *id001
+                    S: *id001
+        required:
+        - type
+        - data
+    pingEvent:
+      name: pingEvent
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          type:
+            type: string
+            enum:
+            - ping
+          data:
+            type: object
+            additionalProperties: true
+        required:
+        - type
+        - data

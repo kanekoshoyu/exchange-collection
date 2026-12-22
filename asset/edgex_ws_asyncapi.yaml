@@ -1,0 +1,218 @@
+asyncapi: 3.0.0
+info:
+  title: edgeX WebSocket API V2 (authored)
+  version: authored-2026-12-23
+  description: 'Authored from official GitBook WS pages (no official AsyncAPI found). Public: subscribe/unsubscribe by channel,
+    Snapshot then quote-event. Private: HMAC auth on connect, no subscribe; server pushes connected/Snapshot/trade-event.
+    Payloads generic.'
+servers:
+  mainnet_public:
+    host: edgex-quote-prod-v2.edgex.exchange
+    pathname: /api/v1/public/ws
+    protocol: wss
+  mainnet_private:
+    host: edgex-quote-prod-v2.edgex.exchange
+    pathname: /api/v1/private/ws
+    protocol: wss
+channels:
+  metadata:
+    address: metadata
+    description: Coin/token/contract definitions bootstrap
+    messages:
+      metadataMessage:
+        $ref: '#/components/messages/metadataMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  ticker_all:
+    address: ticker.all.1s
+    description: Market overview ticker
+    messages:
+      ticker_allMessage:
+        $ref: '#/components/messages/ticker_allMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  ticker:
+    address: ticker.{contractId}
+    description: Single-market ticker
+    messages:
+      tickerMessage:
+        $ref: '#/components/messages/tickerMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  kline:
+    address: kline.{priceType}.{contractId}.{interval}
+    description: Kline
+    messages:
+      klineMessage:
+        $ref: '#/components/messages/klineMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  depth:
+    address: depth.{contractId}.{levels}
+    description: Order book (levels 15 or 200)
+    messages:
+      depthMessage:
+        $ref: '#/components/messages/depthMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  trades:
+    address: trades.{contractId}
+    description: Recent trades
+    messages:
+      tradesMessage:
+        $ref: '#/components/messages/tradesMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  funding_rate:
+    address: fundingRate.{contractId}
+    description: Funding rate (or fundingRate.all)
+    messages:
+      funding_rateMessage:
+        $ref: '#/components/messages/funding_rateMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/public-websocket.md
+  private_snapshot:
+    address: Snapshot
+    description: 'Private: initial account snapshot (trade-event)'
+    messages:
+      private_snapshotMessage:
+        $ref: '#/components/messages/private_snapshotMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/private-websocket.md
+  private_order_update:
+    address: ORDER_UPDATE
+    description: 'Private: order/position/collateral updates'
+    messages:
+      private_order_updateMessage:
+        $ref: '#/components/messages/private_order_updateMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/private-websocket.md
+  private_asset_updates:
+    address: DEPOSIT_UPDATE|WITHDRAW_UPDATE|TRANSFER_IN_UPDATE|TRANSFER_OUT_UPDATE
+    description: 'Private: asset movement updates'
+    messages:
+      private_asset_updatesMessage:
+        $ref: '#/components/messages/private_asset_updatesMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/private-websocket.md
+  private_funding_settlement:
+    address: FUNDING_SETTLEMENT
+    description: 'Private: funding settlement'
+    messages:
+      private_funding_settlementMessage:
+        $ref: '#/components/messages/private_funding_settlementMessage'
+    x-source: https://github.com/edgex-org/edgex-gitbook/blob/main/api-v2/websocket-api/private-websocket.md
+operations:
+  receive_metadata:
+    action: receive
+    channel:
+      $ref: '#/channels/metadata'
+    summary: Coin/token/contract definitions bootstrap
+  receive_ticker_all:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker_all'
+    summary: Market overview ticker
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    summary: Single-market ticker
+  receive_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+    summary: Kline
+  receive_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/depth'
+    summary: Order book (levels 15 or 200)
+  receive_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+    summary: Recent trades
+  receive_funding_rate:
+    action: receive
+    channel:
+      $ref: '#/channels/funding_rate'
+    summary: Funding rate (or fundingRate.all)
+  receive_private_snapshot:
+    action: receive
+    channel:
+      $ref: '#/channels/private_snapshot'
+    summary: 'Private: initial account snapshot (trade-event)'
+  receive_private_order_update:
+    action: receive
+    channel:
+      $ref: '#/channels/private_order_update'
+    summary: 'Private: order/position/collateral updates'
+  receive_private_asset_updates:
+    action: receive
+    channel:
+      $ref: '#/channels/private_asset_updates'
+    summary: 'Private: asset movement updates'
+  receive_private_funding_settlement:
+    action: receive
+    channel:
+      $ref: '#/channels/private_funding_settlement'
+    summary: 'Private: funding settlement'
+components:
+  messages:
+    metadataMessage:
+      name: metadataMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    ticker_allMessage:
+      name: ticker_allMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    tickerMessage:
+      name: tickerMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    klineMessage:
+      name: klineMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    depthMessage:
+      name: depthMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    tradesMessage:
+      name: tradesMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    funding_rateMessage:
+      name: funding_rateMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    private_snapshotMessage:
+      name: private_snapshotMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    private_order_updateMessage:
+      name: private_order_updateMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    private_asset_updatesMessage:
+      name: private_asset_updatesMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'
+    private_funding_settlementMessage:
+      name: private_funding_settlementMessage
+      contentType: application/json
+      payload:
+        type: object
+        description: 'Authored spec: payload fields per official docs at x-source; not fully typed here.'

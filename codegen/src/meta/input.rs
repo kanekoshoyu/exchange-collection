@@ -227,12 +227,15 @@ impl InputFileParameter {
         // "binance", "ws", "asyncapi"
         let str_vec: Vec<&str> = rest.split("_").collect();
 
-        if str_vec.len() != 3 {
+        if str_vec.len() < 3 {
             return Err(eyre::eyre!("invalid format"));
         }
-        let exchange = str_vec[0].to_string();
-        let protocol = Protocol::from_str(str_vec[1])?;
-        let format = ApiFileFormat::from_str(str_vec[2])?;
+        // parse from the right: variant ids may contain underscores,
+        // e.g. aster_futures_rest_openapi, bitget_uta_v3_ws_asyncapi
+        let n = str_vec.len();
+        let exchange = str_vec[..n - 2].join("_");
+        let protocol = Protocol::from_str(str_vec[n - 2])?;
+        let format = ApiFileFormat::from_str(str_vec[n - 1])?;
 
         let version = match format {
             ApiFileFormat::OpenApi => {

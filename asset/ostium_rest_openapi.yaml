@@ -1,0 +1,4756 @@
+# Official Ostium Builder API OpenAPI 3.1, vendored 2026-12-23 from https://docs.ostium.com/api-reference/openapi.json (JSON->YAML, +x-source-* only).
+openapi: 3.1.0
+info:
+  title: Ostium Builder API
+  version: 1.0.0
+  description: 'REST API for the Ostium Builder SDK and integrating partners: live prices, depth, OHLC, and market hours.
+
+
+    ## Authentication
+
+
+    **None required today.**
+
+
+    ## Quick start
+
+
+    1. **Snapshot** — `GET /v1/prices` (or `GET /v1/prices/{pair}`) for an initial board.
+
+    2. **Stream** — connect to `WS /v1/prices/stream` for live ticks — see the **Price Stream** section.
+
+    3. **Candles** — `POST /v1/ohlc` for historical OHLC.
+
+    4. **Sessions** — `GET /v1/market-hours` for calendars (cache it; use tick flags for “open right now”). The pair list
+    is under **Markets**.
+
+    5. **Depth** — `GET /v1/depth/{pair}/quote` for the price a given size actually gets.
+
+    6. **Status** — `GET /v1/status` to check the price feed is live before relying on quotes.
+
+
+    Typed clients: use `@ostium/builder-sdk`, or generate one from this document with any OpenAPI 3.1 client generator.
+
+
+    ## Rate limits
+
+
+    Applied per IP. Most limits are per route; where a group of endpoints shares one budget the endpoint''s own description
+    says so. Every rate-limited response carries `x-ratelimit-limit`, `x-ratelimit-remaining`, and `x-ratelimit-reset`; 429s
+    add `retry-after`. **Read the headers** — do not hard-code the documented figures.
+
+
+    ## Errors
+
+
+    Two envelopes:
+
+
+    - **Framework** — `{ "error": "<Status Name>", "message": "..." }` (optional `issues` / `details`).
+
+    - **Upstream proxy** — `{ "error": "<human message>" }` from OHLC failures.
+
+
+    `error` means different things across the two shapes — do not switch on it alone until a future major version unifies
+    them.
+
+
+    Every response carries `x-request-id`. Quote it when reporting a problem.
+
+
+    ## Hosts
+
+
+    Each chain is served by exactly one host, because an environment''s oracle publishers are only
+
+    registered against its own chain''s verifier. Sending a chain to the other host is refused with a
+
+    400 naming the one that works.
+
+
+    - Production (Arbitrum One, `chainId` 42161): `https://builder.prod.bedrock.ostium.io`
+
+    - Staging (Arbitrum Sepolia, `chainId` 421614): `https://builder.stage.bedrock.ostium.io`
+
+
+    Read endpoints — `/v1/pairs`, `/v1/trades`, `/v1/prices`, depth — have no publisher
+
+    dependency and serve both chains from either host. Only `/v1/orders` is pinned.
+
+    '
+  x-source-url: https://docs.ostium.com/api-reference/openapi.json
+  x-source-sha256: 7c7b5135dc620c52860a9c597dcc88b533e3109560f9a74d4a89084e7811c398
+  x-collected: '2026-12-23'
+servers:
+- url: https://builder.prod.bedrock.ostium.io
+  description: Production (Arbitrum One)
+- url: https://builder.stage.bedrock.ostium.io
+  description: Staging (Arbitrum Sepolia)
+tags:
+- name: Prices
+  description: Live prices and historical candles
+- name: Price Stream
+  description: 'Live prices over a WebSocket. This section is the contract — everything below is what the
+
+    server actually sends.
+
+
+    ### Connecting
+
+
+    ```
+
+    wss://builder.prod.bedrock.ostium.io/v1/prices/stream?pairs=BTC-USD,ETH-USD
+
+    ```
+
+
+    `?pairs=` is optional; omit it to receive every asset. No authentication, though the handshake is
+
+    capped — see **Limits**. Browser clients are subject to an origin allowlist; a rejected upgrade is
+
+    closed with a bare `403`.
+
+
+    ### Server messages
+
+
+    One snapshot on connect, carrying the `seq` baseline for every asset:
+
+
+    ```json
+
+    { "type": "snapshot", "seq": { "BTC-USD": 41 }, "data": [{ "pair": "BTC-USD", "bid": 1, "mid": 1, "ask": 1 }] }
+
+    ```
+
+
+    Then one frame per tick:
+
+
+    ```json
+
+    { "type": "tick", "seq": 42, "data": { "pair": "BTC-USD", "bid": 1, "mid": 1, "ask": 1 } }
+
+    ```
+
+
+    `data` is byte-identical to a row from `GET /v1/prices` — `seq` sits on the frame, not inside it,
+
+    so the tick payload stays the same shape as REST.
+
+
+    | `type` | Sent when |
+
+    | --- | --- |
+
+    | `snapshot` | Once, on connect |
+
+    | `tick` | A price updates |
+
+    | `gap` | Ticks were dropped for you — precedes the next frame you receive |
+
+    | `ack` | Your `subscribe`/`unsubscribe` was applied |
+
+    | `error` | Your message was rejected; the filter is unchanged |
+
+
+    ### Client messages
+
+
+    ```json
+
+    { "type": "subscribe",   "pairs": ["EUR-USD"] }
+
+    { "type": "unsubscribe", "pairs": ["EUR-USD"] }
+
+    ```
+
+
+    Every message gets exactly one reply — an `ack` carrying `pairCount` (the number of assets you now
+
+    receive; `null` is all of them, `0` is none), or an `error` carrying a `code` of `malformed`,
+
+    `unknown_type`, `invalid_pairs`, `no_filter` or `rate_limited`.
+
+
+    ```json
+
+    { "type": "ack",   "for": "subscribe", "pairCount": 2 }
+
+    { "type": "error", "code": "no_filter", "message": "..." }
+
+    ```
+
+
+    Filters only widen. `subscribe` on an unfiltered connection is a no-op acked with
+
+    `"pairCount": null` — to narrow, reconnect with `?pairs=`. `unsubscribe` needs a filtered
+
+    connection and is rejected with `no_filter` otherwise. Unsubscribing your last asset leaves you
+
+    receiving nothing (`"pairCount": 0`), which `subscribe` recovers without reconnecting.
+
+
+    ### Detecting loss
+
+
+    Delivery is best effort, but loss is **detectable**. If more than 1 MB is buffered for a slow
+
+    client, ticks are dropped rather than queued — and you are told:
+
+
+    ```json
+
+    { "type": "gap", "dropped": 17 }
+
+    ```
+
+
+    `seq` is a per-asset counter, so a jump between consecutive `tick` frames for one asset means you
+
+    missed that many. Baseline each asset from the `snapshot`, then compare.
+
+
+    Two limits on what `seq` can tell you. It is **per connection** — process-wide, not global, so it
+
+    does not survive a reconnect and is not comparable across replicas. And there is **no replay**: the
+
+    stream tells you that you fell behind, not what you missed, so recover by re-reading
+
+    `GET /v1/prices`.
+
+
+    Assets with no trading schedule are omitted entirely, from the snapshot and from ticks. A missing
+
+    asset is not a signal that its market is closed.
+
+
+    ### Limits
+
+
+    Per pod, so the effective ceiling scales with replica count. Read the headers on a rejected
+
+    upgrade rather than hard-coding these.
+
+
+    | Limit | Default | Rejected with |
+
+    | --- | --- | --- |
+
+    | Connections per IP | 20 | `429` |
+
+    | Connections in total | 500 | `503` |
+
+    | Upgrades per IP per minute | 60 | `429` |
+
+    | Client messages per socket per minute | 120 | `error`, `code: "rate_limited"` |
+
+
+    Rejected upgrades carry `Retry-After`.
+
+
+    ### Heartbeat
+
+
+    The server pings every 30 seconds and terminates a connection that has not ponged since the
+
+    previous ping. Browsers pong automatically; other clients need a library that does. On shutdown the
+
+    server closes with `1001 going away` after draining.'
+  x-traitTag: true
+- name: Liquidity
+  description: What a given trade size actually costs, priced against the live impact model
+- name: Markets
+  description: 'What is listed and when it trades.
+
+
+    ### Pairs
+
+
+    Every pair on Ostium. Use `id` wherever a request takes a `pairIndex`, and the symbol wherever
+
+    one takes a `pair`. Do not infer the id from a row''s position — read the column.
+
+
+    A pair marked `not yet` in **Tradeable** is listed on chain but has no open-interest ceiling, so
+
+    it cannot be traded and `GET /v1/depth/{pair}` answers `503` for it (the `/quote`
+
+    sub-resource still prices it, with `availableNotionalUsd: 0`). It is shown rather than hidden so
+
+    the ids either side of it stay right.
+
+
+    Note `GET /v1/pairs` returns the subgraph''s own spelling in `from`/`to`, which for renamed
+
+    assets is the legacy one — `SPX` where this table says `US500`. The table uses the symbol the
+
+    price and depth endpoints expect.
+
+
+    <!-- MARKETS:START -->
+
+    | id | Pair | Tradeable |
+
+    | -- | ---- | --------- |
+
+    | 0 | `BTC-USD` | yes |
+
+    | 1 | `ETH-USD` | yes |
+
+    | 2 | `EUR-USD` | yes |
+
+    | 3 | `GBP-USD` | yes |
+
+    | 4 | `USD-JPY` | yes |
+
+    | 5 | `XAU-USD` | yes |
+
+    | 6 | `XCU-USD` | yes |
+
+    | 7 | `WTI-USD` | yes |
+
+    | 8 | `XAG-USD` | yes |
+
+    | 9 | `SOL-USD` | yes |
+
+    | 10 | `US500-USD` | yes |
+
+    | 11 | `US30-USD` | yes |
+
+    | 12 | `US100-USD` | yes |
+
+    | 13 | `JP225-JPY` | yes |
+
+    | 14 | `UK100-GBP` | yes |
+
+    | 15 | `GER40-EUR` | yes |
+
+    | 16 | `USD-CAD` | yes |
+
+    | 17 | `USD-MXN` | yes |
+
+    | 18 | `NVDA-USD` | yes |
+
+    | 19 | `GOOG-USD` | yes |
+
+    | 20 | `AMZN-USD` | yes |
+
+    | 21 | `META-USD` | yes |
+
+    | 22 | `TSLA-USD` | yes |
+
+    | 23 | `AAPL-USD` | yes |
+
+    | 24 | `MSFT-USD` | yes |
+
+    | 25 | `USD-CHF` | yes |
+
+    | 26 | `AUD-USD` | yes |
+
+    | 27 | `NZD-USD` | yes |
+
+    | 28 | `XPD-USD` | yes |
+
+    | 29 | `XPT-USD` | yes |
+
+    | 30 | `HK50-HKD` | yes |
+
+    | 31 | `COIN-USD` | yes |
+
+    | 32 | `HOOD-USD` | yes |
+
+    | 33 | `MSTR-USD` | yes |
+
+    | 34 | `CRCL-USD` | yes |
+
+    | 35 | `BMNR-USD` | yes |
+
+    | 36 | `SBET-USD` | yes |
+
+    | 37 | `GLXY-USD` | yes |
+
+    | 38 | `BNB-USD` | yes |
+
+    | 39 | `XRP-USD` | yes |
+
+    | 40 | `TRX-USD` | yes |
+
+    | 41 | `HYPE-USD` | yes |
+
+    | 42 | `LINK-USD` | yes |
+
+    | 43 | `ADA-USD` | yes |
+
+    | 44 | `PLTR-USD` | yes |
+
+    | 45 | `AMD-USD` | yes |
+
+    | 46 | `NFLX-USD` | yes |
+
+    | 47 | `ORCL-USD` | yes |
+
+    | 48 | `RIVN-USD` | yes |
+
+    | 49 | `COST-USD` | yes |
+
+    | 50 | `XOM-USD` | yes |
+
+    | 51 | `CVX-USD` | yes |
+
+    | 52 | `URA-USD` | yes |
+
+    | 53 | `USD-KRW` | not yet |
+
+    | 54 | `KR2550-USD` | yes |
+
+    | 55 | `BRENT-USD` | yes |
+
+    | 56 | `GEV-USD` | yes |
+
+    | 57 | `SHEL-USD` | yes |
+
+    | 58 | `UNG-USD` | yes |
+
+    | 59 | `XLE-USD` | yes |
+
+    | 60 | `ARM-USD` | yes |
+
+    | 61 | `ASML-USD` | yes |
+
+    | 62 | `AVGO-USD` | yes |
+
+    | 63 | `CAT-USD` | yes |
+
+    | 64 | `INTC-USD` | yes |
+
+    | 65 | `SMCI-USD` | yes |
+
+    | 66 | `TSM-USD` | yes |
+
+    | 67 | `MU-USD` | yes |
+
+    | 68 | `SNDK-USD` | yes |
+
+    | 69 | `HYG-USD` | yes |
+
+    | 70 | `TLT-USD` | yes |
+
+    | 71 | `MP-USD` | yes |
+
+    | 72 | `DRAM-USD` | yes |
+
+    | 73 | `REMX-USD` | yes |
+
+    | 74 | `BB-USD` | yes |
+
+    | 75 | `CRWV-USD` | yes |
+
+    | 76 | `DELL-USD` | yes |
+
+    | 77 | `MRNA-USD` | yes |
+
+    | 78 | `MRVL-USD` | yes |
+
+    | 79 | `NBIS-USD` | yes |
+
+    | 80 | `LLY-USD` | yes |
+
+    | 81 | `SKHY-USD` | yes |
+
+    | 82 | `SPCX-USD` | yes |
+
+    <!-- MARKETS:END -->'
+- name: Portfolio
+  description: A wallet's open positions, resting orders and executed history
+- name: Orders
+  description: 'Partner-signed intents executed as a single transaction — the position opens or closes and fills, or the whole
+    call reverts. Onboarding lives here too: it is the one-time step every order depends on.'
+- name: Status
+  description: Whether the API is answering usefully right now
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: HTTP status name, e.g. "Bad Request"
+          example: Bad Request
+        message:
+          type: string
+          description: Human-readable detail
+          example: Validation failed
+        issues:
+          type: array
+          items: {}
+          description: Raw zod issue array — present on validation failures only
+        details:
+          description: Optional structured detail from the thrower
+      required:
+      - error
+      - message
+    UpstreamErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Human-readable failure message (not an HTTP status name)
+          example: Failed to reach OHLC upstream.
+      required:
+      - error
+    PairRef:
+      type: object
+      properties:
+        id:
+          type: string
+          example: '0'
+        from:
+          type: string
+          example: BTC
+        to:
+          type: string
+          example: USD
+      required:
+      - id
+      - from
+      - to
+      description: The subgraph's own spelling, which for renamed assets is the legacy one (`SPX`, not `US500`). Every other
+        endpoint speaks the current symbol.
+    OpenPosition:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Subgraph row id
+          example: '151146'
+        tradeID:
+          type: string
+          description: Trade slot id — pass this to `POST /v1/orders` to close it
+          example: '151146'
+        tradeType:
+          type: string
+          description: How the position was opened
+          example: Market
+        index:
+          type: string
+          description: Slot index within the pair
+          example: '3'
+        trader:
+          type: string
+          description: Owning wallet, lowercase
+        isBuy:
+          type: boolean
+          description: Long when true, short when false
+        isOpen:
+          type: boolean
+          description: Always true on this endpoint
+        isDayTrade:
+          type: boolean
+          description: Opened under day-trade margin
+        openPrice:
+          type:
+          - number
+          - 'null'
+          description: Entry price
+          example: 77498.43
+        stopLossPrice:
+          type:
+          - number
+          - 'null'
+          description: Stop loss, 0 when unset
+          example: 0
+        takeProfitPrice:
+          type:
+          - number
+          - 'null'
+          description: Take profit, 0 when unset
+          example: 147247.02
+        collateral:
+          type:
+          - number
+          - 'null'
+          description: Margin posted, in USDC
+          example: 49.2
+        notionalInUsd:
+          type:
+          - number
+          - 'null'
+          description: Position size in USD — collateral x leverage
+          example: 492
+        notionalInUnits:
+          type:
+          - number
+          - 'null'
+          description: The same size as a quantity of the base asset
+          example: 0.00634851
+        leverage:
+          type:
+          - number
+          - 'null'
+          description: Multiple of collateral, e.g. 10 for 10x
+          example: 10
+        openingFee:
+          type:
+          - number
+          - 'null'
+          description: Total charged at open, in USDC
+          example: 0.8
+        builder:
+          type: string
+          description: Builder code the trade was opened with
+        builderFee:
+          type:
+          - number
+          - 'null'
+          description: Fee attributed to that builder, in USDC
+          example: 0
+        closeInitiated:
+          type: string
+          description: Non-zero once a close is in flight
+          example: '0'
+        timestamp:
+          type: string
+          description: When the position opened, unix seconds
+          example: '1787942238'
+        pair:
+          $ref: '#/components/schemas/PairRef'
+        markPrice:
+          type: number
+          description: Mid price the block was valued at — indicative, not executable
+          example: 78502.04
+        unrealizedPnl:
+          type: number
+          description: Price PnL alone, in USDC. Capped at +900% / -100% of collateral
+          example: 6.371419
+        fundingFee:
+          type: number
+          description: Funding owed by the position, in USDC. Positive is a charge. Reported as of the pair's last on-chain
+            update when that is over ~50k blocks old — see the endpoint notes
+          example: 13.623657
+        rolloverFee:
+          type: number
+          description: Rollover owed by the position, in USDC. Positive is a charge. Same staleness caveat as `fundingFee`
+          example: 0.052166
+        netPnl:
+          type: number
+          description: '`unrealizedPnl - fundingFee - rolloverFee`, in USDC'
+          example: -7.304404
+        netPnlPercent:
+          type: number
+          description: '`netPnl` as a percentage of collateral, floored at -100%'
+          example: -14.846349
+        netPnlAfterOpeningFee:
+          type: number
+          description: '`netPnl` with `openingFee` deducted too — PnL against the deposit rather than the position'
+          example: -8.104404
+        netPnlPercentAfterOpeningFee:
+          type: number
+          description: '`netPnlAfterOpeningFee` over collateral. Not floored at -100%, unlike `netPnlPercent`'
+          example: -16.472365
+        netValue:
+          type: number
+          description: Collateral + `netPnl`. Excludes the closing fee and the spread
+          example: 41.895596
+        liquidationPrice:
+          type:
+          - number
+          - 'null'
+          description: Price at which the position liquidates. `null` when it cannot be derived — never `0`, which on a long
+            would read as "only liquidates at zero"
+          example: 72290.25761850971
+      required:
+      - id
+      - tradeID
+      - tradeType
+      - index
+      - trader
+      - isBuy
+      - isOpen
+      - isDayTrade
+      - openPrice
+      - stopLossPrice
+      - takeProfitPrice
+      - collateral
+      - notionalInUsd
+      - notionalInUnits
+      - leverage
+      - openingFee
+      - builder
+      - builderFee
+      - closeInitiated
+      - timestamp
+      - pair
+    RestingOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Subgraph row id
+        trader:
+          type: string
+          description: Owning wallet, lowercase
+        isActive:
+          type: boolean
+          description: Always true on this endpoint
+        isBuy:
+          type: boolean
+          description: Opens long when true, short when false
+        isDayTrade:
+          type: boolean
+        limitType:
+          type: string
+          description: '`LIMIT` or `STOP`'
+          example: STOP
+        openPrice:
+          type:
+          - number
+          - 'null'
+          description: Trigger price
+          example: 1.16064
+        stopLossPrice:
+          type:
+          - number
+          - 'null'
+          description: Stop loss to attach once it fills, 0 when unset
+          example: 0
+        takeProfitPrice:
+          type:
+          - number
+          - 'null'
+          description: Take profit to attach once it fills, 0 when unset
+          example: 0
+        collateral:
+          type:
+          - number
+          - 'null'
+          description: Margin it will post, in USDC
+          example: 302.77119
+        notionalInUsd:
+          type:
+          - number
+          - 'null'
+          description: Size it will open, in USD
+          example: 1513.85595
+        notionalInUnits:
+          type:
+          - number
+          - 'null'
+          description: The same size in units of the base asset
+          example: 1304.3
+        leverage:
+          type:
+          - number
+          - 'null'
+          description: Multiple of collateral
+          example: 50
+        orderId:
+          type: string
+          description: On-chain order id
+          example: '2189730'
+        uniqueId:
+          type: string
+          description: Subgraph uniqueness key
+        block:
+          type: string
+          description: Block it was placed in
+        executionStarted:
+          type: string
+          description: Non-zero once execution is in flight
+          example: '0'
+        initiatedAt:
+          type: string
+          description: When it was placed, unix seconds
+          example: '1788164716'
+        updatedAt:
+          type: string
+          description: Last modification, unix seconds
+          example: '1788164716'
+        pair:
+          $ref: '#/components/schemas/PairRef'
+      required:
+      - id
+      - trader
+      - isActive
+      - isBuy
+      - isDayTrade
+      - limitType
+      - openPrice
+      - stopLossPrice
+      - takeProfitPrice
+      - collateral
+      - notionalInUsd
+      - notionalInUnits
+      - leverage
+      - orderId
+      - uniqueId
+      - block
+      - executionStarted
+      - initiatedAt
+      - updatedAt
+      - pair
+    OrderFill:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Subgraph row id
+        trader:
+          type: string
+          description: Owning wallet, lowercase
+        tradeID:
+          type: string
+          description: Trade slot this fill belongs to
+        limitID:
+          type: string
+          description: Resting order it came from, 0 for a market order
+          example: '0'
+        isBuy:
+          type: boolean
+        isPending:
+          type: boolean
+          description: Always false on this endpoint
+        isCancelled:
+          type: boolean
+          description: True for a cancellation rather than a fill
+        isDayTrade:
+          type: boolean
+        orderType:
+          type: string
+          description: '`Market`, `Limit` or `REMOVE_COLLATERAL`'
+          example: Market
+        orderAction:
+          type: string
+          description: '`Open`, `Close`, `TakeProfit`, `StopLoss`, `Liquidation`, `RemoveCollateral`, `CloseDayTrade`'
+          example: Open
+        cancelReason:
+          type: string
+          description: Why it was cancelled; empty on a fill
+          example: ''
+        price:
+          type:
+          - number
+          - 'null'
+          description: Fill price
+          example: 4511.41
+        priceAfterImpact:
+          type:
+          - number
+          - 'null'
+          description: Fill price once impact is applied
+          example: 4511.41
+        priceImpactP:
+          type:
+          - number
+          - 'null'
+          description: How far the fill moved from mid, as a percentage
+          example: 0.00483
+        collateral:
+          type:
+          - number
+          - 'null'
+          description: Margin involved, in USDC
+          example: 9.4
+        notionalInUsd:
+          type:
+          - number
+          - 'null'
+          description: Size in USD
+          example: 470
+        notionalInUnits:
+          type:
+          - number
+          - 'null'
+          description: Size in units of the base asset
+          example: 0.10264
+        leverage:
+          type:
+          - number
+          - 'null'
+          description: Multiple of collateral
+          example: 50
+        closePercent:
+          type:
+          - number
+          - 'null'
+          description: Portion of the position closed — 50 is half, 100 is all
+          example: 100
+        profitPercent:
+          type:
+          - number
+          - 'null'
+          description: PnL on this fill, as a percentage
+          example: -73.93
+        totalProfitPercent:
+          type:
+          - number
+          - 'null'
+          description: PnL on the position; a liquidation reads -100
+          example: -100
+        amountSentToTrader:
+          type:
+          - number
+          - 'null'
+          description: USDC returned to the wallet
+          example: 0
+        fundingFee:
+          type:
+          - number
+          - 'null'
+          description: Funding settled by this fill, in USDC
+          example: 0
+        rolloverFee:
+          type:
+          - number
+          - 'null'
+          description: Rollover settled by this fill, in USDC
+          example: 0.124008
+        closeFee:
+          type:
+          - number
+          - 'null'
+          description: Closing fee, in USDC
+          example: 0
+        liquidationFee:
+          type:
+          - number
+          - 'null'
+          description: Paid to the liquidator, in USDC
+          example: 2.327023
+        devFee:
+          type:
+          - number
+          - 'null'
+          description: Protocol fee, in USDC
+          example: 0
+        vaultFee:
+          type:
+          - number
+          - 'null'
+          description: Vault fee, in USDC
+          example: 0
+        oracleFee:
+          type:
+          - number
+          - 'null'
+          description: Oracle fee, in USDC
+          example: 0
+        builder:
+          type: string
+          description: Builder code
+        builderFee:
+          type:
+          - number
+          - 'null'
+          description: Fee attributed to that builder, in USDC
+          example: 0
+        initiatedAt:
+          type: string
+          description: When it was submitted, unix seconds
+        initiatedTx:
+          type: string
+          description: Submitting transaction
+        initiatedBlock:
+          type: string
+          description: Submitting block
+        executedAt:
+          type: string
+          description: When it settled, unix seconds
+          example: '1787933300'
+        executedTx:
+          type: string
+          description: Settling transaction
+        executedBlock:
+          type: string
+          description: Settling block
+        pair:
+          $ref: '#/components/schemas/PairRef'
+      required:
+      - id
+      - trader
+      - tradeID
+      - limitID
+      - isBuy
+      - isPending
+      - isCancelled
+      - isDayTrade
+      - orderType
+      - orderAction
+      - cancelReason
+      - price
+      - priceAfterImpact
+      - priceImpactP
+      - collateral
+      - notionalInUsd
+      - notionalInUnits
+      - leverage
+      - closePercent
+      - profitPercent
+      - totalProfitPercent
+      - amountSentToTrader
+      - fundingFee
+      - rolloverFee
+      - closeFee
+      - liquidationFee
+      - devFee
+      - vaultFee
+      - oracleFee
+      - builder
+      - builderFee
+      - initiatedAt
+      - initiatedTx
+      - initiatedBlock
+      - executedAt
+      - executedTx
+      - executedBlock
+      - pair
+    ListedPair:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The `pairIndex` to sign into an order intent
+          example: '0'
+        from:
+          type: string
+          description: Base asset, in the subgraph's spelling
+          example: BTC
+        to:
+          type: string
+          description: Quote asset
+          example: USD
+        symbol:
+          type: string
+          description: The pair as the price and depth endpoints name it
+          example: BTC-USD
+        feed:
+          type: string
+          description: Oracle feed id
+        group:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          required:
+          - id
+          - name
+          description: Asset class, e.g. crypto, forex, indices
+        maxLeverage:
+          type:
+          - number
+          - 'null'
+          description: Highest leverage this pair allows, override resolved
+          example: 100
+        minLeverage:
+          type:
+          - number
+          - 'null'
+          description: Lowest leverage this pair allows
+          example: 1
+        lastTradePrice:
+          type:
+          - number
+          - 'null'
+          description: Price of the last trade on this pair
+          example: 78502.04
+        longOIInUnits:
+          type:
+          - number
+          - 'null'
+          description: Open long interest, in units of the base asset
+          example: 0.783
+        shortOIInUnits:
+          type:
+          - number
+          - 'null'
+          description: Open short interest, in units of the base asset
+          example: 1
+        maxOIInUsd:
+          type:
+          - number
+          - 'null'
+          description: Open-interest ceiling, in USD — not units
+          example: 6000000
+        volumeInUsd:
+          type:
+          - number
+          - 'null'
+          description: Cumulative traded volume, in USD
+          example: 8470145463
+        totalOpenTrades:
+          type: string
+          description: Positions currently open on this pair
+          example: '182'
+        totalOpenLimitOrders:
+          type: string
+          description: Resting orders on this pair
+          example: '7'
+        usageFeeP:
+          type: string
+          description: Raw subgraph value — precision undocumented
+          example: '0'
+        utilizationThresholdP:
+          type: string
+          description: Raw subgraph value — precision undocumented
+          example: '0'
+        curRollover:
+          type: string
+          description: Raw subgraph value — precision undocumented
+          example: '0'
+        lastFundingRate:
+          type: string
+          description: Raw subgraph value — precision undocumented
+        lastFundingTime:
+          type: string
+          description: Unix seconds
+        lastRolloverTime:
+          type: string
+          description: Unix seconds
+      required:
+      - id
+      - from
+      - to
+      - symbol
+      - feed
+      - group
+      - maxLeverage
+      - minLeverage
+      - lastTradePrice
+      - longOIInUnits
+      - shortOIInUnits
+      - maxOIInUsd
+      - volumeInUsd
+      - totalOpenTrades
+      - totalOpenLimitOrders
+      - usageFeeP
+      - utilizationThresholdP
+      - curRollover
+      - lastFundingRate
+      - lastFundingTime
+      - lastRolloverTime
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Numeric schedule id referenced by `markets`
+          example: 1
+        alwaysOpen:
+          type: boolean
+          enum:
+          - true
+          description: When true, the market has no session calendar
+        timezone:
+          type: string
+          description: IANA timezone for opening hours
+          example: America/New_York
+        openingHours:
+          type: array
+          items:
+            type: string
+          description: Weekly session windows in the schedule timezone, passed through from upstream. Day-name ranges (`Mo-Fr`),
+            and one entry may carry several comma-separated windows.
+          example:
+          - Mo-Th 00:00-24:00
+          - Fr 00:00-16:59
+          - Su 17:00-24:00
+        dayTradingHours:
+          type: object
+          properties:
+            from:
+              type: string
+              example: 09:30
+            to:
+              type: string
+              example: '16:00'
+          required:
+          - from
+          - to
+          description: Intraday day-trading window when applicable
+      required:
+      - id
+    PriceTick:
+      type: object
+      properties:
+        feed_id:
+          type: string
+          description: Opaque upstream feed identifier. Not a symbol and not stable across feeds — key on `pair`, not this.
+          example: '1'
+        pair:
+          type: string
+          description: Pair symbol as BASE-QUOTE
+          example: BTC-USD
+        from:
+          type: string
+          description: Base asset
+          example: BTC
+        to:
+          type: string
+          description: Quote asset
+          example: USD
+        bid:
+          type: number
+          description: Best bid in quote currency
+          example: 97421.5
+        mid:
+          type: number
+          description: Mid price in quote currency
+          example: 97422
+        ask:
+          type: number
+          description: Best ask in quote currency
+          example: 97422.5
+        isMarketOpen:
+          type: boolean
+          description: Whether the market session is open right now
+          example: true
+        isDayTradingClosed:
+          type: boolean
+          description: Whether day-trading is currently closed for this pair
+          example: false
+        secondsToToggleIsDayTradingClosed:
+          type: integer
+          description: Seconds until `isDayTradingClosed` is expected to flip
+          example: 3600
+        timestampSeconds:
+          type: integer
+          description: Tick time as Unix seconds — use this to judge freshness per pair
+          example: 1710000000
+        timestampMs:
+          type: integer
+          description: Gatherer grid-slot time in Unix ms (sub-second). Absent on feeds/reports that do not carry it yet.
+          example: 1710000000250
+        generatedTsMs:
+          type: integer
+          description: Aggregator finalization wall-clock in Unix ms — the "produced" instant. Use `received − generatedTsMs`
+            for true end-to-end latency. Absent on legacy reports.
+          example: 1710000000123
+      required:
+      - feed_id
+      - pair
+      - from
+      - to
+      - bid
+      - mid
+      - ask
+      - isMarketOpen
+      - isDayTradingClosed
+      - secondsToToggleIsDayTradingClosed
+      - timestampSeconds
+    PriceTickWithSchedule:
+      allOf:
+      - $ref: '#/components/schemas/PriceTick'
+      - type: object
+        properties:
+          schedule:
+            allOf:
+            - $ref: '#/components/schemas/Schedule'
+            - description: Trading schedule for this pair when known; omitted when none is mapped
+    OhlcCandle:
+      type: object
+      properties:
+        from:
+          type: string
+          description: Base asset
+          example: BTC
+        to:
+          type: string
+          description: Quote asset
+          example: USD
+        time:
+          type: integer
+          description: Candle open time, Unix **milliseconds**
+          example: 1710000000000
+        open:
+          type: number
+          example: 97000
+        high:
+          type: number
+          example: 97500
+        low:
+          type: number
+          example: 96800
+        close:
+          type: number
+          example: 97400
+      required:
+      - from
+      - to
+      - time
+      - open
+      - high
+      - low
+      - close
+    DepthQuoteSide:
+      type: object
+      properties:
+        price:
+          type: number
+          description: Volume-weighted average fill price for the whole size, after impact — the quantity the trading UI labels
+            "Avg Price". Not the marginal price at that depth.
+          example: 0.183092
+        impactBps:
+          type: number
+          description: Impact in basis points (1% = 100bps). The model derives the impacted price from mid, so this is also
+            exactly how far `price` sits from `mid`.
+          example: 5.6
+        availableNotionalUsd:
+          type: number
+          description: 'Remaining open-interest capacity on this side, in USD notional. A taker buy opens a long, so `ask`
+            is bounded by the long side and `bid` by the short side — the two differ, and neither is the raw cap. A `sizeUsd`
+            past this is still priced, but no such trade could open: compare the two before treating a quote as executable.'
+          example: 99952
+      required:
+      - price
+      - impactBps
+      - availableNotionalUsd
+      description: 'One side of the book, named by the price a taker gets: `ask` is a taker buy — opening a long, or closing
+        a short; `bid` is a taker sell — opening a short, or closing a long.'
+    TopOfBook:
+      type: object
+      properties:
+        bid:
+          type: number
+          example: 0.18291
+        ask:
+          type: number
+          example: 0.18306
+      required:
+      - bid
+      - ask
+    DepthLevel:
+      type: object
+      properties:
+        cumSizeUsd:
+          type: number
+          description: Cumulative USD notional at this level — each level prices one trade of that whole size, not an increment
+            on the level below. Summing levels is meaningless.
+          example: 5000
+        cumAvgPrice:
+          type: number
+          description: Average fill price for a single trade of that cumulative size
+          example: 0.182935
+        impactBps:
+          type: number
+          description: Impact in basis points
+          example: 0.56
+      required:
+      - cumSizeUsd
+      - cumAvgPrice
+      - impactBps
+  parameters: {}
+paths:
+  /v1/onboard:
+    post:
+      summary: One-time onboarding (gasless)
+      description: 'A one-time setup step, done gaslessly. Sign two EIP-712 messages offline, post the signatures here, and
+        we relay them on chain and pay for it — the partner never sends a transaction or needs ETH.
+
+
+        Restricted to allowlisted partner addresses. Contact us before integrating.
+
+
+        Send whichever parts you still need; at least one. They are relayed as a single atomic batch, so you are never left
+        with an allowance but no delegate. The response reads both values back from chain, so `state.missing` reflects what
+        is actually set rather than what we submitted.
+
+
+        ### The two signatures
+
+
+        **`delegation`** lets the OstiumAtomicTrading wrapper place trades for you.
+
+
+        - Domain: `{ name: "Ostium", version: "1", chainId, verifyingContract: <Trading> }`
+
+        - Type: `OstiumDelegation(address delegator, address delegate, uint256 nonce, uint256 expiry)`
+
+        - The verifying contract is **Trading**, but `delegate` is the **wrapper** — it is the contract that will call Trading
+        for you, so it is what Trading checks. Sending anything else is rejected.
+
+
+        **`permit`** grants the USDC allowance (ERC-2612).
+
+
+        - Domain: `{ name, version, chainId, verifyingContract: <USDC> }`
+
+        - Type: `Permit(address owner, address spender, uint256 value, uint256 nonce, uint256 deadline)`
+
+        - `spender` is **TradingStorage**, not Trading — different contracts.
+
+        - Read `name` and `version` from the token itself; they differ between deployments and a wrong domain produces a signature
+        that fails on chain.
+
+
+        Both nonces come from the chain at signing time — `Trading.delegatableNonces(partner)` and `USDC.nonces(partner)`.
+
+
+        ### Addresses
+
+
+        | | Arbitrum (42161) | Arbitrum Sepolia (421614) |
+
+        | --- | --- | --- |
+
+        | Trading | `0x6D0bA1f9996DBD8885827e1b2e8f6593e7702411` | `0x2A9B9c988393f46a2537B0ff11E98c2C15a95afe` |
+
+        | TradingStorage (permit spender) | `0xccd5891083a8acd2074690f65d3024e7d13d66e7` | `0x0b9F5243B29938668c9Cfbd7557A389EC7Ef88b8`
+        |
+
+        | USDC | `0xaf88d065e77c8cc2239327c5edb3a432268e5831` | `0xe73B11Fb1e3eeEe8AF2a23079A4410Fe1B370548` |
+
+        | OstiumAtomicTrading (delegate) | `0x5eB3960C3fd3274cD81fE5972e0de01084bDa325` | `0x32C06a3eC2A40DABf6A8f645f29321cB7236DAA3`
+        |
+
+
+        ### Two cases where you send only one half
+
+
+        **On Arbitrum Sepolia there is no permit.** The test token is a plain ERC-20 with no `permit` or `nonces`, so no permit
+        signature exists for it. Send `approve(<TradingStorage>, <amount>)` from the wallet, then post `delegation` alone.
+        Mainnet USDC does implement ERC-2612.
+
+
+        **A contract wallet can permit but not delegate.** `setDelegateWithSignature` uses `ecrecover`, which no EIP-1271
+        signature satisfies. Call `Trading.setDelegate(<OstiumAtomicTrading>)` from the wallet, then post `permit` alone.
+
+
+        ### Notes
+
+
+        - **Keep `expiry` and `deadline` short** — 30 minutes is plenty. Until one passes, anyone holding the signature can
+        relay it. They cannot redirect it: `delegate`, `spender` and `value` are all inside the signed bytes.
+
+        - **Numbers are decimal strings**, never JSON numbers. A uint256 nonce or a max allowance exceeds `Number.MAX_SAFE_INTEGER`,
+        and a rounded value no longer matches what you signed.
+
+
+        Rate limit: 10 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                chainId:
+                  anyOf:
+                  - type: number
+                    enum:
+                    - 42161
+                  - type: number
+                    enum:
+                    - 421614
+                  description: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)
+                partner:
+                  type: string
+                  pattern: ^0x[a-fA-F0-9]{40}$
+                  description: The address being onboarded, and the one that signed below.
+                delegation:
+                  type: object
+                  properties:
+                    delegate:
+                      type: string
+                      pattern: ^0x[a-fA-F0-9]{40}$
+                      description: Must be the OstiumAtomicTrading address for this chain — see the table above. It is the
+                        contract that will place your trades.
+                    nonce:
+                      type: string
+                      pattern: ^\d+$
+                      description: Read `Trading.delegatableNonces(partner)` at signing time and send that value.
+                    expiry:
+                      type: string
+                      pattern: ^\d+$
+                      description: Unix seconds after which the signature stops working. 30 minutes ahead is plenty.
+                    signature:
+                      type: string
+                      pattern: ^0x[a-fA-F0-9]{130}$
+                      description: 'The `OstiumDelegation` signature — 65 bytes. Must be an EOA signature: the contract recovers
+                        it with `ecrecover`, which no contract wallet can satisfy.'
+                  required:
+                  - delegate
+                  - nonce
+                  - expiry
+                  - signature
+                  description: Lets the wrapper trade for you. Omit if you have already delegated.
+                permit:
+                  type: object
+                  properties:
+                    value:
+                      type: string
+                      pattern: ^\d+$
+                      description: USDC allowance granted to TradingStorage, scaled by 1e6 — 100 USDC is `"100000000"`. It
+                        is consumed as you trade, so most integrations sign max uint256 and never come back.
+                    nonce:
+                      type: string
+                      pattern: ^\d+$
+                      description: Read `USDC.nonces(partner)` at signing time and send that value.
+                    deadline:
+                      type: string
+                      pattern: ^\d+$
+                      description: Unix seconds after which the signature stops working. 30 minutes ahead is plenty.
+                    signature:
+                      type: string
+                      pattern: ^0x([a-fA-F0-9]{2})+$
+                      description: The ERC-2612 `Permit` signature. 65 bytes from an EOA, or opaque bytes from a contract
+                        wallet — the token verifies it either way.
+                  required:
+                  - value
+                  - nonce
+                  - deadline
+                  - signature
+                  description: Grants the USDC allowance. Omit if you have already approved, and on Arbitrum Sepolia, where
+                    the test token has no `permit`.
+              required:
+              - chainId
+              - partner
+            example:
+              chainId: 42161
+              partner: '0x1111111111111111111111111111111111111111'
+              delegation:
+                delegate: '0x2222222222222222222222222222222222222222'
+                nonce: '0'
+                expiry: '1800000000'
+                signature: '0xabcd'
+              permit:
+                value: '1000000000000'
+                nonce: '0'
+                deadline: '1800000000'
+                signature: '0xabcd'
+      responses:
+        '200':
+          description: Relayed. `status` is the terminal on-chain outcome, not an acknowledgement.
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - confirmed
+                    - reverted
+                    description: '`confirmed` means both signatures applied on chain. `reverted` means neither did — the batch
+                      is atomic.'
+                  userOpHash:
+                    type: string
+                    description: Identifies the ERC-4337 user operation we submitted for you. Quote it if you need to ask
+                      us about a specific call.
+                    example: '0x8c8b184c3208dd11c0275a0cd5a62d0ef0fb4578d1f9b36569b2d346048af4f7'
+                  transactionHash:
+                    type: string
+                    description: The transaction it landed in — look it up on Arbiscan.
+                    example: '0x9cae473bf1c8d54da1d32138e7bbe1d2ca05213c98fe70945b402634aac13279'
+                  reason:
+                    type: string
+                    description: Why it reverted. Present only when `status` is `reverted`.
+                  state:
+                    type: object
+                    properties:
+                      onboarded:
+                        type: boolean
+                        description: True when nothing is left to do — you can start trading.
+                      missing:
+                        type: array
+                        items:
+                          type: string
+                          enum:
+                          - delegation
+                          - allowance
+                        description: What is still outstanding. Empty when `onboarded` is true.
+                        example: []
+                      delegate:
+                        type: string
+                        description: The address currently allowed to trade for you. Should be OstiumAtomicTrading; the zero
+                          address means no delegation is set.
+                        example: '0x32C06a3eC2A40DABf6A8f645f29321cB7236DAA3'
+                      allowance:
+                        type: string
+                        description: USDC that TradingStorage may spend, scaled by 1e6. Only checked against zero here — whether
+                          it is enough depends on the sizes you intend to trade.
+                    required:
+                    - onboarded
+                    - missing
+                    - delegate
+                    - allowance
+                    description: Your onboarding state, read back from chain rather than assumed from what was submitted.
+                      Absent if that read failed; the outcome above still stands.
+                required:
+                - status
+                - userOpHash
+                - transactionHash
+              example:
+                status: confirmed
+                userOpHash: '0xaaaa'
+                transactionHash: '0xbbbb'
+                state:
+                  onboarded: true
+                  missing: []
+                  delegate: '0x2222222222222222222222222222222222222222'
+                  allowance: '115792089237316195423570985008687907853269984665640564039457584007913129639935'
+        '400':
+          description: Validation failed
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '401':
+          description: A signature does not match the partner address
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: permit signature does not match the partner address
+        '403':
+          description: The address is not an allowlisted partner
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Forbidden
+                message: address is not a permitted partner
+        '413':
+          description: Request body is larger than the parser limit
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Payload Too Large
+                message: request entity too large
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '500':
+          description: Unexpected error
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal Server Error
+                message: Internal Server Error
+  /v1/trades:
+    get:
+      summary: Open positions for a wallet
+      description: "What the wallet is holding right now, newest first. A position appears the moment it fills and disappears\
+        \ the moment it closes — its closing fill then shows up in `GET /v1/orders`.\n\n### Reading a position\n\n```json\n\
+        {\n  \"tradeID\": \"151146\",\n  \"isBuy\": true,\n  \"openPrice\": 77498.43,\n  \"collateral\": 49.2,\n  \"notionalInUsd\"\
+        : 492,\n  \"notionalInUnits\": 0.00634851,\n  \"leverage\": 10,\n  \"openingFee\": 0.8,\n  \"pair\": { \"id\": \"\
+        0\", \"from\": \"BTC\", \"to\": \"USD\" }\n}\n```\n\nA 10x long on BTC-USD: 49.2 USDC of margin controlling 492 USD\
+        \ of exposure, which at an entry of 77,498.43 is 0.00634851 BTC. It cost 0.80 USDC to open.\n\n| Field | Means |\n\
+        | --- | --- |\n| `notionalInUsd` | Position size in USD — `collateral × leverage` |\n| `notionalInUnits` | The same\
+        \ size as a quantity of the base asset |\n| `openingFee` | Total charged at open, in USDC |\n| `builder` / `builderFee`\
+        \ | The builder code the trade was opened with, and its fee |\n| `isDayTrade` | Opened under day-trade margin, which\
+        \ closes at session end |\n\n`tradeID` is the handle you pass back to `POST /v1/orders` to close it.\n\n### Unrealized\
+        \ PnL\n\nEach position is also valued against the live mid price:\n\n| Field | Means |\n| --- | --- |\n| `markPrice`\
+        \ | Mid price the position was valued at |\n| `unrealizedPnl` | Price PnL, in USDC — capped at +900% / -100% of collateral\
+        \ |\n| `fundingFee` | Funding accrued so far. Positive is owed by the position |\n| `rolloverFee` | Rollover accrued\
+        \ so far. Positive is owed by the position |\n| `netPnl` | `unrealizedPnl - fundingFee - rolloverFee` |\n| `netPnlPercent`\
+        \ | `netPnl` over collateral, floored at -100% |\n| `netPnlAfterOpeningFee` | `netPnl - openingFee` |\n| `netPnlPercentAfterOpeningFee`\
+        \ | Over collateral, not floored |\n| `netValue` | `collateral + netPnl` |\n| `liquidationPrice` | Price at which\
+        \ the position liquidates, `null` if underivable |\n\n`collateral` is already net of `openingFee`, so use `netPnl`\
+        \ to measure the trade and `netPnlAfterOpeningFee` to measure the deposit.\n\n**Funding and rollover are reported\
+        \ as of the pair's last on-chain update** when that update is more than ~50,000 blocks old (roughly 3.5 hours). On\
+        \ a pair that quiet the two fees stop accruing in this response and step forward when the next trade on that pair\
+        \ lands — a close still settles the full amount. This matches what the Ostium UI shows.\n\n**Not a close quote.**\
+        \ `markPrice` is the feed mid, not either side of the book, and `netValue` deducts neither the spread nor the closing\
+        \ fee. Price a real close with `GET /v1/depth/{pair}/quote`.\n\n**The block may be absent.** When a position cannot\
+        \ be priced — no live price for the pair, or pair data briefly unavailable — all ten fields are omitted rather than\
+        \ returned as `0`, so test for `netPnl` instead of reading a missing block as flat. The position itself is always\
+        \ returned. A closed market still prices, from the last quote before close.\n\nWithin a present block, `liquidationPrice`\
+        \ is the one field that can independently be `null` (a pair with no leverage cap configured). It is never `0` for\
+        \ that case, because on a long that would read as \"only liquidates if the market goes to zero\".\n\nRate limit: 60\
+        \ requests per 10 seconds per IP. This budget is **shared across `/v1/pairs`, `/v1/trades`, `/v1/limits` and `GET\
+        \ /v1/orders`**, not counted per path. Read `x-ratelimit-*` for the live budget rather than assuming this figure."
+      tags:
+      - Portfolio
+      parameters:
+      - schema:
+          type: string
+          pattern: ^0x[a-fA-F0-9]{40}$
+          description: Trader wallet address (0x-prefixed, 40 hex characters)
+        required: true
+        description: Trader wallet address (0x-prefixed, 40 hex characters)
+        name: trader
+        in: query
+      - schema:
+          type: string
+          enum:
+          - '42161'
+          - '421614'
+          default: '42161'
+          description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        required: false
+        description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        name: chainId
+        in: query
+      - schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+          description: Maximum rows to return (1-1000)
+        required: false
+        description: Maximum rows to return (1-1000)
+        name: first
+        in: query
+      - schema:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 5000
+          default: 0
+          description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        required: false
+        description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        name: skip
+        in: query
+      responses:
+        '200':
+          description: Open positions
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trader:
+                    type: string
+                  chainId:
+                    type: integer
+                  first:
+                    type: integer
+                  skip:
+                    type: integer
+                  count:
+                    type: integer
+                  trades:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OpenPosition'
+                required:
+                - trader
+                - chainId
+                - first
+                - skip
+                - count
+                - trades
+              example:
+                trader: '0x98279066957a9eaf627d33983409a548cf3e2207'
+                chainId: 421614
+                first: 100
+                skip: 0
+                count: 1
+                trades:
+                - id: '151146'
+                  tradeID: '151146'
+                  tradeType: Market
+                  index: '3'
+                  trader: '0x98279066957a9eaf627d33983409a548cf3e2207'
+                  isBuy: true
+                  isOpen: true
+                  isDayTrade: false
+                  openPrice: 77498.43216816566
+                  stopLossPrice: 0
+                  takeProfitPrice: 147247.02111951474
+                  collateral: 49.2
+                  notionalInUsd: 492
+                  notionalInUnits: 0.006348515527803165
+                  leverage: 10
+                  openingFee: 0.8
+                  builder: '0x0000000000000000000000000000000000000000'
+                  builderFee: 0
+                  closeInitiated: '0'
+                  timestamp: '1787942238'
+                  pair:
+                    id: '0'
+                    from: BTC
+                    to: USD
+                  markPrice: 78502.04
+                  unrealizedPnl: 6.371419
+                  fundingFee: 13.623657
+                  rolloverFee: 0.052166
+                  netPnl: -7.304404
+                  netPnlPercent: -14.846349
+                  netPnlAfterOpeningFee: -8.104404
+                  netPnlPercentAfterOpeningFee: -16.472365853658538
+                  netValue: 41.895596
+                  liquidationPrice: 72290.25761850971
+        '400':
+          description: 'Validation failed — an invalid parameter value: unsupported chainId, out-of-range paging, or a malformed
+            trader address on the endpoints that take one'
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '502':
+          description: The Ostium subgraph was unreachable, timed out, or rejected the query
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Gateway
+                message: Failed to reach the Ostium subgraph.
+  /v1/limits:
+    get:
+      summary: Limit/stop orders for a wallet
+      description: "Orders the wallet has placed that have not filled or been cancelled — its resting book.\n\n**Nothing here\
+        \ has executed.** These are not positions: when one fills it becomes a position in `GET /v1/trades` and a fill in\
+        \ `GET /v1/orders`, and leaves this list.\n\n### Reading a resting order\n\n```json\n{\n  \"limitType\": \"STOP\"\
+        ,\n  \"isBuy\": false,\n  \"openPrice\": 1.16064,\n  \"collateral\": 302.77,\n  \"leverage\": 50,\n  \"pair\": { \"\
+        id\": \"2\", \"from\": \"EUR\", \"to\": \"USD\" }\n}\n```\n\nA short on EUR-USD waiting to trigger at 1.16064, which\
+        \ will open with 302.77 USDC at 50x.\n\n| `limitType` | Triggers |\n| --- | --- |\n| `LIMIT` | When price reaches\
+        \ `openPrice` from the favourable side |\n| `STOP` | When price breaks through `openPrice` |\n\n`stopLossPrice` and\
+        \ `takeProfitPrice` are the exits that will be attached to the position once it opens, and are `0` when unset.\n\n\
+        Rate limit: 60 requests per 10 seconds per IP. This budget is **shared across `/v1/pairs`, `/v1/trades`, `/v1/limits`\
+        \ and `GET /v1/orders`**, not counted per path. Read `x-ratelimit-*` for the live budget rather than assuming this\
+        \ figure."
+      tags:
+      - Portfolio
+      parameters:
+      - schema:
+          type: string
+          pattern: ^0x[a-fA-F0-9]{40}$
+          description: Trader wallet address (0x-prefixed, 40 hex characters)
+        required: true
+        description: Trader wallet address (0x-prefixed, 40 hex characters)
+        name: trader
+        in: query
+      - schema:
+          type: string
+          enum:
+          - '42161'
+          - '421614'
+          default: '42161'
+          description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        required: false
+        description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        name: chainId
+        in: query
+      - schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+          description: Maximum rows to return (1-1000)
+        required: false
+        description: Maximum rows to return (1-1000)
+        name: first
+        in: query
+      - schema:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 5000
+          default: 0
+          description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        required: false
+        description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        name: skip
+        in: query
+      responses:
+        '200':
+          description: Resting orders
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trader:
+                    type: string
+                  chainId:
+                    type: integer
+                  first:
+                    type: integer
+                  skip:
+                    type: integer
+                  count:
+                    type: integer
+                  limits:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RestingOrder'
+                required:
+                - trader
+                - chainId
+                - first
+                - skip
+                - count
+                - limits
+              example:
+                trader: '0x609dfb78434525c766f439d61c205dff48c9a264'
+                chainId: 42161
+                first: 100
+                skip: 0
+                count: 1
+                limits:
+                - id: '0x609dfb78434525c766f439d61c205dff48c9a264_2_0'
+                  trader: '0x609dfb78434525c766f439d61c205dff48c9a264'
+                  isActive: true
+                  isBuy: false
+                  isDayTrade: false
+                  limitType: STOP
+                  openPrice: 1.16064
+                  stopLossPrice: 0
+                  takeProfitPrice: 0
+                  collateral: 302.77119
+                  notionalInUsd: 1513.85595
+                  notionalInUnits: 1304.3
+                  leverage: 50
+                  orderId: '2189730'
+                  initiatedAt: '1788164716'
+                  updatedAt: '1788164716'
+                  pair:
+                    id: '2'
+                    from: EUR
+                    to: USD
+        '400':
+          description: 'Validation failed — an invalid parameter value: unsupported chainId, out-of-range paging, or a malformed
+            trader address on the endpoints that take one'
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '502':
+          description: The Ostium subgraph was unreachable, timed out, or rejected the query
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Gateway
+                message: Failed to reach the Ostium subgraph.
+  /v1/orders:
+    get:
+      summary: Order history for a wallet
+      description: "Everything that has already happened, newest first: fills of every kind and the orders that were cancelled.\
+        \ Pending orders are excluded — they have not happened yet.\n\n### Narrowing the log\n\n| Want | Send |\n| --- | ---\
+        \ |\n| Fills only | `isCancelled=false` |\n| Cancellations only | `isCancelled=true` |\n| Both | omit `isCancelled`\
+        \ |\n| One kind of event | `orderAction=Open` |\n| The last 7 days | `since=<unix seconds>` |\n\n`orderAction` is\
+        \ one of `Open`, `Close`, `TakeProfit`, `StopLoss`, `Liquidation`, `RemoveCollateral`, `CloseDayTrade`. Bounding by\
+        \ `since` rather than paging by `skip` is the better way through a long history — it is indexed on execution time.\n\
+        \n### Reading a fill\n\n```json\n{\n  \"orderAction\": \"Liquidation\",\n  \"price\": 4511.41,\n  \"collateral\":\
+        \ 9.4,\n  \"leverage\": 50,\n  \"closePercent\": 100,\n  \"profitPercent\": -73.93,\n  \"totalProfitPercent\": -100,\n\
+        \  \"amountSentToTrader\": 0,\n  \"liquidationFee\": 2.327023,\n  \"pair\": { \"id\": \"5\", \"from\": \"XAU\", \"\
+        to\": \"USD\" }\n}\n```\n\nA liquidated XAU-USD position: the whole position closed, the trader got nothing back,\
+        \ and 2.33 USDC went to the liquidator.\n\n| Field | Means |\n| --- | --- |\n| `closePercent` | How much of the position\
+        \ this fill closed — `50` is half, `100` is all |\n| `profitPercent` | PnL on this fill, as a percentage |\n| `totalProfitPercent`\
+        \ | PnL on the position as a whole; a liquidation reads `-100` |\n| `amountSentToTrader` | USDC actually returned\
+        \ to the wallet |\n| `priceImpactP` | How far the fill moved from mid, as a percentage |\n\nThose four are populated\
+        \ on closing fills; on an `Open` they are `0`. Fee fields (`fundingFee`, `rolloverFee`, `closeFee`, `liquidationFee`,\
+        \ `devFee`, `vaultFee`, `oracleFee`) are USDC amounts settled by this fill.\n\nRate limit: 60 requests per 10 seconds\
+        \ per IP. This budget is **shared across `/v1/pairs`, `/v1/trades`, `/v1/limits` and `GET /v1/orders`**, not counted\
+        \ per path. Read `x-ratelimit-*` for the live budget rather than assuming this figure."
+      tags:
+      - Portfolio
+      parameters:
+      - schema:
+          type: string
+          pattern: ^0x[a-fA-F0-9]{40}$
+          description: Trader wallet address (0x-prefixed, 40 hex characters)
+        required: true
+        description: Trader wallet address (0x-prefixed, 40 hex characters)
+        name: trader
+        in: query
+      - schema:
+          type: string
+          enum:
+          - '42161'
+          - '421614'
+          default: '42161'
+          description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        required: false
+        description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        name: chainId
+        in: query
+      - schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+          description: Maximum rows to return (1-1000)
+        required: false
+        description: Maximum rows to return (1-1000)
+        name: first
+        in: query
+      - schema:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 5000
+          default: 0
+          description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        required: false
+        description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        name: skip
+        in: query
+      - schema:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          default: 0
+          description: Only orders executed at or after this Unix timestamp in seconds
+        required: false
+        description: Only orders executed at or after this Unix timestamp in seconds
+        name: since
+        in: query
+      - schema:
+          type: string
+          pattern: ^[A-Za-z]{1,32}$
+          description: 'Filter by action: Open, Close, TakeProfit, StopLoss, Liquidation, RemoveCollateral'
+        required: false
+        description: 'Filter by action: Open, Close, TakeProfit, StopLoss, Liquidation, RemoveCollateral'
+        name: orderAction
+        in: query
+      - schema:
+          type: string
+          enum:
+          - 'true'
+          - 'false'
+          description: Filter to cancelled orders only, or to fills only. Omit for both
+        required: false
+        description: Filter to cancelled orders only, or to fills only. Omit for both
+        name: isCancelled
+        in: query
+      responses:
+        '200':
+          description: Executed and cancelled orders
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trader:
+                    type: string
+                  chainId:
+                    type: integer
+                  since:
+                    type: integer
+                  first:
+                    type: integer
+                  skip:
+                    type: integer
+                  orderAction:
+                    type: string
+                  isCancelled:
+                    type: boolean
+                  count:
+                    type: integer
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderFill'
+                required:
+                - trader
+                - chainId
+                - since
+                - first
+                - skip
+                - count
+                - orders
+              example:
+                trader: '0x98279066957a9eaf627d33983409a548cf3e2207'
+                chainId: 421614
+                since: 0
+                first: 100
+                skip: 0
+                count: 1
+                orders:
+                - id: '151106'
+                  trader: '0x98279066957a9eaf627d33983409a548cf3e2207'
+                  tradeID: '150888'
+                  orderType: Limit
+                  orderAction: Liquidation
+                  isPending: false
+                  isCancelled: false
+                  isBuy: true
+                  price: 4511.405815742312
+                  priceAfterImpact: 4511.405815742312
+                  priceImpactP: 0.004830506038704215
+                  collateral: 9.4
+                  notionalInUsd: 470
+                  notionalInUnits: 0.10264007472684976
+                  leverage: 50
+                  closePercent: 100
+                  profitPercent: -73.925212
+                  totalProfitPercent: -100
+                  amountSentToTrader: 0
+                  rolloverFee: 0.124008
+                  liquidationFee: 2.327023
+                  builderFee: 0
+                  executedAt: '1787933300'
+                  executedTx: '0x7557adb054fb04cbb71833ad344bd7f2e2937ea9ab44b53bce21c885a7af1147'
+                  pair:
+                    id: '5'
+                    from: XAU
+                    to: USD
+        '400':
+          description: 'Validation failed — an invalid parameter value: unsupported chainId, out-of-range paging, or a malformed
+            trader address on the endpoints that take one'
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '502':
+          description: The Ostium subgraph was unreachable, timed out, or rejected the query
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Gateway
+                message: Failed to reach the Ostium subgraph.
+    post:
+      summary: Submit an order
+      description: "One endpoint, three actions. `type` picks between opening a position, closing one (fully or partially),\
+        \ and withdrawing collateral from one. Pick the variant in the request body below to see the fields each needs.\n\n\
+        ### Reading the response\n\n**`status` is the answer, not the HTTP code.** A `200` means the order was submitted and\
+        \ settled; `status` says how it settled:\n\n| `status` | What happened |\n| --- | --- |\n| `filled` | It executed.\
+        \ `execution` carries the `tradeId` and the resulting amounts. |\n| `reverted` | It reached the chain and changed\
+        \ nothing. `reason` says why. |\n\n### Signing\n\nEvery intent is an EIP-712 signature under this domain:\n\n```json\n\
+        {\n  \"name\": \"OstiumAtomicTrading\",\n  \"version\": \"1\",\n  \"chainId\": 42161,\n  \"verifyingContract\": \"\
+        0x5eB3960C3fd3274cD81fE5972e0de01084bDa325\"\n}\n```\n\nOn Arbitrum Sepolia (`421614`) it is a different contract,\
+        \ so the domain differs too:\n\n```json\n{\n  \"name\": \"OstiumAtomicTrading\",\n  \"version\": \"1\",\n  \"chainId\"\
+        : 421614,\n  \"verifyingContract\": \"0x32C06a3eC2A40DABf6A8f645f29321cB7236DAA3\"\n}\n```\n\nThe struct you sign\
+        \ is the `intent` object itself, and its `primaryType` is named after the `type` you send:\n\n| `type` | `primaryType`\
+        \ |\n| --- | --- |\n| `open` | `OpenIntent` |\n| `close` | `CloseIntent` |\n| `removeCollateral` | `RemoveCollateralIntent`\
+        \ |\n\nDeclare the fields in the order the request body lists them, **and with exactly these solidity widths**. EIP-712\
+        \ hashes the field names AND types into a single typehash, so a different order — or `uint256` where the contract\
+        \ says `uint192` — is a different type: the digest changes and the contract cannot match your signature. The JSON\
+        \ schema below shows `string` and `integer`, which cannot express the widths, so take them from here:\n\n```\nOpenIntent(uint256\
+        \ collateral,uint192 openPrice,uint192 tp,uint192 sl,address trader,\n  uint32 leverage,uint16 pairIndex,bool buy,bool\
+        \ isDayTrade,address builder,\n  uint32 builderFee,uint256 slippageP,uint256 nonce,uint256 deadline)\n\nCloseIntent(address\
+        \ trader,uint16 pairIndex,uint8 index,uint256 tradeId,\n  uint16 closePercentage,uint192 marketPrice,uint32 slippageP,uint256\
+        \ nonce,\n  uint256 deadline)\n\nRemoveCollateralIntent(address trader,uint16 pairIndex,uint8 index,uint256 tradeId,\n\
+        \  uint256 removeAmount,uint256 nonce,uint256 deadline)\n```\n\n(Line breaks above are for reading only — the canonical\
+        \ type string has none.)\n\nAs a viem `signTypedData` call:\n\n```ts\nawait account.signTypedData({\n  domain,   \
+        \                    // the OstiumAtomicTrading domain above\n  primaryType: 'OpenIntent',\n  types: {\n    OpenIntent:\
+        \ [\n      { name: 'collateral', type: 'uint256' },\n      { name: 'openPrice',  type: 'uint192' },\n      { name:\
+        \ 'tp',         type: 'uint192' },\n      { name: 'sl',         type: 'uint192' },\n      { name: 'trader',     type:\
+        \ 'address' },\n      { name: 'leverage',   type: 'uint32'  },\n      { name: 'pairIndex',  type: 'uint16'  },\n \
+        \     { name: 'buy',        type: 'bool'    },\n      { name: 'isDayTrade', type: 'bool'    },\n      { name: 'builder',\
+        \    type: 'address' },\n      { name: 'builderFee', type: 'uint32'  },\n      { name: 'slippageP',  type: 'uint256'\
+        \ },\n      { name: 'nonce',      type: 'uint256' },\n      { name: 'deadline',   type: 'uint256' },\n    ],\n  },\n\
+        \  message: intent,\n});\n```\n\nTo check your work without spending anything, the wrapper exposes `hashOpenIntent`,\
+        \ `hashCloseIntent` and `hashRemoveCollateralIntent` as view functions — a local digest that matches those is a signature\
+        \ the contract will accept.\n\nSign as `trader`: an EOA, or a contract wallet that answers EIP-1271.\n\n**One trap\
+        \ the schema cannot warn you about.** `slippageP` is a `uint256` on `OpenIntent` but a `uint32` on `CloseIntent`.\
+        \ The contract types them differently, and signing the wrong width silently changes the digest.\n\n### Limits\n\n\
+        Checked before anything is submitted, and tighter than the contract itself — an intent the contract would accept can\
+        \ still be refused here:\n\n| Field | Allowed | Meaning |\n| --- | --- | --- |\n| `slippageP` | `0 < slippageP ≤ 100`\
+        \ | scaled by 10000, so `100` is 1% — the most you can tolerate |\n| `closePercentage` | `0 < closePercentage ≤ 10000`\
+        \ | scaled by 10000, so `10000` is 100% and `5000` is half |\n| `deadline` | `now < deadline ≤ now + 60s` | unix seconds\
+        \ |\n\nBoth percentages use the same base of **10000**. Neither may be `0`: a zero `slippageP` cannot fill, and the\
+        \ protocol reads a zero `closePercentage` as a *full* close.\n\n### Before your first order\n\nThe trader must be\
+        \ an allowlisted partner, and onboarded once per chain through `POST /v1/onboard`. Without the delegation an order\
+        \ reaches the chain and reverts as `NotDelegate`.\n\n### Field notes\n\n- **Send amounts as strings of plain digits**\
+        \ — `\"50000000\"`, not `5e7` or `50000000`. They are too large for a JSON number, and rounding one changes the digest.\n\
+        - **Addresses can be any casing.** Checksummed, lowercase or uppercase all work.\n- **Every field is signed**, `builder`\
+        \ and `builderFee` included. Nothing can be added or altered between you and the contract.\n\nRate limit: 30 requests\
+        \ per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this figure."
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  type:
+                    type: string
+                    enum:
+                    - open
+                  chainId:
+                    anyOf:
+                    - type: number
+                      enum:
+                      - 42161
+                    - type: number
+                      enum:
+                      - 421614
+                    description: 'Which chain to trade on. Arbitrum One is 42161, Arbitrum Sepolia 421614. Each is served
+                      by one host: mainnet by `builder.prod.bedrock.ostium.io`, testnet by `builder.stage.bedrock.ostium.io`.
+                      Sending a chain to the other host is refused with a 400.'
+                    example: 42161
+                  intent:
+                    type: object
+                    properties:
+                      collateral:
+                        type: string
+                        pattern: ^\d+$
+                        description: 'Margin you are putting up in USDC, scaled by 1e6 — 10 USDC is `"10000000"`. Example:
+                          `"50000000"`.'
+                        example: '50000000'
+                      openPrice:
+                        type: string
+                        pattern: ^\d+$
+                        description: The price you are willing to open at, scaled by 1e18 — 79680.28 is `"79680280000000000000000"`.
+                          This is a bound, not the fill — the executed price may be better, and worse is rejected by `slippageP`.
+                          Use the current ask for a long and the bid for a short; `GET /v1/prices/{pair}` returns both.
+                        example: '79680280000000000000000'
+                      tp:
+                        type: string
+                        pattern: ^\d+$
+                        description: Take-profit price, scaled by 1e18 — 79680.28 is `"79680280000000000000000"`. Send `"0"`
+                          for none.
+                        example: '0'
+                      sl:
+                        type: string
+                        pattern: ^\d+$
+                        description: Stop-loss price, scaled by 1e18 — 79680.28 is `"79680280000000000000000"`. Send `"0"`
+                          for none.
+                        example: '0'
+                      trader:
+                        type: string
+                        pattern: ^0x[a-fA-F0-9]{40}$
+                        description: The address signing this intent, and the one that will hold the trade.
+                        example: '0x98279066957A9eAF627D33983409A548CF3e2207'
+                      leverage:
+                        type: integer
+                        description: 'Leverage, scaled by 100 — 10x is `1000`. The maximum is per-pair: read `group.maxLeverage`
+                          from the pairs list, or see the Markets section.'
+                        minimum: 1
+                        example: 1000
+                      pairIndex:
+                        type: integer
+                        description: 'The pair''s id, as returned by `GET /v1/pairs` in `id` — BTC-USD is `0`. It is not a
+                          position in that list: do not derive it by counting rows. See the Markets section for the full set.'
+                        minimum: 0
+                        example: 0
+                      buy:
+                        type: boolean
+                        description: '`true` opens a long, `false` a short.'
+                        example: true
+                      isDayTrade:
+                        type: boolean
+                        description: Marks the trade as intraday. Send `false` unless you are opening a day trade.
+                        example: false
+                      builder:
+                        type: string
+                        pattern: ^0x[a-fA-F0-9]{40}$
+                        description: Address credited for this trade. Send the zero address `0x0000000000000000000000000000000000000000`
+                          unless you are attributing flow to a builder.
+                        example: '0x98279066957A9eAF627D33983409A548CF3e2207'
+                      builderFee:
+                        type: integer
+                        description: Fee paid to `builder`, scaled by 10000 — `100` is 1%. Send `0` when `builder` is the
+                          zero address.
+                        minimum: 0
+                        example: 0
+                      slippageP:
+                        type: string
+                        pattern: ^\d+$
+                        description: How much worse than `openPrice` you will accept, scaled by 10000 — `100` is 1%. Must
+                          be `0 < slippageP <= 100`. A fill worse than this reverts instead.
+                        example: '100'
+                      nonce:
+                        type: string
+                        pattern: ^\d+$
+                        description: Any number this trader has not used before — a random uint256 is fine. There is no counter
+                          to follow, so pre-signed intents can be sent in any order. Reusing one that already executed reverts
+                          as `NonceAlreadyUsed`.
+                        example: '84305382736775539472473887403939913494969546473727073051743279873203688380042'
+                      deadline:
+                        type: string
+                        pattern: ^\d+$
+                        description: 'Unix seconds after which this intent can no longer be used. Must be in the future and
+                          at most 60 seconds ahead — `Math.floor(Date.now() / 1000) + 45` is a good default. Keep it short:
+                          until it passes, anyone holding the signature can submit it.'
+                        example: '1787916350'
+                    required:
+                    - collateral
+                    - openPrice
+                    - tp
+                    - sl
+                    - trader
+                    - leverage
+                    - pairIndex
+                    - buy
+                    - isDayTrade
+                    - builder
+                    - builderFee
+                    - slippageP
+                    - nonce
+                    - deadline
+                  signature:
+                    type: string
+                    pattern: ^0x([a-fA-F0-9]{2})+$
+                    description: 'EIP-712 signature: 65-byte ECDSA, or opaque bytes for an ERC-1271 contract wallet'
+                required:
+                - type
+                - chainId
+                - intent
+                - signature
+                title: Open
+              - type: object
+                properties:
+                  type:
+                    type: string
+                    enum:
+                    - close
+                  chainId:
+                    anyOf:
+                    - type: number
+                      enum:
+                      - 42161
+                    - type: number
+                      enum:
+                      - 421614
+                    description: 'Which chain to trade on. Arbitrum One is 42161, Arbitrum Sepolia 421614. Each is served
+                      by one host: mainnet by `builder.prod.bedrock.ostium.io`, testnet by `builder.stage.bedrock.ostium.io`.
+                      Sending a chain to the other host is refused with a 400.'
+                    example: 42161
+                  intent:
+                    type: object
+                    properties:
+                      trader:
+                        type: string
+                        pattern: ^0x[a-fA-F0-9]{40}$
+                        description: The address signing this intent. Must be the trade's owner.
+                        example: '0x98279066957A9eAF627D33983409A548CF3e2207'
+                      pairIndex:
+                        type: integer
+                        description: The pair's id, as returned by `GET /v1/pairs` in `id` — not a position in that list.
+                          See the Markets section.
+                        minimum: 0
+                        example: 0
+                      index:
+                        type: integer
+                        minimum: 0
+                        maximum: 255
+                        description: The trade's slot on that pair — `execution.tradeIndex` from the open.
+                        example: 1
+                      tradeId:
+                        type: string
+                        pattern: ^[1-9]\d*$
+                        description: The trade to close — `execution.tradeId` from the open.
+                        example: '151066'
+                      closePercentage:
+                        type: integer
+                        minimum: 1
+                        maximum: 10000
+                        description: 'How much of the position to close, scaled by 10000 — `10000` is the whole thing and
+                          `5000` is half. Must be `0 < closePercentage <= 10000`. Never send `0`: the protocol reads it as
+                          a full close, so it is refused here.'
+                        example: 10000
+                      marketPrice:
+                        type: string
+                        pattern: ^\d+$
+                        description: The price you are willing to close at, scaled by 1e18 — 79680.28 is `"79680280000000000000000"`.
+                          Use the bid to close a long and the ask to close a short.
+                        example: '79547890000000000000000'
+                      slippageP:
+                        type: integer
+                        minimum: 1
+                        maximum: 4294967295
+                        description: How much worse than `marketPrice` you will accept, scaled by 10000 — `100` is 1%. Must
+                          be `0 < slippageP <= 100`. Note this is a number here and a string on `OpenIntent`; the contract
+                          types them differently and signing the wrong width changes the digest.
+                        example: 100
+                      nonce:
+                        type: string
+                        pattern: ^\d+$
+                        description: Any number this trader has not used before — a random uint256 is fine. There is no counter
+                          to follow, so pre-signed intents can be sent in any order. Reusing one that already executed reverts
+                          as `NonceAlreadyUsed`.
+                        example: '84305382736775539472473887403939913494969546473727073051743279873203688380042'
+                      deadline:
+                        type: string
+                        pattern: ^\d+$
+                        description: 'Unix seconds after which this intent can no longer be used. Must be in the future and
+                          at most 60 seconds ahead — `Math.floor(Date.now() / 1000) + 45` is a good default. Keep it short:
+                          until it passes, anyone holding the signature can submit it.'
+                        example: '1787916350'
+                    required:
+                    - trader
+                    - pairIndex
+                    - index
+                    - tradeId
+                    - closePercentage
+                    - marketPrice
+                    - slippageP
+                    - nonce
+                    - deadline
+                  signature:
+                    type: string
+                    pattern: ^0x([a-fA-F0-9]{2})+$
+                    description: 'EIP-712 signature: 65-byte ECDSA, or opaque bytes for an ERC-1271 contract wallet'
+                required:
+                - type
+                - chainId
+                - intent
+                - signature
+                title: Close
+              - type: object
+                properties:
+                  type:
+                    type: string
+                    enum:
+                    - removeCollateral
+                  chainId:
+                    anyOf:
+                    - type: number
+                      enum:
+                      - 42161
+                    - type: number
+                      enum:
+                      - 421614
+                    description: 'Which chain to trade on. Arbitrum One is 42161, Arbitrum Sepolia 421614. Each is served
+                      by one host: mainnet by `builder.prod.bedrock.ostium.io`, testnet by `builder.stage.bedrock.ostium.io`.
+                      Sending a chain to the other host is refused with a 400.'
+                    example: 42161
+                  intent:
+                    type: object
+                    properties:
+                      trader:
+                        type: string
+                        pattern: ^0x[a-fA-F0-9]{40}$
+                        description: The address signing this intent. Must be the trade's owner.
+                        example: '0x98279066957A9eAF627D33983409A548CF3e2207'
+                      pairIndex:
+                        type: integer
+                        description: The pair's id, as returned by `GET /v1/pairs` in `id` — not a position in that list.
+                          See the Markets section.
+                        minimum: 0
+                        example: 0
+                      index:
+                        type: integer
+                        minimum: 0
+                        maximum: 255
+                        description: The trade's slot on that pair — `execution.tradeIndex` from the open.
+                        example: 1
+                      tradeId:
+                        type: string
+                        pattern: ^[1-9]\d*$
+                        description: The trade to withdraw from.
+                        example: '151066'
+                      removeAmount:
+                        type: string
+                        pattern: ^[1-9]\d*$
+                        description: 'Collateral to withdraw in USDC, scaled by 1e6 — 10 USDC is `"10000000"`. Example: `"2000000"`.
+                          Withdrawing raises the position''s leverage, so it must stay inside the pair''s maximum — the new
+                          value comes back as `execution.newLeverage`.'
+                        example: '2000000'
+                      nonce:
+                        type: string
+                        pattern: ^\d+$
+                        description: Any number this trader has not used before — a random uint256 is fine. There is no counter
+                          to follow, so pre-signed intents can be sent in any order. Reusing one that already executed reverts
+                          as `NonceAlreadyUsed`.
+                        example: '84305382736775539472473887403939913494969546473727073051743279873203688380042'
+                      deadline:
+                        type: string
+                        pattern: ^\d+$
+                        description: 'Unix seconds after which this intent can no longer be used. Must be in the future and
+                          at most 60 seconds ahead — `Math.floor(Date.now() / 1000) + 45` is a good default. Keep it short:
+                          until it passes, anyone holding the signature can submit it.'
+                        example: '1787916350'
+                    required:
+                    - trader
+                    - pairIndex
+                    - index
+                    - tradeId
+                    - removeAmount
+                    - nonce
+                    - deadline
+                  signature:
+                    type: string
+                    pattern: ^0x([a-fA-F0-9]{2})+$
+                    description: 'EIP-712 signature: 65-byte ECDSA, or opaque bytes for an ERC-1271 contract wallet'
+                required:
+                - type
+                - chainId
+                - intent
+                - signature
+                title: Remove collateral
+              discriminator:
+                propertyName: type
+            example:
+              type: open
+              chainId: 421614
+              intent:
+                collateral: '1000000000'
+                openPrice: '2500000000000000000000'
+                tp: '0'
+                sl: '0'
+                trader: '0x2222222222222222222222222222222222222222'
+                leverage: 10000
+                pairIndex: 1
+                buy: true
+                isDayTrade: false
+                builder: '0x0000000000000000000000000000000000000000'
+                builderFee: 0
+                slippageP: '50'
+                nonce: '42'
+                deadline: '1800000030'
+              signature: '0x3045022100abcdef'
+      responses:
+        '200':
+          description: Terminal outcome of the submission
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - filled
+                    - reverted
+                    description: '`filled` means the order executed. `reverted` means it reached the chain and changed nothing.'
+                  userOpHash:
+                    type: string
+                    description: Identifies the ERC-4337 user operation we submitted for you. Quote it if you need to ask
+                      us about a specific order.
+                    example: '0x8c8b184c3208dd11c0275a0cd5a62d0ef0fb4578d1f9b36569b2d346048af4f7'
+                  transactionHash:
+                    type: string
+                    description: The transaction it landed in — look it up on Arbiscan.
+                    example: '0x9cae473bf1c8d54da1d32138e7bbe1d2ca05213c98fe70945b402634aac13279'
+                  reason:
+                    type: string
+                    description: Why it reverted, decoded where we recognise the error. Present only when `status` is `reverted`.
+                    example: NotDelegate(0x98279066…, 0x32C06a3e…) — the trader has not delegated
+                  execution:
+                    type: object
+                    properties:
+                      tradeId:
+                        type: string
+                        description: The trade this order acted on. On an open it is the new trade's id — keep it, you need
+                          it to close.
+                        example: '151066'
+                      tradeIndex:
+                        type: number
+                        description: open only — the slot the protocol assigned
+                      fillPrice:
+                        type: string
+                        description: 'open and close — the price actually executed, which is not the price you signed: that
+                          was the bound, this is the fill.'
+                      collateral:
+                        type: string
+                        description: open only — collateral after fees, so lower than what you signed
+                      tradeNotional:
+                        type: string
+                        description: open only — how much of the asset the position holds, e.g. `0.0124` BTC. A quantity,
+                          not a USD amount.
+                      usdcSentToTrader:
+                        type: string
+                        description: close only — what the trader actually received
+                      percentProfit:
+                        type: string
+                        description: close only — signed; negative on a loss
+                      percentClosed:
+                        type: string
+                        description: close only — `100` for a full close
+                      removedAmount:
+                        type: string
+                        description: removeCollateral only — the collateral withdrawn, in USDC
+                      newLeverage:
+                        type: string
+                        description: removeCollateral only — the position's leverage after the withdrawal
+                    required:
+                    - tradeId
+                    description: What the order executed as. Present only when `status` is `filled`, and the fields depend
+                      on the `type`. Amounts are decimal strings, already scaled.
+                required:
+                - status
+                - userOpHash
+                - transactionHash
+              example:
+                status: filled
+                userOpHash: '0xaaaa'
+                transactionHash: '0xbbbb'
+                execution:
+                  tradeId: '150885'
+                  tradeIndex: 0
+                  fillPrice: '79680.281023459830864072'
+                  collateral: '98.9'
+                  tradeNotional: '0.01241210481811446'
+        '400':
+          description: Validation failed
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '401':
+          description: The signature does not prove control of the intent's `trader`
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Unauthorized
+                message: signature does not match the intent
+        '403':
+          description: The `trader` is not a permitted partner
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Forbidden
+                message: trader is not a permitted partner
+        '413':
+          description: Request body is larger than the parser limit
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Payload Too Large
+                message: request entity too large
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '500':
+          description: Unexpected error
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal Server Error
+                message: Internal Server Error
+  /v1/pairs:
+    get:
+      summary: Every listed pair and its live state
+      description: "What is tradeable, and the limits that apply to it. Use it to build a market list, or to check leverage\
+        \ bounds and remaining capacity before sending an order.\n\n**`id` is the `pairIndex`** an order intent signs — this\
+        \ endpoint is where you get it. Do not derive it by counting rows in a table.\n\nTwo names per pair, deliberately.\
+        \ `from`/`to` are the subgraph's spelling, which for nine renamed instruments is the legacy one (`SPX`, `CL`, `HG`);\
+        \ `symbol` is what the price and depth endpoints expect (`US500-USD`, `WTI-USD`, `XCU-USD`). Join on `symbol`.\n\n\
+        This is the on-chain view. For the bid/mid/ask a trade would price against use `GET /v1/prices`; for what a given\
+        \ size actually costs use `GET /v1/depth/{pair}/quote`.\n\n### Reading a pair\n\n```json\n{\n  \"from\": \"BTC\",\n\
+        \  \"to\": \"USD\",\n  \"maxLeverage\": 100,\n  \"minLeverage\": 1,\n  \"lastTradePrice\": 78502.04,\n  \"longOIInUnits\"\
+        : 0.783,\n  \"maxOIInUsd\": 6000000,\n  \"totalOpenTrades\": \"182\"\n}\n```\n\n**Open interest and its cap are on\
+        \ different scales.** `longOIInUnits` and `shortOIInUnits` are quantities of the base asset; `maxOIInUsd` is a USD\
+        \ ceiling. To compare them, multiply the unit figures by `lastTradePrice` first — here 0.783 BTC is about $61k against\
+        \ a $6M cap.\n\n`maxLeverage` is the limit that actually applies to this pair: most pairs inherit their group's, and\
+        \ the few that are capped lower override it. `minLeverage` comes from the group.\n\n`from`/`to` are the subgraph's\
+        \ spelling, which for renamed assets is the legacy one — `SPX`, where every other endpoint says `US500`.\n\nRate limit:\
+        \ 60 requests per 10 seconds per IP. This budget is **shared across `/v1/pairs`, `/v1/trades`, `/v1/limits` and `GET\
+        \ /v1/orders`**, not counted per path. Read `x-ratelimit-*` for the live budget rather than assuming this figure."
+      tags:
+      - Markets
+      parameters:
+      - schema:
+          type: string
+          enum:
+          - '42161'
+          - '421614'
+          default: '42161'
+          description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        required: false
+        description: 'Chain to read from: 42161 (Arbitrum One) or 421614 (Arbitrum Sepolia)'
+        name: chainId
+        in: query
+      - schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+          description: Maximum rows to return (1-1000)
+        required: false
+        description: Maximum rows to return (1-1000)
+        name: first
+        in: query
+      - schema:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 5000
+          default: 0
+          description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        required: false
+        description: Rows to skip, for paging (0-5000; use `since` to page deeper)
+        name: skip
+        in: query
+      responses:
+        '200':
+          description: Listed pairs
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  chainId:
+                    type: integer
+                  first:
+                    type: integer
+                  skip:
+                    type: integer
+                  count:
+                    type: integer
+                  pairs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ListedPair'
+                required:
+                - chainId
+                - first
+                - skip
+                - count
+                - pairs
+              example:
+                chainId: 42161
+                first: 100
+                skip: 0
+                count: 1
+                pairs:
+                - id: '0'
+                  from: BTC
+                  to: USD
+                  symbol: BTC-USD
+                  feed: '0x7404e3d104ea7841c3d9e6fd20adfe99b4ad586bc08d8f3bd3afef894cf184de'
+                  group:
+                    id: '0'
+                    name: crypto
+                  maxLeverage: 100
+                  minLeverage: 1
+                  lastTradePrice: 78502.04
+                  longOIInUnits: 0.783
+                  shortOIInUnits: 1
+                  maxOIInUsd: 6000000
+                  volumeInUsd: 8470145463
+                  totalOpenTrades: '182'
+                  totalOpenLimitOrders: '7'
+                  usageFeeP: '0'
+                  utilizationThresholdP: '0'
+                  curRollover: '0'
+                  lastFundingRate: '379925661'
+                  lastFundingTime: '1788165893'
+                  lastRolloverTime: '1788170405'
+        '400':
+          description: 'Validation failed — an invalid parameter value: unsupported chainId, out-of-range paging, or a malformed
+            trader address on the endpoints that take one'
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '502':
+          description: The Ostium subgraph was unreachable, timed out, or rejected the query
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Gateway
+                message: Failed to reach the Ostium subgraph.
+  /v1/market-hours:
+    get:
+      summary: When each market is open
+      description: 'When each market is tradeable. Returns `schedules` (unique schedule definitions keyed by numeric id),
+        `markets` (pair symbol → schedule id), and `lastUpdated`.
+
+
+        `markets` keys are unhyphenated and always the current pair name: look up `US500USD`, not `US500-USD` and not the
+        legacy `SPXUSD`.
+
+
+        Use it to show opening hours, day-trading windows and holidays without hard-coding session rules per asset class —
+        equities, FX and crypto differ, and a schedule may be `alwaysOpen`. Several pairs usually share one schedule, hence
+        the two-part shape: look the pair up in `markets`, then read that id from `schedules`.
+
+
+        For whether a market is open *right now*, prefer the `isMarketOpen` and `isDayTradingClosed` fields on a price tick
+        — this endpoint describes the calendar, not live state. Schedules change rarely, so cache the response and refresh
+        periodically rather than per request.
+
+
+        Rate limit: 100 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Markets
+      responses:
+        '200':
+          description: Normalized schedule cache
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  schedules:
+                    type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/Schedule'
+                  markets:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: Pair to schedule id. Keys are unhyphenated (`BTCUSD`, not `BTC-USD`) — the only place in
+                      the API where that spelling appears, so strip the hyphen from the symbol you use everywhere else.
+                  lastUpdated:
+                    type: string
+                    format: date-time
+                required:
+                - schedules
+                - markets
+                - lastUpdated
+              example:
+                schedules:
+                  '1':
+                    id: 1
+                    alwaysOpen: true
+                  '2':
+                    id: 2
+                    timezone: America/New_York
+                    openingHours:
+                    - Mo-Th 00:00-24:00
+                    - Fr 00:00-16:59
+                    - Su 17:00-24:00
+                    dayTradingHours:
+                      from: 09:30
+                      to: '16:00'
+                markets:
+                  BTCUSD: 1
+                  EURUSD: 2
+                  US500USD: 2
+                lastUpdated: '2026-03-20T12:00:00.000Z'
+        '400':
+          description: Validation failed
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '500':
+          description: Unexpected error
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal Server Error
+                message: Internal Server Error
+        '503':
+          description: Schedules not available yet — retry
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Service Unavailable
+                message: Market hours not available yet
+  /v1/prices:
+    get:
+      summary: Latest price for every pair
+      description: 'A point-in-time snapshot of the most recent bid/mid/ask for every pair. Each entry is the last price received
+        for that pair, so a quiet market returns an older timestamp rather than no price at all.
+
+
+        Use it to paint an initial view, to reconcile after a gap, or where a persistent connection is impractical. For continuous
+        updates prefer the WebSocket stream (`/v1/prices/stream`) — polling this endpoint adds latency and burns rate-limit
+        budget for data that is pushed for free.
+
+
+        Each tick carries its own `timestampSeconds`; check it per pair rather than relying on the top-level `stale` flag,
+        which reflects the feed as a whole. A `503` means the feed has not delivered any ticks yet — retry rather than fail.
+
+
+        Rate limit: 100 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Prices
+      responses:
+        '200':
+          description: All known ticks
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prices:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PriceTickWithSchedule'
+                  stale:
+                    type: boolean
+                    description: True when the upstream feed is lagging
+                  generatedAt:
+                    type: integer
+                    description: Unix milliseconds
+                required:
+                - prices
+                - stale
+                - generatedAt
+              example:
+                prices:
+                - feed_id: '1'
+                  pair: BTC-USD
+                  from: BTC
+                  to: USD
+                  bid: 97421.5
+                  mid: 97422
+                  ask: 97422.5
+                  isMarketOpen: true
+                  isDayTradingClosed: false
+                  secondsToToggleIsDayTradingClosed: 3600
+                  timestampSeconds: 1710000000
+                  schedule:
+                    id: 1
+                    alwaysOpen: true
+                stale: false
+                generatedAt: 1710000000123
+        '400':
+          description: Validation failed
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '500':
+          description: Unexpected error
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal Server Error
+                message: Internal Server Error
+        '503':
+          description: No prices available yet — retry
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/ErrorResponse'
+                - type: object
+                  properties:
+                    stale:
+                      type: boolean
+                      enum:
+                      - true
+                  required:
+                  - stale
+              example:
+                error: Service Unavailable
+                message: Live price feed not connected
+                stale: true
+  /v1/prices/{pair}:
+    get:
+      summary: Latest price for one pair
+      description: 'The most recent bid/mid/ask for a single pair, given as `BASE-QUOTE` (e.g. `BTC-USD`). Identical to `/v1/prices`
+        but scoped to one symbol — use it for a single-market view, or for a quick quote before submitting an order, rather
+        than fetching every pair and discarding the rest.
+
+
+        A `404` means no price is available for that pair: either the symbol is wrong, or it has not traded since the service
+        started. Check `timestampSeconds` on the tick to judge how fresh the quote is.
+
+
+        Rate limit: 100 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Prices
+      parameters:
+      - schema:
+          type: string
+          pattern: ^[A-Z0-9]+-[A-Z0-9]+$
+          description: Trading pair as BASE-QUOTE, e.g. BTC-USD
+        required: true
+        description: Trading pair as BASE-QUOTE, e.g. BTC-USD
+        name: pair
+        in: path
+      responses:
+        '200':
+          description: Tick for the requested pair
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  price:
+                    $ref: '#/components/schemas/PriceTickWithSchedule'
+                  stale:
+                    type: boolean
+                  generatedAt:
+                    type: integer
+                required:
+                - price
+                - stale
+                - generatedAt
+              example:
+                price:
+                  feed_id: '1'
+                  pair: BTC-USD
+                  from: BTC
+                  to: USD
+                  bid: 97421.5
+                  mid: 97422
+                  ask: 97422.5
+                  isMarketOpen: true
+                  isDayTradingClosed: false
+                  secondsToToggleIsDayTradingClosed: 3600
+                  timestampSeconds: 1710000000
+                  schedule:
+                    id: 1
+                    alwaysOpen: true
+                stale: false
+                generatedAt: 1710000000123
+        '400':
+          description: Validation failed
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '404':
+          description: Unknown pair
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Not Found
+                message: Price not found for pair BTC-USD
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '500':
+          description: Unexpected error
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal Server Error
+                message: Internal Server Error
+  /v1/ohlc:
+    post:
+      summary: OHLC candles
+      description: 'Historical candles for one pair over a time range — chart history, and the backfill to sit behind the
+        live stream.
+
+
+        `pair` is `BASE-QUOTE` (e.g. `FTSE-GBP`). `resolution` is a candle width in minutes, or `1D` / `1W`. Candle `time`
+        is the open time in Unix **milliseconds**, while the request range is in seconds.
+
+
+        Rate limit: 100 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Prices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pair:
+                  type: string
+                  pattern: ^[A-Z0-9]+-[A-Z0-9]+$
+                  description: Trading pair as BASE-QUOTE, e.g. BTC-USD or FTSE-GBP
+                fromTimestampSeconds:
+                  type: integer
+                  exclusiveMinimum: 0
+                  description: Range start as Unix seconds (not milliseconds)
+                toTimestampSeconds:
+                  type: integer
+                  exclusiveMinimum: 0
+                  description: Range end as Unix seconds (not milliseconds)
+                resolution:
+                  type: string
+                  minLength: 1
+                  maxLength: 10
+                  description: Candle width in minutes (e.g. "1", "60"), or "1D" / "1W"
+              required:
+              - pair
+              - fromTimestampSeconds
+              - toTimestampSeconds
+              - resolution
+            example:
+              pair: BTC-USD
+              fromTimestampSeconds: 1710000000
+              toTimestampSeconds: 1710086400
+              resolution: '60'
+      responses:
+        '200':
+          description: Candles in ascending time order
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OhlcCandle'
+                  lastRequestTimestamp:
+                    type:
+                    - integer
+                    - 'null'
+                    description: Pagination cursor; null when not applicable
+                required:
+                - data
+                - lastRequestTimestamp
+              example:
+                data:
+                - from: BTC
+                  to: USD
+                  time: 1710000000000
+                  open: 97000
+                  high: 97500
+                  low: 96800
+                  close: 97400
+                lastRequestTimestamp: null
+        '400':
+          description: Validation failed
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Bad Request
+                message: Validation failed
+                issues: []
+        '413':
+          description: Request body is larger than the parser limit
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Payload Too Large
+                message: request entity too large
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+        '500':
+          description: Unexpected error
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal Server Error
+                message: Internal Server Error
+        '502':
+          description: OHLC upstream unreachable
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpstreamErrorResponse'
+              example:
+                error: Failed to reach OHLC upstream.
+  /v1/depth/{pair}/quote:
+    get:
+      summary: Price for a given trade size
+      description: 'Ostium has no central-limit order book. The price a trade actually gets comes from the **dynamic price-impact
+        model**: quotes widen as net directional volume pushes past a per-pair threshold, and that volume decays over time.
+        This prices a given size against the live model — the same one behind the trading UI''s depth chart — so you can show
+        a fill price before submitting.
+
+
+        `sizeUsd` is **USD notional**, not collateral and not a quantity of the asset. There is no `direction` input: the
+        model reads buy volume for a long and sell volume for a short, so the two sides can diverge after a large one-sided
+        trade, and `availableNotionalUsd` differs between them at all times. Both are always returned.
+
+
+        Either pair spelling is accepted (`US500-USD` or the legacy `SPX-USD`); the response always echoes the public one.
+
+
+        A plain GET: read-only, idempotent, and safe to cache for a second or two.
+
+
+        **A price is returned even when the size cannot fill.** The impact curve stays defined beyond the open-interest cap,
+        so compare `sizeUsd` against that side''s `availableNotionalUsd` before presenting a quote as executable.
+
+
+        When a pair has no dynamic impact configured, or the size stays under the pair''s volume threshold, `price` is exactly
+        the top of book — the spread is the only cost.
+
+
+        Rate limit: 100 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Liquidity
+      parameters:
+      - schema:
+          type: string
+          pattern: ^[A-Z0-9]+-[A-Z0-9]+$
+          description: Trading pair as BASE-QUOTE, e.g. BTC-USD or FTSE-GBP
+        required: true
+        description: Trading pair as BASE-QUOTE, e.g. BTC-USD or FTSE-GBP
+        name: pair
+        in: path
+      - schema:
+          type: number
+          exclusiveMinimum: 0
+          minimum: 1.0e-06
+          maximum: 1000000000000
+          description: Trade size as USD notional (not asset units)
+        required: true
+        description: Trade size as USD notional (not asset units)
+        name: sizeUsd
+        in: query
+      responses:
+        '200':
+          description: Quote for both sides
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pair:
+                    type: string
+                  sizeUsd:
+                    type: number
+                  mid:
+                    type: number
+                    description: Unimpacted mid from the live feed
+                  bid:
+                    $ref: '#/components/schemas/DepthQuoteSide'
+                  ask:
+                    $ref: '#/components/schemas/DepthQuoteSide'
+                  topOfBook:
+                    $ref: '#/components/schemas/TopOfBook'
+                  priceTimestampMs:
+                    type: integer
+                    description: Feed timestamp of the price this quote was derived from, in milliseconds — not the time the
+                      quote was served.
+                required:
+                - pair
+                - sizeUsd
+                - mid
+                - bid
+                - ask
+                - topOfBook
+                - priceTimestampMs
+              example:
+                pair: ADA-USD
+                sizeUsd: 50000
+                mid: 0.18299
+                bid:
+                  price: 0.182888
+                  impactBps: 5.6
+                  availableNotionalUsd: 99851
+                ask:
+                  price: 0.183092
+                  impactBps: 5.6
+                  availableNotionalUsd: 99952
+                topOfBook:
+                  bid: 0.18291
+                  ask: 0.18306
+                priceTimestampMs: 1787198161000
+        '400':
+          description: Validation failed (bad pair format, missing or non-positive sizeUsd)
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The pair is not priced right now, or is not a listed market
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Temporarily unable to price the pair — no usable live quote, or the market parameters behind the model
+            are unavailable. Retry rather than fail.
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/depth/{pair}:
+    get:
+      summary: Price across a range of trade sizes
+      description: 'The same impact model as `/v1/depth/{pair}/quote`, walked into a ladder so it reads like an order book.
+        `asks` is buying (long), `bids` is selling (short); both ascend in notional out to `maxNotionalUsd`.
+
+
+        `cumSizeUsd` is **cumulative**: each level prices one trade of that full size, not an increment on the level below.
+        Summing levels is meaningless.
+
+
+        `maxNotionalUsd` is the pair''s max open interest, or its current OI where that is larger — the same extent the trading
+        UI''s depth chart draws.
+
+
+        `levels` only sets sampling density. The underlying curve is piecewise linear — flat until volume crosses the pair''s
+        threshold, then a straight line — so a higher count draws a smoother chart but adds almost no information. Some pairs
+        return one repeated price, when their threshold exceeds their own OI cap.
+
+
+        Either pair spelling is accepted, as with the quote route.
+
+
+        Rate limit: 100 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Liquidity
+      parameters:
+      - schema:
+          type: string
+          pattern: ^[A-Z0-9]+-[A-Z0-9]+$
+          description: Trading pair as BASE-QUOTE, e.g. BTC-USD or FTSE-GBP
+        required: true
+        description: Trading pair as BASE-QUOTE, e.g. BTC-USD or FTSE-GBP
+        name: pair
+        in: path
+      - schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          description: Number of price levels per side
+        required: false
+        description: Number of price levels per side
+        name: levels
+        in: query
+      responses:
+        '200':
+          description: Ladder for both sides
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pair:
+                    type: string
+                  mid:
+                    type: number
+                  asks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DepthLevel'
+                    description: Taker buy
+                  bids:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DepthLevel'
+                    description: Taker sell
+                  maxNotionalUsd:
+                    type: number
+                    description: Where both ladders stop — the pair's OI ceiling, or current OI where that is larger. Shared
+                      across sides, so `asks[i]` and `bids[i]` price the same size and spread-at-size is one subtraction.
+                  availableNotionalUsd:
+                    type: object
+                    properties:
+                      bid:
+                        type: number
+                      ask:
+                        type: number
+                    required:
+                    - bid
+                    - ask
+                    description: Remaining OI capacity per side. Deep levels can exceed these — the ladder is the whole impact
+                      curve, and this is how much of it is reachable now.
+                  openInterest:
+                    type: object
+                    properties:
+                      longUsd:
+                        type: number
+                      shortUsd:
+                        type: number
+                      capUsd:
+                        type: number
+                    required:
+                    - longUsd
+                    - shortUsd
+                    - capUsd
+                    description: Raw open interest behind those numbers
+                  topOfBook:
+                    $ref: '#/components/schemas/TopOfBook'
+                  priceTimestampMs:
+                    type: integer
+                required:
+                - pair
+                - mid
+                - asks
+                - bids
+                - maxNotionalUsd
+                - availableNotionalUsd
+                - openInterest
+                - topOfBook
+                - priceTimestampMs
+              example:
+                pair: ADA-USD
+                mid: 0.18299
+                asks:
+                - cumSizeUsd: 5000
+                  cumAvgPrice: 0.182935
+                  impactBps: 0.56
+                - cumSizeUsd: 10000
+                  cumAvgPrice: 0.182971
+                  impactBps: 1.12
+                bids:
+                - cumSizeUsd: 5000
+                  cumAvgPrice: 0.182845
+                  impactBps: 0.56
+                - cumSizeUsd: 10000
+                  cumAvgPrice: 0.182809
+                  impactBps: 1.12
+                maxNotionalUsd: 1000000
+                availableNotionalUsd:
+                  bid: 610900
+                  ask: 587700
+                openInterest:
+                  longUsd: 412300
+                  shortUsd: 389100
+                  capUsd: 1000000
+                topOfBook:
+                  bid: 0.18291
+                  ask: 0.18306
+                priceTimestampMs: 1787198161000
+        '400':
+          description: Validation failed (bad pair format, `levels` outside 1-100)
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The pair is not priced right now, or is not a listed market
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Temporarily unable to build a book — no usable live quote, the pair publishes no open-interest ceiling,
+            or the market parameters behind the model are unavailable. Retry rather than fail.
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/status:
+    get:
+      summary: Service status
+      description: 'Whether the API can answer usefully right now — not merely whether it is running. `status` is `ok` while
+        the price feed is delivering ticks; `degraded` when none have arrived yet or the feed has gone quiet past its staleness
+        window. Market data endpoints are unreliable while degraded, and quotes should not be trusted.
+
+
+        It is a feed-wide verdict: one actively trading pair keeps it `ok`, so for a single market still check `timestampSeconds`
+        on that pair''s tick.
+
+
+        Always answers `200`, including when degraded — read `status`, not the HTTP code. Poll it for a health widget or before
+        a batch job; it is not a substitute for checking `timestampSeconds` on the tick you actually trade on.
+
+
+        Rate limit: 60 requests per 10 seconds per IP. Read `x-ratelimit-*` for the live budget rather than assuming this
+        figure.'
+      tags:
+      - Status
+      responses:
+        '200':
+          description: Current status
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                    - degraded
+                  prices:
+                    type: object
+                    properties:
+                      pairs:
+                        type: integer
+                        description: Pairs with at least one cached tick
+                      stale:
+                        type: boolean
+                        description: True when the feed has gone quiet past its window
+                      lastTickAt:
+                        type:
+                        - integer
+                        - 'null'
+                        description: Unix milliseconds of the last tick from any pair, null if none yet
+                    required:
+                    - pairs
+                    - stale
+                    - lastTickAt
+                  time:
+                    type: integer
+                    description: Server time, Unix milliseconds
+                required:
+                - status
+                - prices
+                - time
+              example:
+                status: ok
+                prices:
+                  pairs: 74
+                  stale: false
+                  lastTickAt: 1710000000123
+                time: 1710000000456
+        '429':
+          description: Rate limit exceeded
+          headers:
+            x-request-id:
+              schema:
+                type: string
+              description: Always present, and always generated by the service — a value sent on the request is ignored. Use
+                it to correlate a response with your own logs, and quote it when reporting a problem.
+            x-ratelimit-limit:
+              schema:
+                type: string
+              description: Requests allowed per window.
+            x-ratelimit-remaining:
+              schema:
+                type: string
+              description: Requests left in the current window.
+            x-ratelimit-reset:
+              schema:
+                type: string
+              description: Seconds until the window resets.
+            retry-after:
+              schema:
+                type: string
+              description: Seconds to wait before retrying.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Too Many Requests
+                message: Rate limit exceeded. Try again in 7s.
+webhooks: {}

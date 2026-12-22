@@ -1,120 +1,423 @@
 asyncapi: 3.0.0
 info:
-  title: Coincheck Websocket API
-  version: 2.0.0
-  description: >-
-    WebSocket endpoints are available for real-time data streaming on Coincheck  exchange.
-
+  title: Coincheck WebSocket API
+  version: 1.0.0
+  description: 'Public: wss://ws-api.coincheck.com no auth, {pair}-trades + {pair}-orderbook (25 pairs). Private:
+    wss://stream.coincheck.com/private, login with ACCESS-KEY/NONCE/SIGNATURE (HMAC-SHA256 over nonce+that URI),
+    then subscribe channels[] order-events/execution-events per key permissions. No testnet, no ping/pong documented.'
+  x-source-url: https://coincheck.com/documents/exchange/api
+  x-fetched-at: '2026-12-22'
+defaultContentType: application/json
 servers:
-  Websocket Endpoints:
+  public:
     host: ws-api.coincheck.com
     pathname: /
     protocol: wss
-    description: Websocket Channels to Request Data
+    description: Public, no authentication
+  private:
+    host: stream.coincheck.com
+    pathname: /private
+    protocol: wss
+    description: Private; login message required (signature over wss://stream.coincheck.com/private)
 channels:
-  "{pair}-trades":
-    address: "{pair}-trades"
-    description: The Public Trades Channel pushes information on recent transactions every 0.1 seconds of specific pair like btc_jpy
-    tags:
-      - name: Public Trades
+  publicTrades:
+    address: '{pair}-trades'
+    servers:
+    - $ref: '#/servers/public'
+    parameters:
+      pair:
+        description: Supported pair (25)
+        schema:
+          $ref: '#/components/schemas/Pair'
     messages:
-      TradeData:
+      subscribe:
+        name: publicSubscribe
         contentType: application/json
         payload:
-          $ref: "#/components/schemas/TradeData"
-      TradeRequest:
+          $ref: '#/components/schemas/PublicSubscribe'
+      trades:
+        name: publicTrades
         contentType: application/json
         payload:
-          $ref: "#/components/schemas/Request"
-  "{pair}-orderbook":
-    address: "{pair}-orderbook"
-    description: Send the difference of order book information at regular intervals.
-    tags:
-      - name: Public Trades
+          $ref: '#/components/schemas/PublicTradesMessage'
+  publicOrderbook:
+    address: '{pair}-orderbook'
+    servers:
+    - $ref: '#/servers/public'
+    parameters:
+      pair:
+        description: Supported pair (25)
+        schema:
+          $ref: '#/components/schemas/Pair'
     messages:
-      OrderbookData:
+      subscribe:
+        name: publicSubscribe
         contentType: application/json
         payload:
-          $ref: "#/components/schemas/OrderbookData"
-      OrderbookRequest:
+          $ref: '#/components/schemas/PublicSubscribe'
+      orderbook:
+        name: publicOrderbook
         contentType: application/json
         payload:
-          $ref: "#/components/schemas/Request"
-
+          $ref: '#/components/schemas/OrderBookMessage'
+  orderEvents:
+    address: order-events
+    servers:
+    - $ref: '#/servers/private'
+    description: Private; login first, channel must be enabled on API key. Not re-delivered; recover via REST order
+      details.
+    messages:
+      login:
+        name: privateLogin
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PrivateLogin'
+      loginResponse:
+        name: privateLoginResponse
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PrivateLoginResponse'
+      subscribe:
+        name: privateSubscribe
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PrivateSubscribe'
+      event:
+        name: orderEvent
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/OrderEvent'
+  executionEvents:
+    address: execution-events
+    servers:
+    - $ref: '#/servers/private'
+    description: Private; login first, channel must be enabled on API key. Not re-delivered; recover via REST transaction
+      history.
+    messages:
+      login:
+        name: privateLogin
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PrivateLogin'
+      loginResponse:
+        name: privateLoginResponse
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PrivateLoginResponse'
+      subscribe:
+        name: privateSubscribe
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PrivateSubscribe'
+      event:
+        name: executionEvent
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/ExecutionEvent'
 operations:
-  RequestPairTrades:
+  subscribePublicTrades:
     action: send
     channel:
-      $ref: "#/channels/{pair}-trades"
-    summary: Subscribe to recent pairs e.g;btc/jpy transaction data.
+      $ref: '#/channels/publicTrades'
     messages:
-      - $ref: "#/channels/{pair}-trades/messages/TradeRequest"
-  ReceivePairTrades:
+    - $ref: '#/channels/publicTrades/messages/subscribe'
+    description: One channel per subscribe command on public WS (official); public unsubscribe undocumented.
+  receivePublicTrades:
     action: receive
     channel:
-      $ref: "#/channels/{pair}-trades"
-    summary: Subscribe to recent pairs e.g;btc/jpy transaction data.
+      $ref: '#/channels/publicTrades'
     messages:
-      - $ref: "#/channels/{pair}-trades/messages/TradeData"
-  RequestPairOrderbook:
+    - $ref: '#/channels/publicTrades/messages/trades'
+  subscribePublicOrderbook:
     action: send
     channel:
-      $ref: "#/channels/{pair}-orderbook"
-    summary: Subscribe to recent pairs e.g;btc/jpy orderbook data.
+      $ref: '#/channels/publicOrderbook'
     messages:
-      - $ref: "#/channels/{pair}-orderbook/messages/OrderbookRequest"
-  ReceivePairOrderbook:
+    - $ref: '#/channels/publicOrderbook/messages/subscribe'
+    description: One channel per subscribe command on public WS (official); public unsubscribe undocumented.
+  receivePublicOrderbook:
     action: receive
     channel:
-      $ref: "#/channels/{pair}-orderbook"
-    summary: Subscribe to recent pairs e.g;btc/jpy orderbook data.
+      $ref: '#/channels/publicOrderbook'
     messages:
-      - $ref: "#/channels/{pair}-orderbook/messages/OrderbookData"
-
+    - $ref: '#/channels/publicOrderbook/messages/orderbook'
+  loginOrderEvents:
+    action: send
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+    - $ref: '#/channels/orderEvents/messages/login'
+    reply:
+      channel:
+        $ref: '#/channels/orderEvents'
+      messages:
+      - $ref: '#/channels/orderEvents/messages/loginResponse'
+  subscribeOrderEvents:
+    action: send
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+    - $ref: '#/channels/orderEvents/messages/subscribe'
+    description: Multi-channel subscribe/unsubscribe in one command (official). Subscribe ack/error shape undocumented.
+  receiveOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+    - $ref: '#/channels/orderEvents/messages/event'
+  loginExecutionEvents:
+    action: send
+    channel:
+      $ref: '#/channels/executionEvents'
+    messages:
+    - $ref: '#/channels/executionEvents/messages/login'
+    reply:
+      channel:
+        $ref: '#/channels/executionEvents'
+      messages:
+      - $ref: '#/channels/executionEvents/messages/loginResponse'
+  subscribeExecutionEvents:
+    action: send
+    channel:
+      $ref: '#/channels/executionEvents'
+    messages:
+    - $ref: '#/channels/executionEvents/messages/subscribe'
+    description: Multi-channel subscribe/unsubscribe in one command (official). Subscribe ack/error shape undocumented.
+  receiveExecutionEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/executionEvents'
+    messages:
+    - $ref: '#/channels/executionEvents/messages/event'
 components:
   schemas:
-    TradeData:
-      type: array
-      items:
-        $ref: "#/components/schemas/TradeArray"
-    TradeArray:
-      type: array
-      items:
-        type: string
-        example: "Transaction timestamp,transaction id,trading pair,transaction rate,transaction amount,order side,taker id,maker id"
-    Request:
+    Pair:
+      type: string
+      enum:
+      - btc_jpy
+      - eth_jpy
+      - etc_jpy
+      - lsk_jpy
+      - xrp_jpy
+      - xem_jpy
+      - bch_jpy
+      - mona_jpy
+      - iost_jpy
+      - chz_jpy
+      - imx_jpy
+      - shib_jpy
+      - avax_jpy
+      - fnct_jpy
+      - wbtc_jpy
+      - bril_jpy
+      - doge_jpy
+      - pepe_jpy
+      - mask_jpy
+      - mana_jpy
+      - trx_jpy
+      - grt_jpy
+      - sol_jpy
+      - fpl_jpy
+      - sui_jpy
+    PublicSubscribe:
       type: object
       properties:
         type:
           type: string
-          example: "subscribe"
+          enum:
+          - subscribe
         channel:
           type: string
-          example: "{pair}-trades e.g;btc_jpy-trades"
-    OrderbookData:
+          pattern: ^[a-z0-9]+_jpy-(trades|orderbook)$
+      additionalProperties: true
+      required:
+      - type
+      - channel
+    TradeArray:
+      type: array
+      minItems: 9
+      maxItems: 9
+      description: '[timestamp,id,pair,rate,amount,side,taker_id,maker_id,itayose_id]; ids null per itayose rule
+        (official). All string-encoded.'
+      prefixItems:
+      - &id001
+        type: string
+      - *id001
+      - $ref: '#/components/schemas/Pair'
+      - *id001
+      - *id001
+      - type: string
+        enum:
+        - buy
+        - sell
+      - &id002
+        type:
+        - string
+        - 'null'
+      - *id002
+      - *id002
+      items: false
+    PublicTradesMessage:
       type: array
       items:
-        - type: string
-          description: Trading pair
-          example: "btc_jpy"
-        - $ref: "#/components/schemas/orderbook"
-    orderbook:
+        $ref: '#/components/schemas/TradeArray'
+      description: 2-dimensional array, pushed ~every 0.1s when trades occur; only taker/itayose rows.
+    BookLevel:
+      type: array
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+      - *id001
+      - *id001
+      items: false
+      description: '[rate,amount] strings'
+    OrderBookMessage:
+      type: array
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+      - $ref: '#/components/schemas/Pair'
+      - type: object
+        properties:
+          bids:
+            type: array
+            items:
+              $ref: '#/components/schemas/BookLevel'
+          asks:
+            type: array
+            items:
+              $ref: '#/components/schemas/BookLevel'
+          last_update_at: *id001
+        additionalProperties: true
+        required:
+        - bids
+        - asks
+        - last_update_at
+      items: false
+      description: Order-book DIFF at regular intervals (official); no snapshot/sequence/checksum documented - reconcile
+        vs REST /api/order_books.
+    PrivateLogin:
       type: object
       properties:
-        bids:
-          $ref: "#/components/schemas/StringArray"
-        asks:
-          $ref: "#/components/schemas/StringArray"
-        last_update_at:
+        type:
           type: string
-          description: Timestamp (unix time)
-          example: "1659321701"
-    BidAsk:
-      type: array
-      items:
-        type: string
-        example: "order rate and order amount"
-    StringArray:
-      type: array
-      items:
-        $ref: "#/components/schemas/BidAsk"
+          enum:
+          - login
+        access_key: *id001
+        access_nonce: *id001
+        access_signature:
+          type: string
+          description: hex HMAC-SHA256(secret, nonce + wss://stream.coincheck.com/private)
+      additionalProperties: true
+      required:
+      - type
+      - access_key
+      - access_nonce
+      - access_signature
+    PrivateLoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        available_channels:
+          type: array
+          items:
+            type: string
+            enum:
+            - order-events
+            - execution-events
+      additionalProperties: true
+      required:
+      - success
+    PrivateSubscribe:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - subscribe
+          - unsubscribe
+        channels:
+          type: array
+          items:
+            type: string
+            enum:
+            - order-events
+            - execution-events
+          minItems: 1
+      additionalProperties: true
+      required:
+      - type
+      - channels
+    OrderEvent:
+      type: object
+      properties:
+        channel:
+          type: string
+          enum:
+          - order-events
+        id: &id003
+          type: integer
+        pair:
+          $ref: '#/components/schemas/Pair'
+        order_event:
+          type: string
+          enum:
+          - TRIGGERED
+          - PARTIALLY_FILL
+          - FILL
+          - EXPIRY
+          - CANCEL
+        order_type: *id002
+        rate: *id002
+        stop_loss_rate: *id002
+        maker_fee_rate: *id001
+        taker_fee_rate: *id001
+        amount: *id002
+        market_buy_amount: *id002
+        latest_executed_amount: *id002
+        latest_executed_market_buy_amount: *id002
+        expired_type: *id002
+        prevented_match_id:
+          type:
+          - integer
+          - 'null'
+        expired_amount: *id002
+        expired_market_buy_amount: *id002
+        time_in_force: *id002
+        event_time:
+          type: string
+          format: date-time
+      additionalProperties: true
+    ExecutionEvent:
+      type: object
+      properties:
+        channel:
+          type: string
+          enum:
+          - execution-events
+        id: *id003
+        order_id: *id003
+        event_time:
+          type: string
+          format: date-time
+        funds:
+          type: object
+          additionalProperties: *id001
+        pair:
+          $ref: '#/components/schemas/Pair'
+        rate: *id001
+        fee_currency: *id001
+        fee: *id001
+        liquidity:
+          type: string
+          enum:
+          - T
+          - M
+          - itayose
+        side:
+          type: string
+          enum:
+          - buy
+          - sell
+      additionalProperties: true

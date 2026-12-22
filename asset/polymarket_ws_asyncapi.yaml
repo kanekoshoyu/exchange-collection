@@ -1,0 +1,129 @@
+# Polymarket WS — expanded 2026-12-23.
+asyncapi: 3.0.0
+info:
+  title: Polymarket Gamma + CLOB API WebSocket
+  version: expanded-2026-12-23
+  description: 'Expanded 2026-12-23: CLOB market/user WS + sports WS. GAP: RTDS channel and payload schemas not transcribed;
+    official specs at docs.polymarket.com/llms.txt.'
+servers:
+  market:
+    host: ws-subscriptions-clob.polymarket.com
+    protocol: wss
+    pathname: /ws/market
+    description: Public market channel, send PING every 10s
+  user:
+    host: ws-subscriptions-clob.polymarket.com
+    protocol: wss
+    pathname: /ws/user
+    description: Authenticated user channel
+  sports:
+    host: sports-api.polymarket.com
+    protocol: wss
+    pathname: /ws
+    description: Live game status/scores, no auth
+channels:
+  book:
+    address: /book
+    description: Book snapshot Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  price_change:
+    address: /price_change
+    description: Price changes Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  last_trade_price:
+    address: /last_trade_price
+    description: Last trade Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  tick_size_change:
+    address: /tick_size_change
+    description: Tick size Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  user_orders:
+    address: /user_orders
+    description: Own orders/trades (user channel) Payload schema not fully schematised - GAP, see provenance docs.
+    messages:
+      subscribe:
+        payload:
+          type: object
+          additionalProperties: true
+          description: Subscribe/auth frame per provenance docs
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+  sports:
+    address: /sports
+    description: Sports live status/scores
+    messages:
+      data:
+        payload:
+          type: object
+          additionalProperties: true
+x-provenance:
+  source: Authored from docs.polymarket.com (quickstart endpoints/orders/websocket); no single official OpenAPI found
+  auth: Reads public; trading L1 wallet signature + L2 API credentials, signed orders (EIP-712)
+  gap: Multi-host API flattened into one file with host noted per path - collector may split gamma/clob; signed order body,
+    Data/Bridge/RTDS not modelled.
+  collected: '2026-12-23'
+  batch: ccxt-missing-p0p1
+operations:
+  receive_book:
+    action: receive
+    channel:
+      $ref: '#/channels/book'
+  receive_price_change:
+    action: receive
+    channel:
+      $ref: '#/channels/price_change'
+  receive_last_trade_price:
+    action: receive
+    channel:
+      $ref: '#/channels/last_trade_price'
+  receive_tick_size_change:
+    action: receive
+    channel:
+      $ref: '#/channels/tick_size_change'
+  receive_user_orders:
+    action: receive
+    channel:
+      $ref: '#/channels/user_orders'
+  receive_sports:
+    action: receive
+    channel:
+      $ref: '#/channels/sports'

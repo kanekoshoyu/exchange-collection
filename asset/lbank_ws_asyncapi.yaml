@@ -1,0 +1,477 @@
+# Authored AsyncAPI 2026-12-23 from official LBank v3 WS docs.
+asyncapi: 3.0.0
+info:
+  title: LBank API v3 WebSocket (authored)
+  version: docs-expanded-2026-12-23
+  description: 'AUTHORED/EXPANDED 2026-12-23 from official https://www.lbank.info/apidocs/websocket/subscription/ + private
+    orders/wallet pages. Public wss://openapi.lbank.com/wss/openapi/public topics tick/trade/depth/kline (ch spot|linear).
+    Private wss://openapi.lbank.com/wss/openapi/user/private: login (api_key/timestamp/sign; MD5-upper canonical then HMAC-SHA256
+    hex or RSA base64) then sub ch=tradingMaker topics spotTradingOrders/futureTradingOrders/spotTradingWallets/futureTradingWallets.
+    Max 50 private connections.'
+servers:
+  public:
+    host: openapi.lbank.com
+    protocol: wss
+    pathname: /wss/openapi/public
+  private:
+    host: openapi.lbank.com
+    protocol: wss
+    pathname: /wss/openapi/user/private
+channels:
+  tick:
+    address: /wss/openapi/public#tick
+    description: Public topic t=tick, ch=spot|linear, p.pairs<=30
+    messages:
+      subscribe:
+        $ref: '#/components/messages/PublicSubFrame'
+      data:
+        $ref: '#/components/messages/tickData'
+      response:
+        $ref: '#/components/messages/SubResponse'
+  trade:
+    address: /wss/openapi/public#trade
+    description: Public topic t=trade, ch=spot|linear, p.pairs<=30
+    messages:
+      subscribe:
+        $ref: '#/components/messages/PublicSubFrame'
+      data:
+        $ref: '#/components/messages/tradeData'
+      response:
+        $ref: '#/components/messages/SubResponse'
+  depth:
+    address: /wss/openapi/public#depth
+    description: Public topic t=depth, ch=spot|linear, p.pairs<=30 p.l=25
+    messages:
+      subscribe:
+        $ref: '#/components/messages/PublicSubFrame'
+      data:
+        $ref: '#/components/messages/depthData'
+      response:
+        $ref: '#/components/messages/SubResponse'
+  kline:
+    address: /wss/openapi/public#kline
+    description: Public topic t=kline, ch=spot|linear, p.pairs<=30 p.pd interval
+    messages:
+      subscribe:
+        $ref: '#/components/messages/PublicSubFrame'
+      data:
+        $ref: '#/components/messages/klineData'
+      response:
+        $ref: '#/components/messages/SubResponse'
+  spotTradingOrders:
+    address: /wss/openapi/user/private#spotTradingOrders
+    description: Private topic spotTradingOrders (spot orders), ch=tradingMaker, login first
+    messages:
+      login:
+        $ref: '#/components/messages/PrivateLoginFrame'
+      subscribe:
+        $ref: '#/components/messages/PrivateSubFrame'
+      data:
+        $ref: '#/components/messages/spotTradingOrdersData'
+  futureTradingOrders:
+    address: /wss/openapi/user/private#futureTradingOrders
+    description: Private topic futureTradingOrders (futures orders), ch=tradingMaker, login first
+    messages:
+      login:
+        $ref: '#/components/messages/PrivateLoginFrame'
+      subscribe:
+        $ref: '#/components/messages/PrivateSubFrame'
+      data:
+        $ref: '#/components/messages/futureTradingOrdersData'
+  spotTradingWallets:
+    address: /wss/openapi/user/private#spotTradingWallets
+    description: Private topic spotTradingWallets (spot wallets), ch=tradingMaker, login first
+    messages:
+      login:
+        $ref: '#/components/messages/PrivateLoginFrame'
+      subscribe:
+        $ref: '#/components/messages/PrivateSubFrame'
+      data:
+        $ref: '#/components/messages/spotTradingWalletsData'
+  futureTradingWallets:
+    address: /wss/openapi/user/private#futureTradingWallets
+    description: Private topic futureTradingWallets (futures wallets), ch=tradingMaker, login first
+    messages:
+      login:
+        $ref: '#/components/messages/PrivateLoginFrame'
+      subscribe:
+        $ref: '#/components/messages/PrivateSubFrame'
+      data:
+        $ref: '#/components/messages/futureTradingWalletsData'
+  control:
+    address: /wss/openapi/public#control
+    description: ping/pong heartbeat (public ts/sts; private ping every 20-30s)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/PublicSubFrame'
+      login:
+        $ref: '#/components/messages/PrivateLoginFrame'
+      response:
+        $ref: '#/components/messages/SubResponse'
+operations:
+  receive_tick:
+    action: receive
+    channel:
+      $ref: '#/channels/tick'
+    messages:
+    - $ref: '#/channels/tick/messages/data'
+  receive_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+    messages:
+    - $ref: '#/channels/trade/messages/data'
+  receive_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/depth'
+    messages:
+    - $ref: '#/channels/depth/messages/data'
+  receive_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+    messages:
+    - $ref: '#/channels/kline/messages/data'
+  receive_spotTradingOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/spotTradingOrders'
+    messages:
+    - $ref: '#/channels/spotTradingOrders/messages/data'
+  receive_futureTradingOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/futureTradingOrders'
+    messages:
+    - $ref: '#/channels/futureTradingOrders/messages/data'
+  receive_spotTradingWallets:
+    action: receive
+    channel:
+      $ref: '#/channels/spotTradingWallets'
+    messages:
+    - $ref: '#/channels/spotTradingWallets/messages/data'
+  receive_futureTradingWallets:
+    action: receive
+    channel:
+      $ref: '#/channels/futureTradingWallets'
+    messages:
+    - $ref: '#/channels/futureTradingWallets/messages/data'
+  send_subscribe:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/subscribe'
+  send_login:
+    action: send
+    channel:
+      $ref: '#/channels/control'
+    messages:
+    - $ref: '#/channels/control/messages/login'
+components:
+  messages:
+    PublicSubFrame:
+      name: PublicSubFrame
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          op:
+            type: string
+            enum:
+            - sub
+            - unsub
+            - ping
+          ts: &id002
+            type: integer
+          tid: &id001
+            type: string
+          tps:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+              properties:
+                t:
+                  type: string
+                  enum:
+                  - tick
+                  - trade
+                  - depth
+                  - kline
+                ch:
+                  type: string
+                  enum:
+                  - spot
+                  - linear
+                p:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    pairs:
+                      type: array
+                      items: *id001
+                      maxItems: 30
+                    l: *id002
+                    pd: *id001
+                  required:
+                  - pairs
+              required:
+              - t
+              - ch
+              - p
+        required:
+        - op
+    PrivateLoginFrame:
+      name: PrivateLoginFrame
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          op:
+            type: string
+            enum:
+            - login
+          isPrivate: &id003
+            type: boolean
+          ts: *id002
+          tid: *id001
+          tps:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+              properties:
+                p:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    api_key: *id001
+                    timestamp: *id002
+                    sign: *id001
+                  required:
+                  - api_key
+                  - timestamp
+                  - sign
+              required:
+              - p
+        required:
+        - op
+        - tps
+    PrivateSubFrame:
+      name: PrivateSubFrame
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          op:
+            type: string
+            enum:
+            - sub
+            - unsub
+            - ping
+          ts: *id002
+          tid: *id001
+          tps:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+              properties:
+                t: *id001
+                ch:
+                  type: string
+                  enum:
+                  - tradingMaker
+                p:
+                  type: object
+                  additionalProperties: true
+              required:
+              - t
+              - ch
+              - p
+        required:
+        - op
+        - tps
+    SubResponse:
+      name: SubResponse
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          ts: *id002
+          tid: *id001
+          sessionId: *id001
+          isSubResponse: *id003
+          op: *id001
+          tps:
+            type: object
+            additionalProperties: true
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              code: *id002
+              message: *id001
+              op: *id001
+    tickData:
+      name: tickData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          ts: *id002
+          tps:
+            type: object
+            additionalProperties: true
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+        required:
+        - data
+    tradeData:
+      name: tradeData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          ts: *id002
+          tps:
+            type: object
+            additionalProperties: true
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+        required:
+        - data
+    depthData:
+      name: depthData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          ts: *id002
+          tps:
+            type: object
+            additionalProperties: true
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+              l: *id002
+              b:
+                type: array
+                items:
+                  type: array
+                  items: *id001
+              a:
+                type: array
+                items:
+                  type: array
+                  items: *id001
+              t: *id002
+              q: *id002
+        required:
+        - data
+    klineData:
+      name: klineData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          ts: *id002
+          tps:
+            type: object
+            additionalProperties: true
+          data:
+            type: object
+            additionalProperties: true
+            properties:
+              s: *id001
+              pd: *id001
+              o: *id001
+              h: *id001
+              l: *id001
+              c: *id001
+              v: *id001
+              t: *id002
+              f: *id003
+        required:
+        - data
+    spotTradingOrdersData:
+      name: spotTradingOrdersData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          data:
+            type: object
+            additionalProperties: true
+            properties: &id004
+              category: *id001
+              orderId: *id001
+              orderStatus: *id001
+              side: *id001
+              symbol: *id001
+              orderType: *id001
+              stopOrderType: *id001
+              price: *id001
+              orderQty: *id001
+              timeInForce: *id001
+              averagePrice: *id001
+              orderPnl: *id001
+              createdTime: *id002
+              updatedTime: *id002
+              reduceOnly: *id003
+              businessOrderType: *id001
+              executedAmount: *id001
+    futureTradingOrdersData:
+      name: futureTradingOrdersData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          data:
+            type: object
+            additionalProperties: true
+            properties: *id004
+    spotTradingWalletsData:
+      name: spotTradingWalletsData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          data:
+            type: object
+            additionalProperties: true
+            properties: &id005
+              isMarginMode: *id003
+              accountId: *id002
+              accountMode: *id001
+              currencyWalletList:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    currency: *id001
+                    equity: *id001
+                    walletBalance: *id001
+                    marginBalance: *id001
+                    availableBalance: *id001
+    futureTradingWalletsData:
+      name: futureTradingWalletsData
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          data:
+            type: object
+            additionalProperties: true
+            properties: *id005

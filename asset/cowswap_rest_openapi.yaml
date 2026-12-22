@@ -1,0 +1,3094 @@
+# Source (official): https://raw.githubusercontent.com/cowprotocol/services/HEAD/crates/orderbook/openapi.yml
+# Collected: 2026-12-23 by workerD; intent DEX orderbook EVM
+# Vendored verbatim in content; JSON converted to YAML where applicable.
+openapi: 3.0.3
+info:
+  version: 0.0.1
+  title: Order Book API
+servers:
+- description: Mainnet (Prod)
+  url: https://api.cow.fi/mainnet
+- description: Mainnet (Staging)
+  url: https://barn.api.cow.fi/mainnet
+- description: Gnosis Chain (Prod)
+  url: https://api.cow.fi/xdai
+- description: Gnosis Chain (Staging)
+  url: https://barn.api.cow.fi/xdai
+- description: Arbitrum One (Prod)
+  url: https://api.cow.fi/arbitrum_one
+- description: Arbitrum One (Staging)
+  url: https://barn.api.cow.fi/arbitrum_one
+- description: Base (Prod)
+  url: https://api.cow.fi/base
+- description: Base (Staging)
+  url: https://barn.api.cow.fi/base
+- description: Avalanche (Prod)
+  url: https://api.cow.fi/avalanche
+- description: Avalanche (Staging)
+  url: https://barn.api.cow.fi/avalanche
+- description: Polygon (Prod)
+  url: https://api.cow.fi/polygon
+- description: Polygon (Staging)
+  url: https://barn.api.cow.fi/polygon
+- description: BNB (Prod)
+  url: https://api.cow.fi/bnb
+- description: BNB (Staging)
+  url: https://barn.api.cow.fi/bnb
+- description: Plasma (Prod)
+  url: https://api.cow.fi/plasma
+- description: Plasma (Staging)
+  url: https://barn.api.cow.fi/plasma
+- description: Ink (Prod)
+  url: https://api.cow.fi/ink
+- description: Ink (Staging)
+  url: https://barn.api.cow.fi/ink
+- description: Robinhood Chain (Prod)
+  url: https://api.cow.fi/robinhood
+- description: Robinhood Chain (Staging)
+  url: https://barn.api.cow.fi/robinhood
+- description: Sepolia (Prod)
+  url: https://api.cow.fi/sepolia
+- description: Sepolia (Staging)
+  url: https://barn.api.cow.fi/sepolia
+- description: Local
+  url: http://localhost:8080
+paths:
+  /api/v1/orders:
+    post:
+      operationId: createOrder
+      summary: 'Create a new order. In order to replace an existing order with a new one, the appData must contain a [valid
+        replacement order UID](https://github.com/cowprotocol/app-data/blob/main/src/schemas/v1.1.0.json#L62), then the indicated
+        order is cancelled, and a new one placed.
+
+        This allows an old order to be cancelled AND a new order to be created in an atomic operation with a single signature.
+
+        This may be useful for replacing orders when on-chain prices move outside of the original order''s limit price.'
+      responses:
+        '201':
+          description: Order has been accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UID'
+        '400':
+          description: Error during order validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPostError'
+        '403':
+          description: Forbidden, your account is deny-listed.
+        '404':
+          description: No route was found quoting the order.
+        '422':
+          description: Unable to parse request body as valid JSON.
+        '429':
+          description: Too many order placements.
+        '500':
+          description: Error adding an order.
+      requestBody:
+        description: The order to create.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreation'
+    delete:
+      operationId: cancelOrders
+      summary: Cancel multiple orders by marking them invalid with a timestamp.
+      description: 'This is a *best effort* cancellation, and might not prevent solvers from settling the orders (if the order
+        is part of an in-flight settlement transaction for example). Authentication must be provided by an [EIP-712](https://eips.ethereum.org/EIPS/eip-712)
+        signature of an `OrderCancellations(bytes[] orderUids)` message.
+
+        '
+      requestBody:
+        description: Signed `OrderCancellations`.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCancellations'
+      responses:
+        '200':
+          description: Order(s) are cancelled.
+        '400':
+          description: Malformed signature.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancellationError'
+        '401':
+          description: Invalid signature.
+        '404':
+          description: One or more orders were not found and no orders were cancelled.
+        '422':
+          description: Unable to parse request body as valid JSON.
+  /api/v1/orders/by_uids:
+    post:
+      operationId: getOrders
+      summary: Get existing orders from the list of UIDs.
+      description: 'Returns an array where each element is an object with either
+
+        an "order" key containing the full order, or an "error" key
+
+        containing the UID and a description of what went wrong.
+
+        '
+      requestBody:
+        description: The list of up to 128 order uids to fetch
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/UID'
+      responses:
+        '200':
+          description: 'The resulting full order data based on the request. Each element of the array is
+
+            an object of the following format:
+
+            - `{"order": <Order>}` for successfully fetched orders
+
+            - `{"error": {"uid": "<UID>", "description": "<message>"}}` for orders that failed conversion
+
+            The result ordering is not guaranteed and might differ from the order of requested UIDs.
+
+            Orders that do not exist in the database will be missing from the response.
+
+            '
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderByUidResult'
+        '400':
+          description: Request array size larger than 128 or unable to parse request body as valid JSON.
+        '422':
+          description: Could not decode array values as order UID.
+  /api/v1/orders/{UID}:
+    get:
+      operationId: getOrder
+      summary: Get existing order from UID.
+      parameters:
+      - in: path
+        name: UID
+        schema:
+          $ref: '#/components/schemas/UID'
+        required: true
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Invalid order UID.
+        '404':
+          description: Order was not found.
+    delete:
+      operationId: cancelOrder
+      deprecated: true
+      summary: Cancel an order by marking it invalid with a timestamp.
+      description: 'The successful deletion might not prevent solvers from settling the
+
+        order.
+
+
+        Authentication must be provided by providing an
+
+        [EIP-712](https://eips.ethereum.org/EIPS/eip-712) signature of an
+
+        `OrderCancellation(bytes orderUid)` message.'
+      parameters:
+      - in: path
+        name: UID
+        schema:
+          $ref: '#/components/schemas/UID'
+        required: true
+      requestBody:
+        description: Signed `OrderCancellation`
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCancellation'
+      responses:
+        '200':
+          description: Order cancelled.
+        '400':
+          description: Malformed signature.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancellationError'
+        '401':
+          description: Invalid signature.
+        '404':
+          description: Order was not found.
+        '422':
+          description: Unable to parse request body as valid JSON.
+  /api/v1/orders/{UID}/status:
+    get:
+      operationId: getOrderStatus
+      summary: Get the status of an order.
+      parameters:
+      - in: path
+        name: UID
+        schema:
+          $ref: '#/components/schemas/UID'
+        required: true
+      responses:
+        '200':
+          description: The order status with a list of solvers that proposed solutions (if applicable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionOrderStatus'
+        '400':
+          description: Invalid order UID.
+  /api/v1/transactions/{txHash}/orders:
+    get:
+      operationId: getOrdersByTxHash
+      summary: Get orders by settlement transaction hash.
+      parameters:
+      - in: path
+        name: txHash
+        schema:
+          $ref: '#/components/schemas/TransactionHash'
+        required: true
+      responses:
+        '200':
+          description: Order(s).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '400':
+          description: Invalid transaction hash.
+  /api/v2/trades:
+    get:
+      operationId: getTradesV2
+      summary: Get existing trades (paginated).
+      description: 'Exactly one of `owner` or `orderUid` must be set.
+
+
+        Results are paginated and sorted by block number and log index descending (newest trades first).
+
+
+        To enumerate all trades start with `offset` 0 and keep increasing the
+
+        `offset` by the total number of returned results. When a response
+
+        contains less than `limit` the last page has been reached.
+
+        '
+      parameters:
+      - name: owner
+        in: query
+        schema:
+          $ref: '#/components/schemas/Address'
+        required: false
+      - name: orderUid
+        in: query
+        schema:
+          $ref: '#/components/schemas/UID'
+        required: false
+      - name: offset
+        in: query
+        description: 'The pagination offset. Defaults to 0.
+
+          '
+        schema:
+          type: integer
+        required: false
+      - name: limit
+        in: query
+        description: 'The maximum number of trades to return. Defaults to 10. Must be between 1 and 1000.
+
+          '
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        required: false
+      responses:
+        '200':
+          description: '### If `owner` is specified:
+
+
+            Return all trades related to that `owner`.
+
+
+            ### If `orderUid` is specified:
+
+
+            Return all trades related to that `orderUid`. Given that an order
+
+            may be partially fillable, it is possible that an individual order
+
+            may have *multiple* trades.'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Trade'
+  /api/v1/auction:
+    get:
+      operationId: getCurrentBatchAuction
+      summary: Get the current batch auction.
+      description: 'The current batch auction that solvers should be solving right now. This
+
+        includes:
+
+
+        * A list of solvable orders. * The block on which the batch was created.
+
+        * Prices for all tokens being traded (used for objective value
+
+        computation).
+
+
+        **Note: This endpoint is currently permissioned. Reach out in discord if
+
+        you need access.**'
+      responses:
+        '200':
+          description: Batch auction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auction'
+  /api/v1/account/{owner}/orders:
+    get:
+      operationId: getUserOrdersPaginated
+      summary: Get orders of one user paginated.
+      description: 'The orders are sorted by their creation date descending (newest orders
+
+        first).
+
+
+        To enumerate all orders start with `offset` 0 and keep increasing the
+
+        `offset` by the total number of returned results. When a response
+
+        contains less than `limit` the last page has been reached.'
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Address'
+      - name: offset
+        in: query
+        description: 'The pagination offset. Defaults to 0.
+
+          '
+        schema:
+          type: integer
+        required: false
+      - name: limit
+        in: query
+        description: 'The pagination limit. Defaults to 10. Maximum 1000. Minimum 1.
+
+          '
+        schema:
+          type: integer
+        required: false
+      responses:
+        '200':
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '400':
+          description: Problem with parameters like limit being too large.
+  /api/v1/token/{token}/native_price:
+    get:
+      operationId: getTokenNativePrice
+      summary: Get native price for the given token.
+      description: 'Price is the exchange rate between the specified token and the network''s
+
+        native currency.
+
+
+        It represents the amount of native token atoms needed to buy 1 atom of
+
+        the specified token.'
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Address'
+      responses:
+        '200':
+          description: The estimated native price.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NativePriceResponse'
+        '400':
+          description: Error finding the price.
+        '404':
+          description: No liquidity was found.
+        '500':
+          description: Unexpected error.
+  /api/v1/quote:
+    post:
+      operationId: quote
+      summary: Quote a price and fee for the specified order parameters.
+      description: 'Given a partial order compute the minimum fee and a price estimate for the order. Return a full order
+        that can be used directly for signing, and with an included signature, passed directly to the order creation endpoint.
+
+        '
+      requestBody:
+        description: The order parameters to compute a quote for.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderQuoteRequest'
+      responses:
+        '200':
+          description: Quoted order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderQuoteResponse'
+        '400':
+          description: Error quoting order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceEstimationError'
+        '403':
+          description: 'Forbidden, the order owner is deny-listed (`errorType`: `Forbidden`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceEstimationError'
+        '404':
+          description: 'No route was found for the specified order (`errorType`: `NoLiquidity`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceEstimationError'
+        '422':
+          description: Unable to parse request body as valid JSON.
+        '429':
+          description: Too many order quotes.
+        '500':
+          description: 'Unexpected error (`errorType`: `InternalServerError`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceEstimationError'
+  /api/v1/quote/stream:
+    post:
+      operationId: quoteStream
+      summary: Stream progressively improving quotes as solvers respond.
+      description: 'Accepts the same request body as `POST /api/v1/quote`. Instead of waiting for all solvers and returning
+        the single best quote, this endpoint opens a Server-Sent Events stream and emits quotes as solvers respond. A quote
+        is emitted only when it ranks better than the best one already sent; the first goes out as soon as the fastest solver
+        answers. Solvers without a usable quote, and quotes that do not beat the best already sent, emit no event, so you
+        may receive fewer events than there are solvers. The stream closes when the quote timeout elapses or all solvers have
+        responded. Each emitted quote carries an `id` that can be referenced when placing an order.
+
+        The `priceQuality` field uses the same estimator and ranking semantics as `POST /api/v1/quote`. `verified` attempts
+        verification and prefers a verified quote over an unverified one regardless of amount, so a later quote may report
+        a lower `out_amount`. `optimal` skips verification and ranks all responses by their promised price. `fast` is not
+        supported because the streaming endpoint already returns the first usable quote as soon as it arrives. Individual
+        solver errors are not streamed; if no solver returns a usable quote, a terminal event named `error` is sent with a
+        `PriceEstimationError` body before the stream closes.
+
+        '
+      requestBody:
+        description: The order parameters to compute quotes for.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderQuoteRequest'
+      responses:
+        '200':
+          description: 'A Server-Sent Events stream. Each event''s `data` field is a JSON object matching `OrderQuoteResponse`.
+            Events arrive as the best-ranked quote improves.
+
+            '
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/OrderQuoteResponse'
+        '400':
+          description: Error quoting order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceEstimationError'
+        '404':
+          description: No route was found for the specified order.
+        '422':
+          description: Unable to parse request body as valid JSON.
+        '429':
+          description: Too many order quotes.
+        '500':
+          description: Unexpected error quoting an order.
+  /api/v2/solver_competition/{auction_id}:
+    get:
+      operationId: getSolverCompetitionByAuctionIdV2
+      summary: Get information about a solver competition.
+      description: 'Returns the competition information by `auction_id`.
+
+        '
+      parameters:
+      - name: auction_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Competition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverCompetitionResponse'
+        '400':
+          description: Invalid auction ID.
+        '404':
+          description: No competition information available for this auction id.
+  /api/v2/solver_competition/by_tx_hash/{tx_hash}:
+    get:
+      operationId: getSolverCompetitionByTxHashV2
+      summary: Get information about solver competition.
+      description: 'Returns the competition information by `tx_hash`.
+
+        '
+      parameters:
+      - name: tx_hash
+        description: Transaction hash in which the competition was settled.
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/TransactionHash'
+      responses:
+        '200':
+          description: Competition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverCompetitionResponse'
+        '400':
+          description: Invalid transaction hash.
+        '404':
+          description: No competition information available for this `tx_hash`.
+  /api/v2/solver_competition/latest:
+    get:
+      operationId: getSolverCompetitionLatestV2
+      summary: Get information about the most recent solver competition.
+      description: 'Returns the competition information for the last seen auction_id.
+
+        '
+      responses:
+        '200':
+          description: Competition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolverCompetitionResponse'
+        '404':
+          description: No competition information available.
+  /api/v1/version:
+    get:
+      operationId: getApiVersion
+      summary: Get the API's current deployed version.
+      description: 'Returns the git commit hash, branch name and release tag (code: https://github.com/cowprotocol/services).
+
+        '
+      responses:
+        '200':
+          description: Version
+          content:
+            text/plain: {}
+  /api/v1/canonical_batch_schedule:
+    get:
+      operationId: getCanonicalBatchSchedule
+      summary: Get when the next canonical batch starts.
+      description: '**UNSTABLE**: exists for the CoW Swap frontend; its path, response and semantics can change without notice.
+
+
+        Orders with `enableWaitForCow` in their `appData` stay out of auctions until the next canonical batch. Canonical batches
+        start at the Unix times that are a multiple of `intervalSeconds`. An order placed now is expected to join `nextBatch`,
+        but one the backend first sees after `nextBatch` started joins the batch after it.
+
+        '
+      responses:
+        '200':
+          description: The canonical batch schedule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CanonicalBatchSchedule'
+        '404':
+          description: Canonical batches are not enabled.
+  /api/v1/app_data/{app_data_hash}:
+    get:
+      operationId: getAppDataByHash
+      summary: Get the full `appData` from contract `appDataHash`.
+      parameters:
+      - in: path
+        name: app_data_hash
+        schema:
+          $ref: '#/components/schemas/AppDataHash'
+        required: true
+      responses:
+        '200':
+          description: Full `appData`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDataObject'
+        '400':
+          description: Invalid app data hash.
+        '404':
+          description: No full `appData` stored for this hash.
+    put:
+      operationId: registerAppDataByHash
+      summary: Registers a full `appData` so it can be referenced by `appDataHash`.
+      description: 'Uploads a full `appData` to orderbook so that orders created with the corresponding `appDataHash` can
+        be linked to the original full `appData`.
+
+        '
+      parameters:
+      - in: path
+        name: app_data_hash
+        schema:
+          $ref: '#/components/schemas/AppDataHash'
+        required: true
+      requestBody:
+        description: The `appData` document to upload.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppDataObject'
+      responses:
+        '200':
+          description: The full `appData` already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDataHash'
+        '201':
+          description: The full `appData` was successfully registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDataHash'
+        '400':
+          description: Error validating full `appData`
+        '422':
+          description: Unable to parse request body as valid JSON.
+        '500':
+          description: Error storing the full `appData`
+  /api/v1/app_data:
+    put:
+      operationId: registerAppData
+      summary: Registers a full `appData` and returns `appDataHash`.
+      description: 'Uploads a full `appData` to orderbook and returns the corresponding `appDataHash`.
+
+        '
+      requestBody:
+        description: The `appData` document to upload.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppDataObject'
+      responses:
+        '200':
+          description: The full `appData` already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDataHash'
+        '201':
+          description: The full `appData` was successfully registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppDataHash'
+        '400':
+          description: Error validating full `appData`
+        '422':
+          description: Unable to parse request body as valid JSON.
+        '500':
+          description: Error storing the full `appData`
+  /api/v1/users/{address}/total_surplus:
+    get:
+      operationId: getAddressTotalSurplus
+      summary: Get the total surplus earned by the user. [UNSTABLE]
+      description: '### Caution
+
+
+        This endpoint is under active development and should NOT be considered
+
+        stable.'
+      parameters:
+      - in: path
+        name: address
+        schema:
+          $ref: '#/components/schemas/Address'
+        required: true
+      responses:
+        '200':
+          description: The total surplus.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotalSurplus'
+        '400':
+          description: Invalid address.
+  /restricted/api/v1/debug/simulation:
+    post:
+      operationId: debugSimulationPost
+      summary: Simulate an arbitrary order.
+      description: 'Simulates an arbitrary order specified in the request body and returns the Tenderly simulation request,
+        along with any simulation error if applicable.
+
+        '
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulationRequest'
+      responses:
+        '200':
+          description: Simulation request returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSimulation'
+        '400':
+          description: 'Invalid JSON body, or `appData` is not valid JSON.
+
+            '
+        '405':
+          description: Order simulation endpoint is not enabled.
+        '422':
+          description: 'Request body failed schema validation: missing required field, wrong field type, zero `sellAmount`,
+            or unrecognised `kind` value.
+
+            '
+        '500':
+          description: Internal error.
+  /restricted/api/v1/debug/simulation/{uid}:
+    get:
+      operationId: debugSimulation
+      summary: Get Tenderly simulation request for an order.
+      description: 'Returns the Tenderly simulation request that would be used to simulate the given order, along with any
+        simulation error if applicable.
+
+        '
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          $ref: '#/components/schemas/UID'
+        required: true
+      - in: query
+        name: block_number
+        schema:
+          type: integer
+          format: int64
+        required: false
+        description: 'Block number to simulate the order at. If not specified, the simulation uses the latest block.
+
+          '
+      responses:
+        '200':
+          description: Simulation request returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderSimulation'
+        '400':
+          description: 'Malformed path parameter (invalid order UID format) or invalid `block_number` query parameter.
+
+            '
+        '404':
+          description: Order not found.
+        '405':
+          description: Order simulation endpoint is not enabled.
+        '500':
+          description: Internal error.
+  /restricted/api/v1/debug/order/{uid}:
+    get:
+      operationId: debugOrder
+      summary: Debug an order's lifecycle.
+      description: 'Returns a comprehensive debug report for the given order, including order details, lifecycle events, auction
+        participation, proposed solutions, executions, trades, and settlement attempts.
+
+        '
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          $ref: '#/components/schemas/UID'
+        required: true
+      responses:
+        '200':
+          description: Debug report returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebugOrderResponse'
+        '400':
+          description: Invalid order UID (malformed hex or wrong length).
+        '404':
+          description: Order not found.
+        '500':
+          description: Internal error.
+components:
+  schemas:
+    TransactionHash:
+      description: 32 byte digest encoded as a hex with `0x` prefix.
+      type: string
+      example: '0xd51f28edffcaaa76be4a22f6375ad289272c037f3cc072345676e88d92ced8b5'
+    Address:
+      description: 20 byte Ethereum address encoded as a hex with `0x` prefix.
+      type: string
+      example: '0x6810e776880c02933d47db1b9fc05908e5386b96'
+    AppData:
+      description: 'The string encoding of a JSON object representing some `appData`. The
+
+        format of the JSON expected in the `appData` field is defined
+
+        [here](https://github.com/cowprotocol/app-data).
+
+        '
+      type: string
+      example: '{"version":"0.9.0","metadata":{}}'
+    AppDataHash:
+      description: '32 bytes encoded as hex with `0x` prefix.
+
+        It''s expected to be the hash of the stringified JSON object representing the `appData`.
+
+        '
+      type: string
+      example: '0x0000000000000000000000000000000000000000000000000000000000000000'
+    AppDataObject:
+      description: An `appData` document that is registered with the API.
+      type: object
+      properties:
+        fullAppData:
+          $ref: '#/components/schemas/AppData'
+      required:
+      - fullAppData
+    BigUint:
+      description: A big unsigned integer encoded in decimal.
+      type: string
+      example: '1234567890'
+    CallData:
+      description: Some `calldata` sent to a contract in a transaction encoded as a hex with `0x` prefix.
+      type: string
+      example: '0xca11da7a'
+    TokenAmount:
+      description: Amount of a token. `uint256` encoded in decimal.
+      type: string
+      example: '1234567890'
+    OnchainOrderData:
+      type: object
+      properties:
+        sender:
+          description: 'If orders are placed as on-chain orders, the owner of the order might be a smart contract, but not
+            the user placing the order. The actual user will be provided in this field.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        placementError:
+          description: 'Describes the error, if the order placement was not successful. This could happen, for example, if
+            the `validTo` is too high, or no valid quote was found or generated.
+
+            '
+          type: string
+          enum:
+          - QuoteNotFound
+          - ValidToTooFarInFuture
+          - PreValidationError
+      required:
+      - sender
+    EthflowData:
+      description: Provides the additional data for ethflow orders.
+      type: object
+      properties:
+        refundTxHash:
+          description: 'Specifies in which transaction the order was refunded. If
+
+            this field is null the order was not yet refunded.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TransactionHash'
+          nullable: true
+        userValidTo:
+          description: 'Describes the `validTo` of an order ethflow order.
+
+
+            **NOTE**: For ethflow orders, the `validTo` encoded in the smart
+
+            contract is `type(uint256).max`.
+
+            '
+          type: integer
+      required:
+      - refundTxHash
+      - userValidTo
+    OrderKind:
+      description: Is this order a buy or sell?
+      type: string
+      enum:
+      - buy
+      - sell
+    OrderClass:
+      deprecated: true
+      description: 'Deprecated. Order classes were removed: every order is a limit order whose
+
+        fee is taken from the surplus, and JIT orders are flagged by
+
+        `isLiquidityOrder`. The field is still returned for backwards
+
+        compatibility and always reads `limit`.'
+      type: string
+      enum:
+      - limit
+    SellTokenSource:
+      description: 'Where should the `sellToken` be drawn from?
+
+
+        **Only `erc20` is accepted for new orders.** The `internal` and `external`
+
+        (Balancer Vault) sources are deprecated: orders using them are rejected at
+
+        creation with `UnsupportedSellTokenSource`. The values remain in the enum
+
+        because they may still appear on historical orders returned by the API.'
+      type: string
+      enum:
+      - erc20
+      - internal
+      - external
+    BuyTokenDestination:
+      description: 'Where should the `buyToken` be transferred to?
+
+
+        **Only `erc20` is accepted for new orders.** The `internal` (Balancer Vault)
+
+        destination is rejected at creation with `UnsupportedBuyTokenDestination`.
+
+        The value remains in the enum because it may still appear on historical
+
+        orders returned by the API.'
+      type: string
+      enum:
+      - erc20
+      - internal
+    PriceQuality:
+      description: 'How good should the price estimate be?
+
+
+        Fast: The price estimate is chosen among the fastest N price estimates.
+
+        Estimates do not get verified by simulation.
+
+        Optimal: The price estimate is chosen among all price estimates, ranked
+
+        purely by the promised price. Estimates do not get verified by simulation.
+
+        Verified: All price estimates get verified by simulation whenever
+
+        possible and verified estimates are preferred over unverified ones,
+
+        even when an unverified estimate promises a better price. The
+
+        response''s `verified` flag indicates whether the returned estimate
+
+        was actually verified.
+
+
+        **NOTE**: Orders are supposed to be created from `verified` or `optimal`
+
+        price estimates.'
+      type: string
+      enum:
+      - fast
+      - optimal
+      - verified
+    OrderStatus:
+      description: The current order status.
+      type: string
+      enum:
+      - presignaturePending
+      - open
+      - fulfilled
+      - cancelled
+      - expired
+    OrderParameters:
+      description: Order parameters.
+      type: object
+      properties:
+        sellToken:
+          description: ERC-20 token to be sold.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        buyToken:
+          description: ERC-20 token to be bought.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        receiver:
+          description: 'An optional Ethereum address to receive the proceeds of the trade instead of the owner (i.e. the order
+            signer).
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+          nullable: true
+        sellAmount:
+          description: Amount of `sellToken` to be sold in atoms.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        buyAmount:
+          description: Amount of `buyToken` to be bought in atoms.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        validTo:
+          description: Unix timestamp (`uint32`) until which the order is valid.
+          type: integer
+        appData:
+          description: 'The app data associated with the order. In quote responses, this can be either the full app data JSON
+            string or the app data hash, depending on what was provided in the quote request.
+
+            '
+          oneOf:
+          - $ref: '#/components/schemas/AppData'
+          - $ref: '#/components/schemas/AppDataHash'
+        appDataHash:
+          description: 'The hash of the app data. Only present when the full app data is also provided in the `appData` field.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/AppDataHash'
+        feeAmount:
+          description: 'The fee amount in sell token atoms. For quote responses, this represents
+
+            the estimated network fee, calculated as:
+
+            `feeAmount = ceil((gasAmount * gasPrice) / sellTokenPrice)`.
+
+
+            When creating an order, this should be set to zero as fees are now
+
+            computed dynamically by solvers.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        gasAmount:
+          description: 'The estimated gas units required to execute the quoted trade.
+
+            '
+          type: string
+          example: '150000'
+        gasPrice:
+          description: 'The estimated gas price at the time of quoting, measured in Wei per gas unit.
+
+            '
+          type: string
+          example: '15000000000'
+        sellTokenPrice:
+          description: 'Represents how much one atomic unit of the sell token is worth
+
+            in the network''s native token (in Wei or the equivalent atom).
+
+            '
+          type: string
+          example: '0.0004'
+        kind:
+          description: The kind is either a buy or sell order.
+          allOf:
+          - $ref: '#/components/schemas/OrderKind'
+        partiallyFillable:
+          description: Is the order fill-or-kill or partially fillable?
+          type: boolean
+        sellTokenBalance:
+          deprecated: true
+          description: 'Where the sell token should be drawn from. Defaults to `erc20` for standard ERC-20 token transfers.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/SellTokenSource'
+          default: erc20
+        buyTokenBalance:
+          deprecated: true
+          description: 'Where the buy token should be transferred to. Defaults to `erc20` for standard ERC-20 token transfers.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BuyTokenDestination'
+          default: erc20
+        signingScheme:
+          description: 'The signing scheme to use for the order. Defaults to `eip712` for standard typed data signing.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/SigningScheme'
+          default: eip712
+      required:
+      - sellToken
+      - buyToken
+      - sellAmount
+      - buyAmount
+      - validTo
+      - appData
+      - feeAmount
+      - gasAmount
+      - gasPrice
+      - sellTokenPrice
+      - kind
+      - partiallyFillable
+    OrderCreation:
+      description: Data a user provides when creating a new order.
+      type: object
+      properties:
+        sellToken:
+          description: see `OrderParameters::sellToken`
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        buyToken:
+          description: see `OrderParameters::buyToken`
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        receiver:
+          description: see `OrderParameters::receiver`
+          allOf:
+          - $ref: '#/components/schemas/Address'
+          nullable: true
+        sellAmount:
+          description: see `OrderParameters::sellAmount`
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        buyAmount:
+          description: see `OrderParameters::buyAmount`
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        validTo:
+          description: see `OrderParameters::validTo`
+          type: integer
+        feeAmount:
+          description: see `OrderParameters::feeAmount`
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        kind:
+          description: see `OrderParameters::kind`
+          allOf:
+          - $ref: '#/components/schemas/OrderKind'
+        partiallyFillable:
+          description: see `OrderParameters::partiallyFillable`
+          type: boolean
+        sellTokenBalance:
+          deprecated: true
+          description: see `OrderParameters::sellTokenBalance`
+          allOf:
+          - $ref: '#/components/schemas/SellTokenSource'
+          default: erc20
+        buyTokenBalance:
+          deprecated: true
+          description: see `OrderParameters::buyTokenBalance`
+          allOf:
+          - $ref: '#/components/schemas/BuyTokenDestination'
+          default: erc20
+        signingScheme:
+          $ref: '#/components/schemas/SigningScheme'
+        signature:
+          $ref: '#/components/schemas/Signature'
+        from:
+          description: 'If set, the backend enforces that this address matches what is decoded as the *signer* of the signature.
+            This helps catch errors with invalid signature encodings as the backend might otherwise silently work with an
+            unexpected address that for example does not have any balance.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+          nullable: true
+        quoteId:
+          description: 'Orders can optionally include a quote ID. This way the order can be linked to a quote and enable providing
+            more metadata when analysing order slippage.
+
+            '
+          type: integer
+          nullable: true
+        appData:
+          description: 'This field comes in two forms for backward compatibility. The hash form will eventually stop being
+            accepted.
+
+            '
+          anyOf:
+          - title: Full App Data
+            allOf:
+            - $ref: '#/components/schemas/AppData'
+            description: "**Short**:\nIf you do not care about `appData`, set this field to `\"{}\"` and make sure that the\
+              \ order you signed for this request had its `appData` field set to `0xb48d38f93eaa084033fc5970bf96e559c33c4cdc07d889ab00b4d63f9590739d`.\n\
+              **Long**:\nA string encoding a JSON object like `\"{\"hello\":\"world\"}\"`.\nThis field determines the smart\
+              \ contract order's `appData` field, which is assumed to be set to the `keccak256` hash of the UTF-8 encoded\
+              \ bytes of this string. You must ensure that the signature that is part of this request indeed signed a smart\
+              \ contract order with the `appData` field set appropriately. If this isn't the case, signature verification\
+              \ will fail. For easier debugging it is recommended to additionally set the `appDataHash` field.\nThe field\
+              \ must be the encoding of a valid JSON object. The JSON object can contain arbitrary application specific data\
+              \ (JSON key values). The optional key `backend` is special. It **MUST** conform to the schema documented in\
+              \ `ProtocolAppData`.\nThe intended use of the other keys of the object is follow the standardized format defined\
+              \ [here](https://github.com/cowprotocol/app-data). Example:\n```json {\n  \"version\": \"0.7.0\",\n  \"appCode\"\
+              : \"YOUR_APP_CODE\",\n  \"metadata\": {}\n} ```\nThe total byte size of this field's UTF-8 encoded bytes is\
+              \ limited to 1000."
+            type: string
+          - $ref: '#/components/schemas/AppDataHash'
+        appDataHash:
+          description: 'May be set for debugging purposes. If set, this field is compared to what the backend internally calculates
+            as the app data hash based on the contents of `appData`. If the hash does not match, an error is returned. If
+            this field is set, then `appData` **MUST** be a string encoding of a JSON object.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/AppDataHash'
+          nullable: true
+        fullBalanceCheck:
+          description: 'If set to true, full sell amount will be checked during allowance and balance checking. This will
+            ensure the account has correct allowance and available balance for the order to be created.
+
+            '
+          type: boolean
+          default: false
+      required:
+      - sellToken
+      - buyToken
+      - sellAmount
+      - buyAmount
+      - validTo
+      - appData
+      - feeAmount
+      - kind
+      - partiallyFillable
+      - signingScheme
+      - signature
+    OrderMetaData:
+      description: 'Extra order data that is returned to users when querying orders but not provided by users when creating
+        orders.
+
+        '
+      type: object
+      properties:
+        creationDate:
+          description: Creation time of the order. Encoded as ISO 8601 UTC.
+          type: string
+          example: '2020-12-03T18:35:18.814523Z'
+        class:
+          deprecated: true
+          description: 'Deprecated, always `limit`. See `OrderClass`.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/OrderClass'
+        owner:
+          description: 'The address that signed the order and owns it. For regular orders, this is the trader. For EIP 1271
+            orders, it''s the respective contract (see `onchainUser` for the actual trader).
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        uid:
+          description: 'Unique identifier of the order. Computed as the EIP-712 hash of the order data combined with the owner
+            address and valid_to timestamp.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/UID'
+        availableBalance:
+          description: 'Unused field that is currently always set to `null` and will be removed in the future.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+          nullable: true
+          deprecated: true
+        executedSellAmount:
+          description: 'The total amount of `sellToken` that has been transferred from the user for this order so far.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        executedSellAmountBeforeFees:
+          description: 'The total amount of `sellToken` that has been transferred from the user for this order so far minus
+            tokens that were transferred as part of the signed `fee` of the order. This is only relevant for old orders because
+            now all orders have a signed `fee` of 0 and solvers compute an appropriate fee dynamically at the time of the
+            order execution.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        executedBuyAmount:
+          description: 'The total amount of `buyToken` that has been executed for this order.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        executedFeeAmount:
+          description: '[DEPRECATED] The total amount of the user signed `fee` that have been executed for this order. This
+            value is only non-negative for very old orders.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        invalidated:
+          description: Has this order been invalidated?
+          type: boolean
+        status:
+          description: Order status.
+          allOf:
+          - $ref: '#/components/schemas/OrderStatus'
+        isLiquidityOrder:
+          description: 'Liquidity orders are functionally the same as normal smart contract
+
+            orders but are not placed with the intent of actively getting
+
+            traded. Instead they facilitate the trade of normal orders by
+
+            allowing them to be matched against liquidity orders which uses less
+
+            gas and can have better prices than external liquidity.
+
+
+            As such liquidity orders will only be used in order to improve
+
+            settlement of normal orders. They should not be expected to be
+
+            traded otherwise and should not expect to get surplus.'
+          type: boolean
+        ethflowData:
+          description: 'Additional data specific to ethflow orders. Only present for orders placed through the EthFlow contract,
+            which allows trading native ETH directly without wrapping to WETH first.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/EthflowData'
+        onchainUser:
+          description: 'This represents the actual trader of an on-chain order.
+
+            ### ethflow orders
+
+            In this case, the `owner` would be the `EthFlow` contract and *not* the actual trader.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        onchainOrderData:
+          description: 'There is some data only available for orders that are placed on-chain. This data can be found in this
+            object.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/OnchainOrderData'
+        executedFee:
+          description: 'Total fee charged for execution of the order. Contains network fee and protocol fees. This takes into
+            account the historic static fee signed by the user and the new dynamic fee computed by solvers.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+          nullable: false
+        executedFeeToken:
+          description: Token the executed fee was captured in.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+          nullable: false
+        gasCost:
+          description: 'Estimated gas cost attributed to this order, in native token wei, summed across its fills. Omitted
+            unless the cost of every fill is known, rather than reporting a partial total: absent for an unsettled order,
+            until the latest fill''s settlement has been attributed, and for orders with a fill predating this being recorded.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        fullAppData:
+          description: 'Full `appData`, which the contract-level `appData` is a hash of. See `OrderCreation` for more information.
+
+            '
+          type: string
+          nullable: true
+        validFrom:
+          description: 'Earliest time (unix seconds) at which the order may enter a batch auction, taken from the order''s
+            `appData`. Omitted when the order has no lower bound (eligible immediately). Mutually exclusive with `enableFastPath`
+            and `enableWaitForCow`: an order that sets more than one of them is rejected. For orders with `enableWaitForCow`,
+            the backend sets it to the canonical batch the order joins, shortly after the order is placed.
+
+            '
+          type: integer
+          nullable: true
+        waitForCow:
+          description: 'Whether the order requested the wait-for-CoW execution mode via the `enableWaitForCow` flag in its
+            `appData`. Such orders are held back until the next canonical batch auction starts to give them a higher chance
+            to be matched with a counterparty (a CoW). Different protocol fees may apply, e.g. no volume fee. Omitted when
+            `false`. Mutually exclusive with `enableFastPath` and `validFrom`, and not supported for presign orders (`WaitForCowPreSignUnsupported`).
+            Orders and quotes are rejected with `WaitForCowDisabled` when canonical batches are not enabled; see `GET /api/v1/canonical_batch_schedule`.
+
+            '
+          type: boolean
+          default: false
+        settlementContract:
+          description: 'The address of the CoW Protocol settlement contract that this order is valid for. Orders are only
+            valid on the settlement contract they were signed for.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        quote:
+          description: 'If the order was created with a quote, this field contains the original quote data for reference.
+            Includes gas estimation and pricing information captured at the time of quoting, which can be used to analyze
+            order execution and calculate fees. Only populated once the order has been at least partially filled.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/StoredOrderQuote'
+          nullable: true
+      required:
+      - creationDate
+      - class
+      - owner
+      - uid
+      - executedSellAmount
+      - executedSellAmountBeforeFees
+      - executedBuyAmount
+      - executedFeeAmount
+      - invalidated
+      - status
+      - settlementContract
+    Order:
+      description: 'An order as returned by the API. Combines the order creation data, order metadata, and any associated
+        interactions.
+
+        '
+      allOf:
+      - $ref: '#/components/schemas/OrderCreation'
+      - $ref: '#/components/schemas/OrderMetaData'
+      - type: object
+        properties:
+          interactions:
+            description: 'Optional pre and post interactions associated with the order. Pre-interactions are executed before
+              the order''s trade, and post-interactions are executed after.
+
+              '
+            type: object
+            properties:
+              pre:
+                description: 'Interactions to be executed before the order''s trade. These can be used for setup operations
+                  like token approvals.
+
+                  '
+                type: array
+                items:
+                  $ref: '#/components/schemas/InteractionData'
+              post:
+                description: 'Interactions to be executed after the order''s trade. These can be used for cleanup or follow-up
+                  operations.
+
+                  '
+                type: array
+                items:
+                  $ref: '#/components/schemas/InteractionData'
+    OrderByUidResult:
+      description: 'One element of the `POST /api/v1/orders/by_uids` response: either the full order, or its UID and a description
+        of what went wrong.
+
+        '
+      oneOf:
+      - type: object
+        properties:
+          order:
+            $ref: '#/components/schemas/Order'
+        required:
+        - order
+      - type: object
+        properties:
+          error:
+            type: object
+            properties:
+              uid:
+                $ref: '#/components/schemas/UID'
+              description:
+                type: string
+            required:
+            - uid
+            - description
+        required:
+        - error
+    AuctionOrder:
+      description: 'A solvable order included in the current batch auction. Contains the data forwarded to solvers for solving.
+
+        '
+      type: object
+      properties:
+        uid:
+          $ref: '#/components/schemas/UID'
+        sellToken:
+          description: see `OrderParameters::sellToken`
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        buyToken:
+          description: see `OrderParameters::buyToken`
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        sellAmount:
+          description: see `OrderParameters::sellAmount`
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        buyAmount:
+          description: see `OrderParameters::buyAmount`
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        created:
+          description: Creation time of the order. Denominated in epoch seconds.
+          type: string
+          example: '123456'
+        validTo:
+          description: see `OrderParameters::validTo`
+          type: integer
+        kind:
+          description: see `OrderParameters::kind`
+          allOf:
+          - $ref: '#/components/schemas/OrderKind'
+        receiver:
+          description: see `OrderParameters::receiver`
+          allOf:
+          - $ref: '#/components/schemas/Address'
+          nullable: true
+        owner:
+          $ref: '#/components/schemas/Address'
+        partiallyFillable:
+          description: see `OrderParameters::partiallyFillable`
+          type: boolean
+        executed:
+          description: 'Currently executed amount of sell/buy token, depending on the order kind.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        preInteractions:
+          description: 'The pre-interactions that need to be executed before the first execution of the order.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/InteractionData'
+        postInteractions:
+          description: 'The post-interactions that need to be executed after the execution of the order.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/InteractionData'
+        sellTokenBalance:
+          deprecated: true
+          description: see `OrderParameters::sellTokenBalance`
+          allOf:
+          - $ref: '#/components/schemas/SellTokenSource'
+          default: erc20
+        buyTokenBalance:
+          deprecated: true
+          description: see `OrderParameters::buyTokenBalance`
+          allOf:
+          - $ref: '#/components/schemas/BuyTokenDestination'
+          default: erc20
+        class:
+          deprecated: true
+          description: Deprecated, always `limit`. See `OrderClass`.
+          allOf:
+          - $ref: '#/components/schemas/OrderClass'
+        appData:
+          $ref: '#/components/schemas/AppDataHash'
+        signature:
+          $ref: '#/components/schemas/Signature'
+        protocolFees:
+          description: 'The fee policies that are used to compute the protocol fees for this order.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/AuctionFeePolicy'
+        quote:
+          description: 'A winning quote.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Quote'
+        penaltyCapNative:
+          description: 'Cap on the penalty a solver can incur for winning this order but failing to execute it, denominated
+            in the native token.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+      required:
+      - uid
+      - sellToken
+      - buyToken
+      - sellAmount
+      - buyAmount
+      - created
+      - validTo
+      - kind
+      - receiver
+      - owner
+      - partiallyFillable
+      - executed
+      - preInteractions
+      - postInteractions
+      - sellTokenBalance
+      - buyTokenBalance
+      - class
+      - appData
+      - signature
+      - protocolFees
+    Auction:
+      description: 'A batch auction for solving.
+
+        '
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 'The unique identifier of the auction. Increment whenever the backend creates a new auction.
+
+            '
+        block:
+          type: integer
+          description: 'The block number for the auction. Orders and prices are guaranteed to be valid on this block. Proposed
+            settlements should be valid for this block as well.
+
+            '
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuctionOrder'
+          description: 'The solvable orders included in the auction.
+
+            '
+        prices:
+          $ref: '#/components/schemas/AuctionPrices'
+        surplusCapturingJitOrderOwners:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+          description: 'List of addresses on whose surplus will count towards the objective value of their solution (unlike
+            other orders that were created by the solver).
+
+            '
+    CompetitionAuction:
+      description: 'The components that describe a batch auction for the solver competition.
+
+        '
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/UID'
+          description: 'The UIDs of the orders included in the auction.
+
+            '
+        prices:
+          $ref: '#/components/schemas/AuctionPrices'
+    ExecutedAmounts:
+      type: object
+      properties:
+        sell:
+          $ref: '#/components/schemas/BigUint'
+        buy:
+          $ref: '#/components/schemas/BigUint'
+      required:
+      - sell
+      - buy
+    CompetitionOrderStatus:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - open
+          - scheduled
+          - active
+          - solved
+          - executing
+          - traded
+          - cancelled
+        value:
+          description: 'A list of solvers who participated in the latest competition, sorted
+
+            by score in ascending order, where the last element is the winner.
+
+
+            The presence of executed amounts defines whether the solver provided
+
+            a solution for the desired order.'
+          type: array
+          items:
+            type: object
+            properties:
+              solver:
+                type: string
+                description: The on-chain address of the solver.
+              executedAmounts:
+                $ref: '#/components/schemas/ExecutedAmounts'
+            required:
+            - solver
+      required:
+      - type
+    AuctionPrices:
+      description: 'The reference prices for all traded tokens in the auction as a mapping from token addresses to a price
+        denominated in native token (i.e. 1e18 represents a token that trades one to one with the native token). These prices
+        are used for solution competition for computing surplus and converting fees to native token.
+
+        '
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/BigUint'
+    OrderCancellations:
+      description: 'EIP-712 signature of struct OrderCancellations { orderUid: bytes[] } from the order''s owner.
+
+        '
+      type: object
+      properties:
+        orderUids:
+          type: array
+          description: Up to 128 UIDs of orders to cancel.
+          items:
+            $ref: '#/components/schemas/UID'
+        signature:
+          description: '`OrderCancellation` signed by the owner.'
+          allOf:
+          - $ref: '#/components/schemas/EcdsaSignature'
+        signingScheme:
+          allOf:
+          - $ref: '#/components/schemas/EcdsaSigningScheme'
+      required:
+      - signature
+      - signingScheme
+    OrderCancellation:
+      description: '[EIP-712](https://eips.ethereum.org/EIPS/eip-712) signature of struct
+
+        `OrderCancellation(bytes orderUid)` from the order''s owner.
+
+        '
+      type: object
+      properties:
+        signature:
+          description: OrderCancellation signed by owner
+          allOf:
+          - $ref: '#/components/schemas/EcdsaSignature'
+        signingScheme:
+          $ref: '#/components/schemas/EcdsaSigningScheme'
+      required:
+      - signature
+      - signingScheme
+    Trade:
+      description: 'Trade data such as executed amounts, fees, `orderUid` and `block` number.
+
+        '
+      type: object
+      properties:
+        blockNumber:
+          description: Block in which trade occurred.
+          type: integer
+        logIndex:
+          description: Index in which transaction was included in block.
+          type: integer
+        orderUid:
+          description: UID of the order matched by this trade.
+          allOf:
+          - $ref: '#/components/schemas/UID'
+        owner:
+          description: Address of trader.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        sellToken:
+          description: Address of token sold.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        buyToken:
+          description: Address of token bought.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        sellAmount:
+          description: Total amount of `sellToken` that has been executed for this trade (including fees).
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        sellAmountBeforeFees:
+          description: The total amount of `sellToken` that has been executed for this order without fees.
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        buyAmount:
+          description: Total amount of `buyToken` received in this trade.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        txHash:
+          description: Transaction hash of the corresponding settlement transaction containing the trade (if available).
+          allOf:
+          - $ref: '#/components/schemas/TransactionHash'
+          nullable: true
+        executedProtocolFees:
+          description: 'Executed protocol fees for this trade, together with the fee policies used. Listed in the order they
+            got applied.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/ExecutedProtocolFee'
+        gasCost:
+          description: 'Estimated gas cost attributed to this trade, in native token wei: the settlement''s gas cost split
+            equally between the user trades it settled, not weighted by the gas each one consumed. Omitted until the settlement
+            has been attributed, shortly after it is indexed, and permanently if it predates this being recorded. `0` for
+            a JIT order that only provided liquidity.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+        penaltyCapNative:
+          description: Cap on the penalty the winning solver could incur for not executing the order in the auction this trade
+            settled, denominated in native token wei. Absent when the auction had a pre CIP-87 global penalty cap.
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+          nullable: true
+      required:
+      - blockNumber
+      - logIndex
+      - orderUid
+      - owner
+      - sellToken
+      - buyToken
+      - sellAmount
+      - sellAmountBeforeFees
+      - buyAmount
+      - txHash
+    UID:
+      description: 'Unique identifier for the order: 56 bytes encoded as hex with `0x`
+
+        prefix.
+
+
+        Bytes 0..32 are the order digest, bytes 30..52 the owner address and
+
+        bytes 52..56 the expiry (`validTo`) as a `uint32` unix epoch timestamp.'
+      type: string
+      example: '0xff2e2e54d178997f173266817c1e9ed6fee1a1aae4b43971c53b543cffcc2969845c6f5599fbb25dbdd1b9b013daf85c03f3c63763e4bc4a'
+    SigningScheme:
+      description: How was the order signed?
+      type: string
+      enum:
+      - eip712
+      - ethsign
+      - presign
+      - eip1271
+    EcdsaSigningScheme:
+      description: How was the order signed?
+      type: string
+      enum:
+      - eip712
+      - ethsign
+    Signature:
+      description: A signature.
+      oneOf:
+      - $ref: '#/components/schemas/EcdsaSignature'
+      - $ref: '#/components/schemas/PreSignature'
+    EcdsaSignature:
+      description: 65 bytes encoded as hex with `0x` prefix. `r || s || v` from the spec.
+      type: string
+      example: '0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000'
+    PreSignature:
+      description: Empty signature bytes. Used for "presign" signatures.
+      type: string
+      example: 0x
+    OrderPostError:
+      type: object
+      properties:
+        errorType:
+          type: string
+          enum:
+          - DuplicatedOrder
+          - QuoteNotFound
+          - QuoteNotVerified
+          - InvalidQuote
+          - MissingFrom
+          - WrongOwner
+          - InvalidEip1271Signature
+          - InsufficientBalance
+          - InsufficientAllowance
+          - InvalidSignature
+          - SellAmountOverflow
+          - TransferSimulationFailed
+          - ZeroAmount
+          - IncompatibleSigningScheme
+          - TooManyLimitOrders
+          - TooMuchGas
+          - UnsupportedBuyTokenDestination
+          - UnsupportedSellTokenSource
+          - UnsupportedOrderType
+          - InsufficientValidTo
+          - ExcessiveValidTo
+          - InvalidNativeSellToken
+          - SameBuyAndSellToken
+          - UnsupportedToken
+          - InvalidAppData
+          - AppDataHashMismatch
+          - AppDataMismatch
+          - AppdataFromMismatch
+          - MetadataSerializationFailed
+          - OldOrderActivelyBidOn
+          - WaitForCowDisabled
+          - InsufficientValidToForCanonicalBatch
+          - WaitForCowPreSignUnsupported
+        description:
+          type: string
+      required:
+      - errorType
+      - description
+    CanonicalBatchSchedule:
+      description: When the next canonical batch starts.
+      type: object
+      properties:
+        intervalSeconds:
+          description: Seconds between two canonical batch times.
+          type: integer
+        nextBatch:
+          description: 'The next canonical batch time, in Unix seconds. Equal to the current time when a batch starts right
+            now.
+
+            '
+          type: integer
+        secondsUntilNextBatch:
+          description: 'Seconds until `nextBatch` by the server''s clock, so a countdown doesn''t depend on the client''s
+            clock.
+
+            '
+          type: integer
+        nextBatchValidTo:
+          description: 'The smallest `validTo`, in Unix seconds, that an order with `enableWaitForCow` should use.
+
+            '
+          type: integer
+      required:
+      - intervalSeconds
+      - nextBatch
+      - secondsUntilNextBatch
+      - nextBatchValidTo
+    OrderCancellationError:
+      type: object
+      properties:
+        errorType:
+          type: string
+          enum:
+          - InvalidSignature
+          - WrongOwner
+          - OrderNotFound
+          - AlreadyCancelled
+          - OrderFullyExecuted
+          - OrderExpired
+          - OnChainOrder
+        description:
+          type: string
+      required:
+      - errorType
+      - description
+    PriceEstimationError:
+      description: "Error quoting an order.\n\nPossible `errorType` values per HTTP status:\n* 400: `AppDataHashMismatch`,\
+        \ `ExcessiveValidTo`,\n  `InsufficientLiquidity`, `InsufficientValidTo`, `InvalidAppData`,\n  `InvalidNativeSellToken`,\
+        \ `QuoteNotVerified`, `SameBuyAndSellToken`,\n  `SellAmountDoesNotCoverFee`, `TokenTemporarilySuspended`,\n  `TradingOutsideAllowedWindow`,\
+        \ `UnsupportedBuyTokenDestination`,\n  `UnsupportedOrderType`, `UnsupportedPriceQuality`,\n  `UnsupportedSellTokenSource`,\n\
+        \  `UnsupportedToken`, `WaitForCowDisabled`\n* 403: `Forbidden`\n* 404: `NoLiquidity`\n* 500: `InternalServerError`\n"
+      type: object
+      properties:
+        errorType:
+          type: string
+          enum:
+          - AppDataHashMismatch
+          - CustomSolverError
+          - ExcessiveValidTo
+          - Forbidden
+          - InsufficientLiquidity
+          - InsufficientValidTo
+          - InternalServerError
+          - InvalidAppData
+          - InvalidNativeSellToken
+          - NoLiquidity
+          - QuoteNotVerified
+          - SameBuyAndSellToken
+          - SellAmountDoesNotCoverFee
+          - TokenTemporarilySuspended
+          - TradingOutsideAllowedWindow
+          - UnsupportedBuyTokenDestination
+          - UnsupportedOrderType
+          - UnsupportedPriceQuality
+          - UnsupportedSellTokenSource
+          - UnsupportedToken
+          - WaitForCowDisabled
+        description:
+          type: string
+        data:
+          type: object
+          description: 'Optional error-specific payload: `SellAmountDoesNotCoverFee` returns an object with `fee_amount`.'
+      required:
+      - errorType
+      - description
+    OrderQuoteSide:
+      description: The buy or sell side when quoting an order.
+      oneOf:
+      - type: object
+        description: Quote a sell order given the final total `sellAmount` including fees.
+        properties:
+          kind:
+            allOf:
+            - $ref: '#/components/schemas/OrderQuoteSideKindSell'
+          sellAmountBeforeFee:
+            description: 'The total amount that is available for the order. From this value, the fee is deducted and the buy
+              amount is calculated.
+
+              '
+            allOf:
+            - $ref: '#/components/schemas/TokenAmount'
+        required:
+        - kind
+        - sellAmountBeforeFee
+      - type: object
+        description: Quote a sell order given the `sellAmount`.
+        properties:
+          kind:
+            allOf:
+            - $ref: '#/components/schemas/OrderQuoteSideKindSell'
+          sellAmountAfterFee:
+            description: The `sellAmount` for the order.
+            allOf:
+            - $ref: '#/components/schemas/TokenAmount'
+        required:
+        - kind
+        - sellAmountAfterFee
+      - type: object
+        description: Quote a buy order given an exact `buyAmount`.
+        properties:
+          kind:
+            allOf:
+            - $ref: '#/components/schemas/OrderQuoteSideKindBuy'
+          buyAmountAfterFee:
+            description: The `buyAmount` for the order.
+            allOf:
+            - $ref: '#/components/schemas/TokenAmount'
+        required:
+        - kind
+        - buyAmountAfterFee
+    OrderQuoteSideKindSell:
+      type: string
+      enum:
+      - sell
+    OrderQuoteSideKindBuy:
+      type: string
+      enum:
+      - buy
+    OrderQuoteValidity:
+      description: The validity for the order.
+      oneOf:
+      - type: object
+        description: Absolute validity.
+        properties:
+          validTo:
+            description: Unix timestamp (`uint32`) until which the order is valid.
+            type: integer
+      - type: object
+        description: Relative validity
+        properties:
+          validFor:
+            description: Number (`uint32`) of seconds that the order should be valid for.
+            type: integer
+    OrderQuoteRequest:
+      description: Request fee and price quote.
+      allOf:
+      - $ref: '#/components/schemas/OrderQuoteSide'
+      - $ref: '#/components/schemas/OrderQuoteValidity'
+      - type: object
+        properties:
+          sellToken:
+            description: ERC-20 token to be sold
+            allOf:
+            - $ref: '#/components/schemas/Address'
+          buyToken:
+            description: ERC-20 token to be bought
+            allOf:
+            - $ref: '#/components/schemas/Address'
+          receiver:
+            description: 'An optional address to receive the proceeds of the trade instead of the
+
+              `owner` (i.e. the order signer).
+
+              '
+            allOf:
+            - $ref: '#/components/schemas/Address'
+            nullable: true
+          appData:
+            description: 'AppData which will be assigned to the order.
+
+
+              Expects either a string JSON doc as defined on
+
+              [AppData](https://github.com/cowprotocol/app-data) or a hex
+
+              encoded string for backwards compatibility.
+
+
+              When the first format is used, it''s possible to provide the
+
+              derived appDataHash field.'
+            oneOf:
+            - $ref: '#/components/schemas/AppData'
+            - $ref: '#/components/schemas/AppDataHash'
+          appDataHash:
+            description: 'The hash of the stringified JSON appData doc.
+
+
+              If present, `appData` field must be set with the aforementioned
+
+              data where this hash is derived from.
+
+
+              In case they differ, the call will fail.'
+            anyOf:
+            - $ref: '#/components/schemas/AppDataHash'
+          sellTokenBalance:
+            deprecated: true
+            allOf:
+            - $ref: '#/components/schemas/SellTokenSource'
+            default: erc20
+          buyTokenBalance:
+            deprecated: true
+            allOf:
+            - $ref: '#/components/schemas/BuyTokenDestination'
+            default: erc20
+          from:
+            $ref: '#/components/schemas/Address'
+          priceQuality:
+            allOf:
+            - $ref: '#/components/schemas/PriceQuality'
+            default: verified
+          signingScheme:
+            allOf:
+            - $ref: '#/components/schemas/SigningScheme'
+            default: eip712
+          onchainOrder:
+            description: 'Flag to signal whether the order is intended for on-chain order placement. Only valid for non ECDSA-signed
+              orders."
+
+              '
+            default: false
+          timeout:
+            type: integer
+            description: 'User provided timeout in milliseconds. If no value is provided the systems default quote timeout
+              will be used. Values get capped at a generous maximum timeout. Note that reducing the timeout can result in
+              worse quotes because it might be too short for some price estimators.
+
+              '
+        required:
+        - sellToken
+        - buyToken
+        - from
+    OrderQuoteResponse:
+      description: 'An order quoted by the backend that can be directly signed and
+
+        submitted to the order creation backend.
+
+        '
+      type: object
+      properties:
+        quote:
+          description: 'The quoted order parameters. These values can be used directly to create and sign an order.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/OrderParameters'
+        from:
+          description: 'The address of the trader for whom the quote was requested.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        expiration:
+          description: 'Expiration date of the offered fee. Order service might not accept
+
+            the fee after this expiration date. Encoded as ISO 8601 UTC.
+
+            '
+          type: string
+          example: '1985-03-10T18:35:18.814523Z'
+        id:
+          description: 'Quote ID linked to a quote to enable providing more metadata when analysing order slippage.
+
+            '
+          type: integer
+        verified:
+          description: 'Whether it was possible to verify that the quoted amounts are accurate using a simulation.
+
+            '
+          type: boolean
+        protocolFeeBps:
+          description: 'Protocol fee in basis points (e.g., "2" for 0.02%). This represents the volume-based fee policy. Only
+            present when the quoted order pays a volume fee, which can depend on its `appData` (e.g. `enableWaitForCow`).
+
+            '
+          type: string
+          example: '2'
+      required:
+      - quote
+      - expiration
+      - verified
+    SolverCompetitionResponse:
+      description: 'The settlements submitted by every solver for a specific auction.
+
+        The `auctionId` corresponds to the id external solvers are provided
+
+        with.
+
+        '
+      type: object
+      properties:
+        auctionId:
+          type: integer
+          description: The ID of the auction the competition info is for.
+        auctionStartBlock:
+          type: integer
+          description: Block that the auction started on.
+        auctionDeadlineBlock:
+          type: integer
+          description: Block deadline by which the auction must be settled.
+        fastPath:
+          type: boolean
+          description: Whether this is a fast-path auction.
+        transactionHashes:
+          type: array
+          description: 'The hashes of the transactions for the winning solutions of this competition.
+
+            '
+          items:
+            $ref: '#/components/schemas/TransactionHash'
+        referenceScores:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/BigUint'
+          description: 'The reference scores for each winning solver according to [CIP-67](https://forum.cow.fi/t/cip-67-moving-from-batch-auction-to-the-fair-combinatorial-auction/2967)
+            (if available).
+
+            '
+        auction:
+          $ref: '#/components/schemas/CompetitionAuction'
+        solutions:
+          type: array
+          description: Maps from solver name to object describing that solver's settlement.
+          items:
+            $ref: '#/components/schemas/SolverSettlement'
+    SolverSettlement:
+      type: object
+      properties:
+        ranking:
+          type: number
+          description: Which position the solution achieved in the total ranking of the competition.
+        solverAddress:
+          type: string
+          description: 'The address used by the solver to execute the settlement on-chain.
+
+
+            This field is missing for old settlements, the zero address has been
+
+            used instead.'
+        score:
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+          description: 'The score of the current auction as defined in [CIP-20](https://snapshot.org/#/cow.eth/proposal/0x2d3f9bd1ea72dca84b03e97dda3efc1f4a42a772c54bd2037e8b62e7d09a491f).
+
+            '
+        referenceScore:
+          allOf:
+          - $ref: '#/components/schemas/BigUint'
+          description: 'The reference score as defined in [CIP-67](https://forum.cow.fi/t/cip-67-moving-from-batch-auction-to-the-fair-combinatorial-auction/2967)
+            (if available).
+
+            '
+          nullable: true
+        txHash:
+          allOf:
+          - $ref: '#/components/schemas/TransactionHash'
+          description: 'Transaction in which the solution was executed onchain (if available).
+
+            '
+          nullable: true
+        clearingPrices:
+          deprecated: true
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/BigUint'
+          description: 'Deprecated. The autopilot no longer persists per-solution uniform clearing prices, so this field will
+            be empty for solutions of auctions produced by recent autopilots. Solutions stored before this change keep their
+            original values.
+
+
+            The prices of tokens for settled user orders as passed to the settlement contract.
+
+            '
+        orders:
+          type: array
+          description: Touched orders.
+          items:
+            type: object
+            properties:
+              id:
+                $ref: '#/components/schemas/UID'
+              sellAmount:
+                $ref: '#/components/schemas/BigUint'
+              buyAmount:
+                $ref: '#/components/schemas/BigUint'
+        isWinner:
+          type: boolean
+          description: whether the solution is a winner (received the right to get executed) or not
+        filteredOut:
+          type: boolean
+          description: whether the solution was filtered out according to the rules of [CIP-67](https://forum.cow.fi/t/cip-67-moving-from-batch-auction-to-the-fair-combinatorial-auction/2967).
+    NativePriceResponse:
+      description: 'The estimated native price for the token
+
+        '
+      type: object
+      properties:
+        price:
+          type: number
+          description: Estimated price of the token.
+    TotalSurplus:
+      description: 'The total surplus.
+
+        '
+      type: object
+      properties:
+        totalSurplus:
+          type: string
+          description: The total surplus.
+    InteractionData:
+      description: 'Represents a smart contract interaction that can be executed as part of an order''s pre or post hooks.
+
+        '
+      type: object
+      properties:
+        target:
+          description: The address of the contract to call.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        value:
+          description: 'The amount of native token (ETH, xDAI, etc.) in Wei to send with the interaction call.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        callData:
+          description: 'The calldata to be sent to the target contract. Encoded as a hex string with `0x` prefix.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/CallData'
+      required:
+      - target
+      - value
+      - callData
+    StoredOrderQuote:
+      description: 'Quote data stored with an order. This represents the original quote used to
+
+        create the order, containing gas estimation and pricing information captured
+
+        at the time of quoting.
+
+
+        Note: This is different from `OrderQuoteResponse` which is returned by the
+
+        `POST /api/v1/quote` endpoint and contains order parameters to sign.
+
+        '
+      type: object
+      properties:
+        gasAmount:
+          description: 'The estimated gas units required to execute the quoted trade.
+
+            Measured in gas units (not Wei). Used together with `gasPrice` and
+
+            `sellTokenPrice` to calculate the network fee in sell token atoms.
+
+            '
+          type: string
+          example: '150000'
+        gasPrice:
+          description: 'The estimated gas price at the time of quoting, measured in Wei per gas unit.
+
+            The network fee in Wei can be calculated as: `feeInWei = gasAmount * gasPrice`.
+
+            '
+          type: string
+          example: '15000000000'
+        sellTokenPrice:
+          description: 'The price of the sell token expressed in native token atoms per sell token atom.
+
+
+            Units: `native token atoms / sell token atoms`
+
+
+            **Example calculation (Mainnet, selling USDC):**
+
+            - Sell token: USDC (6 decimals)
+
+            - Native token: ETH (18 decimals)
+
+            - Market price: 1 ETH = 1000 USDC
+
+
+            `sellTokenPrice = 1 × 10^18 wei / (1000 × 10^6 USDC atoms) = 10^9`
+
+
+            This value is used to convert network fees (in native token) to sell token amounts.
+
+            '
+          type: string
+          example: '1000000000'
+        sellAmount:
+          description: The quoted sell amount in atoms of the sell token.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        buyAmount:
+          description: The quoted buy amount in atoms of the buy token.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        feeAmount:
+          description: 'The fee amount in atoms of the sell token, calculated from the gas parameters
+
+            at the time of quoting.
+
+
+            Computed as: `ceil((gasAmount * gasPrice) / sellTokenPrice)`.
+
+
+            This represents the network fee that was estimated when the quote was created.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        solver:
+          description: The address of the solver that provided this quote.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        verified:
+          description: 'Whether the quote was verified through simulation. A verified quote
+
+            provides higher confidence that the trade will execute successfully.
+
+            '
+          type: boolean
+      required:
+      - gasAmount
+      - gasPrice
+      - sellTokenPrice
+      - sellAmount
+      - buyAmount
+      - feeAmount
+      - solver
+      - verified
+    Quote:
+      description: 'A calculated order quote used in solver auctions.
+
+        '
+      type: object
+      properties:
+        sellAmount:
+          description: The amount of the sell token.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        buyAmount:
+          description: The amount of the buy token.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        fee:
+          description: The amount that needs to be paid, denominated in the sell token.
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+    Surplus:
+      description: The protocol fee is taken as a percent of the surplus.
+      type: object
+      properties:
+        factor:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+        maxVolumeFactor:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+      required:
+      - factor
+      - maxVolumeFactor
+    Volume:
+      description: The protocol fee is taken as a percent of the order volume.
+      type: object
+      properties:
+        factor:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+      required:
+      - factor
+    PriceImprovement:
+      description: The protocol fee is taken as a percent of the order price improvement which is a difference between the
+        executed price and the best quote.
+      type: object
+      properties:
+        factor:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+        maxVolumeFactor:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+        quote:
+          description: The best quote received.
+          allOf:
+          - $ref: '#/components/schemas/Quote'
+      required:
+      - factor
+      - maxVolumeFactor
+      - quote
+    FeePolicy:
+      description: 'Defines the ways to calculate the protocol fee.
+
+        '
+      oneOf:
+      - type: object
+        properties:
+          surplus:
+            $ref: '#/components/schemas/Surplus'
+        required:
+        - surplus
+      - type: object
+        properties:
+          volume:
+            $ref: '#/components/schemas/Volume'
+        required:
+        - volume
+      - type: object
+        properties:
+          priceImprovement:
+            $ref: '#/components/schemas/PriceImprovement'
+        required:
+        - priceImprovement
+    FeeOrigin:
+      description: 'Who a protocol fee benefits. Missing means `protocol`. The solver''s own fee is not part of the API.
+
+        '
+      type: string
+      enum:
+      - protocol
+      - partner
+    AuctionFeePolicy:
+      description: 'A fee policy of an order in the auction. It is a `FeePolicy` that also says who the fee benefits.
+
+        '
+      oneOf:
+      - type: object
+        properties:
+          surplus:
+            allOf:
+            - $ref: '#/components/schemas/Surplus'
+            - type: object
+              properties:
+                origin:
+                  $ref: '#/components/schemas/FeeOrigin'
+        required:
+        - surplus
+      - type: object
+        properties:
+          volume:
+            allOf:
+            - $ref: '#/components/schemas/Volume'
+            - type: object
+              properties:
+                origin:
+                  $ref: '#/components/schemas/FeeOrigin'
+        required:
+        - volume
+      - type: object
+        properties:
+          priceImprovement:
+            allOf:
+            - $ref: '#/components/schemas/PriceImprovement'
+            - type: object
+              properties:
+                origin:
+                  $ref: '#/components/schemas/FeeOrigin'
+        required:
+        - priceImprovement
+    ExecutedProtocolFee:
+      type: object
+      properties:
+        policy:
+          $ref: '#/components/schemas/FeePolicy'
+        amount:
+          allOf:
+          - description: Fee amount taken
+          - $ref: '#/components/schemas/TokenAmount'
+        token:
+          allOf:
+          - description: The token in which the fee is taken
+          - $ref: '#/components/schemas/Address'
+    DebugOrderResponse:
+      type: object
+      required:
+      - orderUid
+      - order
+      - events
+      - auctions
+      - trades
+      properties:
+        orderUid:
+          description: The UID of the order being debugged.
+          allOf:
+          - $ref: '#/components/schemas/UID'
+        order:
+          $ref: '#/components/schemas/Order'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugEvent'
+        auctions:
+          description: 'Auctions this order participated in, sorted by ID. Each auction groups all related data: native prices,
+            proposed solutions, executions, settlement attempts, and fee policies.
+
+            '
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugAuction'
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugTrade'
+    DebugEvent:
+      type: object
+      required:
+      - label
+      - timestamp
+      properties:
+        label:
+          type: string
+          description: Event type (e.g. created, ready, filtered, traded).
+        timestamp:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          nullable: true
+          description: 'Why the order was filtered or marked invalid. Only present for "filtered" and "invalid" events.
+
+            '
+    DebugAuction:
+      type: object
+      required:
+      - id
+      - block
+      - deadline
+      - nativePrices
+      - proposedSolutions
+      - executions
+      - settlementAttempts
+      - feePolicies
+      properties:
+        id:
+          type: integer
+          description: Auction ID.
+        block:
+          type: integer
+          description: Block number of the auction.
+        deadline:
+          type: integer
+          description: Deadline block for the auction.
+        nativePrices:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Native prices for the order''s sell and buy tokens in this auction. Keys are hex-encoded token addresses,
+            values are decimal price strings.
+
+            '
+        proposedSolutions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugProposedSolution'
+        executions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugExecution'
+        settlementAttempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugSettlementAttempt'
+        feePolicies:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugFeePolicy'
+    DebugProposedSolution:
+      type: object
+      required:
+      - solutionUid
+      - ranking
+      - solver
+      - isWinner
+      - filteredOut
+      - score
+      - executedSell
+      - executedBuy
+      properties:
+        solutionUid:
+          type: integer
+        ranking:
+          type: integer
+        solver:
+          $ref: '#/components/schemas/Address'
+        isWinner:
+          type: boolean
+        filteredOut:
+          type: boolean
+        score:
+          type: string
+          description: Decimal-encoded score.
+        executedSell:
+          $ref: '#/components/schemas/TokenAmount'
+        executedBuy:
+          $ref: '#/components/schemas/TokenAmount'
+    DebugExecution:
+      type: object
+      required:
+      - executedFee
+      - executedFeeToken
+      - blockNumber
+      - protocolFees
+      properties:
+        executedFee:
+          $ref: '#/components/schemas/TokenAmount'
+        executedFeeToken:
+          $ref: '#/components/schemas/Address'
+        blockNumber:
+          type: integer
+        protocolFees:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebugProtocolFee'
+    DebugProtocolFee:
+      type: object
+      required:
+      - token
+      - amount
+      properties:
+        token:
+          $ref: '#/components/schemas/Address'
+        amount:
+          $ref: '#/components/schemas/TokenAmount'
+    DebugTrade:
+      type: object
+      required:
+      - blockNumber
+      - logIndex
+      - buyAmount
+      - sellAmount
+      - sellAmountBeforeFees
+      properties:
+        blockNumber:
+          type: integer
+        logIndex:
+          type: integer
+        buyAmount:
+          $ref: '#/components/schemas/TokenAmount'
+        sellAmount:
+          $ref: '#/components/schemas/TokenAmount'
+        sellAmountBeforeFees:
+          $ref: '#/components/schemas/TokenAmount'
+        txHash:
+          $ref: '#/components/schemas/TransactionHash'
+        auctionId:
+          type: integer
+    DebugSettlementAttempt:
+      type: object
+      required:
+      - solver
+      - solutionUid
+      - startTimestamp
+      - startBlock
+      - deadlineBlock
+      properties:
+        solver:
+          $ref: '#/components/schemas/Address'
+        solutionUid:
+          type: integer
+        startTimestamp:
+          type: string
+          format: date-time
+        endTimestamp:
+          type: string
+          format: date-time
+        startBlock:
+          type: integer
+        endBlock:
+          type: integer
+        deadlineBlock:
+          type: integer
+        outcome:
+          type: string
+          description: Settlement outcome (e.g. "success", "revert").
+    DebugFeePolicy:
+      type: object
+      description: Fee policy applied to this order in this auction.
+      required:
+      - kind
+      properties:
+        kind:
+          type: string
+          enum:
+          - surplus
+          - volume
+          - priceImprovement
+        surplusFactor:
+          type: number
+        surplusMaxVolumeFactor:
+          type: number
+        volumeFactor:
+          type: number
+        priceImprovementFactor:
+          type: number
+        priceImprovementMaxVolumeFactor:
+          type: number
+    SimulationType:
+      description: The kind of Tenderly simulation to run.
+      type: string
+      enum:
+      - full
+      - quick
+    AccessListItem:
+      type: object
+      properties:
+        address:
+          $ref: '#/components/schemas/Address'
+        storage_keys:
+          type: array
+          items:
+            description: 32 byte storage key encoded as hex with `0x` prefix.
+            type: string
+            example: '0x0000000000000000000000000000000000000000000000000000000000000000'
+      required:
+      - address
+      - storage_keys
+    StateObject:
+      description: State overrides for a given account before simulation.
+      type: object
+      properties:
+        balance:
+          description: Fake balance to set for the account (decimal-encoded uint256).
+          type: string
+          example: '1000000000000000000'
+        code:
+          description: Fake EVM bytecode to inject into the account (hex with `0x` prefix).
+          type: string
+          example: '0x6080604052'
+        storage:
+          description: 'Fake key-value mapping to override individual storage slots. Keys and values are 32-byte hex strings
+            with `0x` prefix.
+
+            '
+          type: object
+          additionalProperties:
+            type: string
+    TenderlyRequest:
+      description: A Tenderly transaction simulation request.
+      type: object
+      properties:
+        network_id:
+          description: The network identifier (e.g. "1" for mainnet).
+          type: string
+          example: '1'
+        block_number:
+          description: Block number to simulate the transaction at.
+          type: integer
+        transaction_index:
+          description: Transaction index within the block.
+          type: integer
+        from:
+          $ref: '#/components/schemas/Address'
+        to:
+          $ref: '#/components/schemas/Address'
+        input:
+          allOf:
+          - $ref: '#/components/schemas/CallData'
+          description: Transaction calldata encoded as hex with `0x` prefix.
+        gas:
+          description: Gas limit for the transaction.
+          type: integer
+        gas_price:
+          description: Gas price in Wei.
+          type: integer
+        value:
+          description: ETH value to send with the transaction (decimal-encoded uint256).
+          type: string
+          example: '0'
+        simulation_type:
+          $ref: '#/components/schemas/SimulationType'
+        save:
+          description: Whether to save the simulation on Tenderly.
+          type: boolean
+        save_if_fails:
+          description: Whether to save the simulation only if it fails.
+          type: boolean
+        generate_access_list:
+          description: Whether to generate an access list for the transaction.
+          type: boolean
+        state_objects:
+          description: 'State overrides applied before simulation. Keys are account addresses (hex with `0x` prefix).
+
+            '
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/StateObject'
+        access_list:
+          description: EIP-2930 access list for the transaction.
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessListItem'
+      required:
+      - network_id
+      - from
+      - to
+      - input
+    SimulationRequest:
+      description: 'Request body for simulating an arbitrary order without it being stored in the orderbook.
+
+        '
+      type: object
+      properties:
+        sellToken:
+          description: The token being sold.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        buyToken:
+          description: The token being bought.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        sellAmount:
+          description: 'Amount of sell token (hex- or decimal-encoded uint256). Must be greater than zero.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        buyAmount:
+          description: Amount of buy token (hex- or decimal-encoded uint256).
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        kind:
+          description: Whether this is a sell or buy order.
+          allOf:
+          - $ref: '#/components/schemas/OrderKind'
+        owner:
+          description: The address of the order owner.
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        receiver:
+          description: 'The address that will receive the buy tokens. Defaults to the owner if omitted.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/Address'
+        sellTokenBalance:
+          deprecated: true
+          description: Where the sell token should be drawn from.
+          allOf:
+          - $ref: '#/components/schemas/SellTokenSource'
+        buyTokenBalance:
+          deprecated: true
+          description: Where the buy token should be transferred to.
+          allOf:
+          - $ref: '#/components/schemas/BuyTokenDestination'
+        appData:
+          description: 'Full app data JSON string.
+
+            '
+          type: string
+        blockNumber:
+          type: integer
+          nullable: true
+        signingScheme:
+          $ref: '#/components/schemas/SigningScheme'
+        signature:
+          $ref: '#/components/schemas/Signature'
+        feeAmount:
+          description: 'The fee amount in sell token atoms. Expected to be 0; only present because it must be part of the
+            signed order data.
+
+            '
+          allOf:
+          - $ref: '#/components/schemas/TokenAmount'
+        validTo:
+          description: Unix timestamp (`uint32`) until which the order is valid.
+          type: integer
+        partiallyFillable:
+          description: Whether the order can be partially filled or must be filled all at once.
+          type: boolean
+      required:
+      - sellToken
+      - buyToken
+      - sellAmount
+      - buyAmount
+      - kind
+      - owner
+      - signingScheme
+      - signature
+      - feeAmount
+      - validTo
+      - partiallyFillable
+      - appData
+    OrderSimulation:
+      description: 'The Tenderly simulation request for an order, along with any simulation error.
+
+        '
+      type: object
+      properties:
+        tenderly_request:
+          $ref: '#/components/schemas/TenderlyRequest'
+        error:
+          description: Simulation error message, if the simulation failed.
+          type: string
+          nullable: true
+      required:
+      - tenderly_request

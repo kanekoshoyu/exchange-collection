@@ -1,0 +1,285 @@
+# Ripio WS - authored 2026-12-23 from https://apidocs.ripio.com/llms.txt (stream topics + WS trading API)
+asyncapi: 3.0.0
+info:
+  title: Ripio Trade WebSocket API
+  version: authored-2026-12-23
+  description: 'Authored 2026-12-23 from https://apidocs.ripio.com/llms.txt websocket_stream + websocket_api pages. Stream:
+    wss://ws-stream.ripio.com, {method:subscribe|unsubscribe|ping, topics:[...]}, private topics need ticket from POST /trade/ticket
+    sent as body property ticket. WS API (trading): wss://ws-api.ripio.com separate service, same token/secret/timestamp auth
+    as REST.'
+  x-source: https://apidocs.ripio.com/llms.txt
+  x-retrieved: '2026-12-23'
+servers:
+  stream:
+    host: ws-stream.ripio.com
+    protocol: wss
+  ws_api:
+    host: ws-api.ripio.com
+    protocol: wss
+channels:
+  ticker_pair:
+    address: ticker@{pair}
+    summary: ticker_pair
+    description: 24h ticker, 30s default [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]
+    messages:
+      request:
+        name: ticker_pairRequest
+        payload: &id001
+          type: object
+          required:
+          - method
+          - topics
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+              - ping
+            topics:
+              type: array
+              items:
+                type: string
+            ticket:
+              type: string
+              description: 'Private topics: ticket from POST /trade/ticket'
+      event:
+        name: ticker_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+  trade_pair:
+    address: trade@{pair}
+    summary: trade_pair
+    description: Trades [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]
+    messages:
+      request:
+        name: trade_pairRequest
+        payload: *id001
+      event:
+        name: trade_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+  orderbook_level_2_pair:
+    address: orderbook/level_2@{pair}
+    summary: orderbook_level_2_pair
+    description: L2 aggregated [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]
+    messages:
+      request:
+        name: orderbook_level_2_pairRequest
+        payload: *id001
+      event:
+        name: orderbook_level_2_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+  orderbook_level_2_delta_pair:
+    address: orderbook/level_2_delta@{pair}
+    summary: orderbook_level_2_delta_pair
+    description: L2 delta [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]
+    messages:
+      request:
+        name: orderbook_level_2_delta_pairRequest
+        payload: *id001
+      event:
+        name: orderbook_level_2_delta_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+  orderbook_level_3_pair:
+    address: orderbook/level_3@{pair}
+    summary: orderbook_level_3_pair
+    description: L3 individual orders [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]
+    messages:
+      request:
+        name: orderbook_level_3_pairRequest
+        payload: *id001
+      event:
+        name: orderbook_level_3_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+  orderbook_level_2_with_users_pair:
+    address: orderbook/level_2_with_users@{pair}
+    summary: orderbook_level_2_with_users_pair
+    description: L2 with user ids [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]
+    messages:
+      request:
+        name: orderbook_level_2_with_users_pairRequest
+        payload: *id001
+      event:
+        name: orderbook_level_2_with_users_pairEvent
+        payload:
+          type: object
+          additionalProperties: true
+  order_status:
+    address: order_status
+    summary: order_status
+    description: 'Private: order status [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]'
+    messages:
+      request:
+        name: order_statusRequest
+        payload: *id001
+      event:
+        name: order_statusEvent
+        payload:
+          type: object
+          additionalProperties: true
+  balance:
+    address: balance
+    summary: balance
+    description: 'Private: balance changes [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]'
+    messages:
+      request:
+        name: balanceRequest
+        payload: *id001
+      event:
+        name: balanceEvent
+        payload:
+          type: object
+          additionalProperties: true
+  user_trades:
+    address: user_trades
+    summary: user_trades
+    description: 'Private: own fills [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]'
+    messages:
+      request:
+        name: user_tradesRequest
+        payload: *id001
+      event:
+        name: user_tradesEvent
+        payload:
+          type: object
+          additionalProperties: true
+  deposit:
+    address: deposit
+    summary: deposit
+    description: 'Private: deposits [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]'
+    messages:
+      request:
+        name: depositRequest
+        payload: *id001
+      event:
+        name: depositEvent
+        payload:
+          type: object
+          additionalProperties: true
+  withdrawal:
+    address: withdrawal
+    summary: withdrawal
+    description: 'Private: withdrawals [stream wss://ws-stream.ripio.com; pair BASE_QUOTE]'
+    messages:
+      request:
+        name: withdrawalRequest
+        payload: *id001
+      event:
+        name: withdrawalEvent
+        payload:
+          type: object
+          additionalProperties: true
+  order_create:
+    address: order.create
+    summary: order_create
+    description: Create order via WS API [ws-api wss://ws-api.ripio.com, API token/secret/timestamp auth, 10s timeout, idle
+      close 60s; exact method names per docs pages create_order/cancel_order/update_order - VERIFY wire name]
+    messages:
+      request:
+        name: order_createRequest
+        payload:
+          type: object
+          additionalProperties: true
+      event:
+        name: order_createEvent
+        payload:
+          type: object
+          additionalProperties: true
+  order_cancel:
+    address: order.cancel
+    summary: order_cancel
+    description: Cancel order via WS API [ws-api wss://ws-api.ripio.com, API token/secret/timestamp auth, 10s timeout, idle
+      close 60s; exact method names per docs pages create_order/cancel_order/update_order - VERIFY wire name]
+    messages:
+      request:
+        name: order_cancelRequest
+        payload:
+          type: object
+          additionalProperties: true
+      event:
+        name: order_cancelEvent
+        payload:
+          type: object
+          additionalProperties: true
+  order_update:
+    address: order.update
+    summary: order_update
+    description: Update order price/amount via WS API [ws-api wss://ws-api.ripio.com, API token/secret/timestamp auth, 10s
+      timeout, idle close 60s; exact method names per docs pages create_order/cancel_order/update_order - VERIFY wire name]
+    messages:
+      request:
+        name: order_updateRequest
+        payload:
+          type: object
+          additionalProperties: true
+      event:
+        name: order_updateEvent
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  receive_ticker_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker_pair'
+  receive_trade_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/trade_pair'
+  receive_orderbook_level_2_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_level_2_pair'
+  receive_orderbook_level_2_delta_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_level_2_delta_pair'
+  receive_orderbook_level_3_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_level_3_pair'
+  receive_orderbook_level_2_with_users_pair:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook_level_2_with_users_pair'
+  receive_order_status:
+    action: receive
+    channel:
+      $ref: '#/channels/order_status'
+  receive_balance:
+    action: receive
+    channel:
+      $ref: '#/channels/balance'
+  receive_user_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/user_trades'
+  receive_deposit:
+    action: receive
+    channel:
+      $ref: '#/channels/deposit'
+  receive_withdrawal:
+    action: receive
+    channel:
+      $ref: '#/channels/withdrawal'
+  receive_order_create:
+    action: receive
+    channel:
+      $ref: '#/channels/order_create'
+  receive_order_cancel:
+    action: receive
+    channel:
+      $ref: '#/channels/order_cancel'
+  receive_order_update:
+    action: receive
+    channel:
+      $ref: '#/channels/order_update'

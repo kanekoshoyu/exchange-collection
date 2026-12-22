@@ -1,0 +1,1551 @@
+openapi: 3.0.0
+info:
+  title: GMX API v2
+  version: 1.0.0
+  description: 'Official GMX API v2 OpenAPI spec: order transactions (prepare/submit/status/edit/cancel/complete/collateral), subaccounts, GMX Account cross-chain deposit/withdraw, and JIT liquidity info (per side; also under /v1). This is a complement to GMX API v1 (gmx_rest_openapi.yaml), not a superset: all other routes are only under /v1, and /v1/orders/txns/*, /v1/subaccounts/*, /v1/gmx-account/* answer 404. Same per-chain peer hosts as /v1 (.io/.ai); the peers do not share express-order or cross-chain withdrawal records, so keep all calls of one order/withdrawal on one base URL. COVERAGE BOUNDARY: REST/WS cover only the off-chain GMX API. On-chain contract surface is NOT covered: direct ExchangeRouter/Reader/GlvReader/DataStore calls (create/update/cancel order, GM/GLV deposits/withdrawals, keeper execution, liquidations/ADL, approvals, execution-fee multicall) via chain RPC + contract ABIs. Also not in this spec: legacy Oracle API (gmxinfra.io, manual docs), GraphQL/Envio indexer, WebSocket stream (gmx_ws_asyncapi.yaml, authored from official docs, Arbitrum only). Auth: no API key/HMAC; public reads unauthenticated; writes carry wallet signatures in body (EIP-712 relay / EIP-191, prepare->sign->submit).'
+  license:
+    name: Copyright
+  x-official-spec: true
+  x-source-url: https://arbitrum.gmxapi.io/swagger-v2.json
+  x-docs-url: https://docs.gmx.io/docs/api/gmx-api-v2/gmx-io-gmx-public-api/
+  x-fetched-at: '2026-12-22'
+  x-verified-at: '2026-12-22'
+  x-ws-spec: 'gmx_ws_asyncapi.yaml (authored from official docs; no official AsyncAPI)'
+  x-onchain-not-covered: true
+  x-upstream-title: '@gmx-io/gmx-public-api'
+  x-upstream-sha256: a67310fa5ff23670ef5e4a4d9aac333f6fc65c3cf033720ca84568350c64b708
+servers:
+- url: https://arbitrum.gmxapi.io/v2
+  description: Arbitrum peer (.io), GMX API v2
+- url: https://arbitrum.gmxapi.ai/v2
+  description: Arbitrum peer (.ai), GMX API v2
+- url: https://avalanche.gmxapi.io/v2
+  description: Avalanche peer (.io), GMX API v2
+- url: https://avalanche.gmxapi.ai/v2
+  description: Avalanche peer (.ai), GMX API v2
+- url: https://megaeth.gmxapi.io/v2
+  description: MegaETH peer (.io), GMX API v2
+- url: https://megaeth.gmxapi.ai/v2
+  description: MegaETH peer (.ai), GMX API v2
+tags:
+- name: GMX Account
+- name: JIT
+- name: Order Transactions
+- name: Subaccounts
+paths:
+  /gmx-account/deposit/cross-chain/prepare:
+    post:
+      operationId: PrepareCrossChainDeposit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrossChainDepositPrepareResponse'
+        '400':
+          description: Bad Request
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - GMX Account
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrossChainDepositPrepareRequest'
+  /gmx-account/withdraw/cross-chain/prepare:
+    post:
+      operationId: PrepareCrossChainWithdraw
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrossChainWithdrawPrepareResponse'
+        '400':
+          description: Bad Request
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - GMX Account
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrossChainWithdrawPrepareRequest'
+  /gmx-account/withdraw/cross-chain/status:
+    post:
+      operationId: StatusCrossChainWithdraw
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GmxAccountStatusResponse'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '429':
+          description: Too Many Requests
+      tags:
+      - GMX Account
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GmxAccountStatusRequest'
+  /gmx-account/withdraw/cross-chain/submit:
+    post:
+      operationId: SubmitCrossChainWithdraw
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrossChainWithdrawSubmitResponse'
+        '400':
+          description: Bad Request
+        '429':
+          description: Too Many Requests
+        '503':
+          description: Relay Unavailable
+      tags:
+      - GMX Account
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrossChainWithdrawSubmitRequest'
+  /jit/liquidity_info:
+    get:
+      operationId: GetLiquidityInfo
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JitLiquidityInfoPerSideResponse'
+        '500':
+          description: Internal Server Error
+      tags:
+      - JIT
+      security: []
+      parameters: []
+  /orders/txns/cancel/prepare:
+    post:
+      operationId: CancelPrepare
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareResponse'
+        '400':
+          description: Bad Request
+        '404':
+          description: Order not found
+        '409':
+          description: 'ORDER_CHANGE_PENDING: an order of the request has a pending delayed change'
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelPrepareRequest'
+  /orders/txns/collateral/prepare:
+    post:
+      operationId: CollateralPrepare
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareResponse'
+        '400':
+          description: Bad Request
+        '500':
+          description: Internal Server Error
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollateralPrepareRequest'
+  /orders/txns/complete/prepare:
+    post:
+      operationId: CompletePrepare
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareResponse'
+        '400':
+          description: Bad Request
+        '404':
+          description: Order not found
+        '409':
+          description: 'ORDER_CHANGE_NOT_COMPLETABLE: only the keeper can complete the change until completableAt'
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      description: 'Completes a pending delayed cancel or edit (contracts 2.2.2) from the account itself once the keeper''s window
+
+        has passed (`completableAt` of ORDER_CHANGE_PENDING): a fallback for when the keeper hasn''t completed it.
+
+        /status doesn''t track its requestId: read the order from /orders.'
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompletePrepareRequest'
+  /orders/txns/edit/prepare:
+    post:
+      operationId: EditPrepare
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareResponse'
+        '400':
+          description: Bad Request
+        '404':
+          description: Order not found
+        '409':
+          description: 'ORDER_CHANGE_PENDING: an order of the request has a pending delayed change'
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditPrepareRequest'
+  /orders/txns/prepare:
+    post:
+      operationId: Prepare
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepareErrorResponse'
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrepareRequest'
+  /orders/txns/status:
+    post:
+      operationId: Status
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusRequest'
+  /orders/txns/submit:
+    post:
+      operationId: Submit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+        '400':
+          description: Bad Request
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Relay Unavailable
+      tags:
+      - Order Transactions
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+  /subaccounts/approval/prepare:
+    post:
+      operationId: PrepareApproval
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalPrepareResponse'
+        '400':
+          description: Bad Request
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - Subaccounts
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalPrepareRequest'
+  /subaccounts/status:
+    post:
+      operationId: FetchStatus
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubaccountStatusResponse'
+        '400':
+          description: Bad Request
+      tags:
+      - Subaccounts
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubaccountStatusRequest'
+components:
+  schemas:
+    GlvShiftParamsResponse:
+      properties:
+        minMarketTokens:
+          type: string
+        marketTokenAmount:
+          type: string
+        toMarket:
+          type: string
+        fromMarket:
+          type: string
+        glv:
+          type: string
+      required:
+      - minMarketTokens
+      - marketTokenAmount
+      - toMarket
+      - fromMarket
+      - glv
+      type: object
+    JitLiquidityInfoItemPerSideEntryResponse:
+      properties:
+        glvShiftParams:
+          $ref: '#/components/schemas/GlvShiftParamsResponse'
+        maxReservedUsd:
+          type: string
+      required:
+      - glvShiftParams
+      - maxReservedUsd
+      type: object
+    JitLiquidityInfoItemPerSideResponse:
+      properties:
+        short:
+          allOf:
+          - $ref: '#/components/schemas/JitLiquidityInfoItemPerSideEntryResponse'
+          nullable: true
+        long:
+          allOf:
+          - $ref: '#/components/schemas/JitLiquidityInfoItemPerSideEntryResponse'
+          nullable: true
+        market:
+          type: string
+        glv:
+          type: string
+      required:
+      - short
+      - long
+      - market
+      - glv
+      type: object
+    JitLiquidityInfoPerSideResponse:
+      properties:
+        liquidityInfos:
+          items:
+            $ref: '#/components/schemas/JitLiquidityInfoItemPerSideResponse'
+          type: array
+      required:
+      - liquidityInfos
+      type: object
+    TransactionMode:
+      enum:
+      - express
+      - classic
+      type: string
+    Record_string.any_:
+      properties: {}
+      additionalProperties: {}
+      type: object
+      description: Construct a type with a set of properties K of type T
+    TradingCapacityLimitingFactor:
+      type: string
+      enum:
+      - reserve
+      - openInterest
+      - both
+      - notApplicable
+    JitDataStatus:
+      type: string
+      enum:
+      - available
+      - stale
+      - unavailable
+    MarketDataStatus:
+      type: string
+      enum:
+      - fresh
+      - stale
+    TradingCapacityResponse:
+      properties:
+        marketDataStatus:
+          $ref: '#/components/schemas/MarketDataStatus'
+        jitDataStatus:
+          $ref: '#/components/schemas/JitDataStatus'
+        limitingFactor:
+          $ref: '#/components/schemas/TradingCapacityLimitingFactor'
+        jitAvailableLiquidity:
+          type: string
+        baseAvailableLiquidity:
+          type: string
+        availableLiquidity:
+          type: string
+      required:
+      - marketDataStatus
+      - jitDataStatus
+      - limitingFactor
+      - jitAvailableLiquidity
+      - baseAvailableLiquidity
+      - availableLiquidity
+      type: object
+    OrderValidationWarningResponse:
+      anyOf:
+      - properties:
+          details:
+            allOf:
+            - $ref: '#/components/schemas/TradingCapacityResponse'
+            - properties:
+                requestedSizeUsd:
+                  type: string
+              required:
+              - requestedSizeUsd
+              type: object
+          message:
+            type: string
+          code:
+            type: string
+            enum:
+            - INSUFFICIENT_LIQUIDITY
+            nullable: false
+        required:
+        - details
+        - message
+        - code
+        type: object
+      - properties:
+          details:
+            properties:
+              reason:
+                type: string
+                enum:
+                - STALE_MARKET_DATA
+                - JIT_DATA_UNAVAILABLE
+                - JIT_ACCOUNT_ELIGIBILITY_UNKNOWN
+                - COLLATERAL_SWAP
+            required:
+            - reason
+            type: object
+          message:
+            type: string
+          code:
+            type: string
+            enum:
+            - TRADING_CAPACITY_UNAVAILABLE
+            nullable: false
+        required:
+        - details
+        - message
+        - code
+        type: object
+    PrepareResponse:
+      properties:
+        traceId:
+          type: string
+        delayedOrderChange:
+          properties:
+            executionFeeTopUp:
+              type: string
+              description: 'Edits only: the total execution fee in wei the transaction adds to all its orders, for each order at least
+
+                executionFeeTopUp of the request. The keeper takes its completion fee out of the order''s execution fee, so the edit adds what keeps a full
+
+                execution fee on the order afterwards.'
+            delaySeconds:
+              type: number
+              format: double
+          required:
+          - delaySeconds
+          type: object
+          description: 'Set when the cancels or edits of the request go to the order change routers (contracts 2.2.2): the transaction
+
+            only requests them. Each takes effect `delaySeconds` after the transaction, at the `effectiveTime` of its
+
+            OrderCancelRequested or OrderUpdateRequested event, and completes with the usual OrderCancelled or OrderUpdated
+
+            event. Until then the order can still execute with its current values.'
+        validationWarnings:
+          items:
+            $ref: '#/components/schemas/OrderValidationWarningResponse'
+          type: array
+        warnings:
+          items:
+            type: string
+          type: array
+        expiresAt:
+          type: number
+          format: double
+        estimates:
+          properties:
+            tradingCapacity:
+              $ref: '#/components/schemas/TradingCapacityResponse'
+            fundingFeeUsd:
+              type: string
+            borrowingFeeUsd:
+              type: string
+            positionFeeUsd:
+              type: string
+              description: Position fee of this order in USD, after the referral or pro-trader discount, whichever is larger (net)
+            sizeDeltaUsd:
+              type: string
+            acceptablePrice:
+              type: string
+            executionFeeAmount:
+              type: string
+            swapPriceImpactDeltaUsd:
+              type: string
+            positionPriceImpactDeltaUsd:
+              type: string
+          required:
+          - fundingFeeUsd
+          - borrowingFeeUsd
+          - positionFeeUsd
+          - sizeDeltaUsd
+          - acceptablePrice
+          - executionFeeAmount
+          - swapPriceImpactDeltaUsd
+          - positionPriceImpactDeltaUsd
+          type: object
+        payload:
+          $ref: '#/components/schemas/Record_string.any_'
+        requestId:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+        payloadType:
+          type: string
+          enum:
+          - transaction
+          - typed-data
+      required:
+      - payload
+      - requestId
+      - mode
+      - payloadType
+      type: object
+    PrepareErrorCode:
+      type: string
+      enum:
+      - INVALID_PARAMS
+      - MARKET_NOT_FOUND
+      - TOKEN_NOT_FOUND
+      - NO_SWAP_PATH
+      - POSITION_NOT_FOUND
+    Record_string._message-string--value_63_-any__:
+      properties: {}
+      additionalProperties:
+        properties:
+          value: {}
+          message:
+            type: string
+        required:
+        - message
+        type: object
+      type: object
+      description: Construct a type with a set of properties K of type T
+    PrepareErrorResponse:
+      anyOf:
+      - properties:
+          details:
+            allOf:
+            - $ref: '#/components/schemas/TradingCapacityResponse'
+            - properties:
+                requestedSizeUsd:
+                  type: string
+              required:
+              - requestedSizeUsd
+              type: object
+          code:
+            type: string
+            enum:
+            - INSUFFICIENT_LIQUIDITY
+            nullable: false
+          message:
+            type: string
+        required:
+        - details
+        - code
+        - message
+        type: object
+      - properties:
+          code:
+            $ref: '#/components/schemas/PrepareErrorCode'
+          message:
+            type: string
+        required:
+        - message
+        type: object
+      - properties:
+          message:
+            $ref: '#/components/schemas/Record_string._message-string--value_63_-any__'
+        required:
+        - message
+        type: object
+    ChainReadUnavailableResponse:
+      properties:
+        code:
+          type: string
+          enum:
+          - CHAIN_READ_UNAVAILABLE
+          nullable: false
+        message:
+          type: string
+      required:
+      - code
+      - message
+      type: object
+      description: The body of a 503 for an on-chain read that failed; the same request can succeed after `Retry-After`
+    OrderKind:
+      enum:
+      - increase
+      - decrease
+      - swap
+      type: string
+    SimpleOrderType:
+      enum:
+      - market
+      - limit
+      - stop-market
+      - take-profit
+      - stop-loss
+      - twap
+      type: string
+    PrepareRequest:
+      properties:
+        subaccountApproval:
+          $ref: '#/components/schemas/Record_string.any_'
+        subaccountAddress:
+          type: string
+        from:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+        uiFeeReceiver:
+          type: string
+        referralCode:
+          type: string
+        autoCancel:
+          type: boolean
+        tpsl:
+          items:
+            properties:
+              size:
+                type: string
+              triggerPrice:
+                type: string
+              type:
+                type: string
+                enum:
+                - take-profit
+                - stop-loss
+            required:
+            - triggerPrice
+            - type
+            type: object
+          type: array
+        twapConfig:
+          properties:
+            frequency:
+              type: number
+              format: double
+            parts:
+              type: number
+              format: double
+            duration:
+              type: number
+              format: double
+          required:
+          - parts
+          - duration
+          type: object
+        gasPaymentToken:
+          type: string
+        manualSwapPath:
+          items:
+            type: string
+          type: array
+        keepLeverage:
+          type: boolean
+        receiveToken:
+          type: string
+        collateralToPay:
+          properties:
+            token:
+              type: string
+            amount:
+              type: string
+          required:
+          - token
+          - amount
+          type: object
+        skipExecutionFeePriorityFeeAllowance:
+          type: boolean
+        executionFeeBufferBps:
+          type: number
+          format: double
+        acceptablePriceImpactBps:
+          type: string
+        slippage:
+          type: number
+          format: double
+        collateralToken:
+          type: string
+        triggerPrice:
+          type: string
+        size:
+          type: string
+        orderType:
+          $ref: '#/components/schemas/SimpleOrderType'
+        direction:
+          type: string
+          enum:
+          - long
+          - short
+        symbol:
+          type: string
+        kind:
+          $ref: '#/components/schemas/OrderKind'
+      required:
+      - mode
+      - orderType
+      - kind
+      type: object
+    OrderTransactionStatus:
+      enum:
+      - prepared
+      - relay_accepted
+      - relay_pending
+      - relay_submitted
+      - relay_unknown
+      - created
+      - executed
+      - cancelled
+      - relay_failed
+      - relay_reverted
+      type: string
+    SubmitResponse:
+      properties:
+        traceId:
+          type: string
+        error:
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+          required:
+          - message
+          - code
+          type: object
+        taskId:
+          type: string
+        txHash:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderTransactionStatus'
+        requestId:
+          type: string
+      required:
+      - status
+      - requestId
+      type: object
+    SubmitRequest:
+      properties:
+        from:
+          type: string
+        signature:
+          type: string
+        eip712Data:
+          $ref: '#/components/schemas/Record_string.any_'
+        requestId:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+      type: object
+    StatusResponse:
+      properties:
+        traceId:
+          type: string
+        orderChange:
+          properties:
+            orders:
+              items:
+                properties:
+                  outcome:
+                    type: string
+                    enum:
+                    - applied
+                    - cancelled
+                    - executed
+                    description: 'applied: the edit completed; cancelled: the order was cancelled; executed: the order filled first, or in the block the edit completed'
+                  orderExists:
+                    type: boolean
+                  pendingEffectiveAt:
+                    type: string
+                  pendingChange:
+                    type: number
+                    format: double
+                  orderKey:
+                    type: string
+                required:
+                - orderExists
+                - pendingEffectiveAt
+                - pendingChange
+                - orderKey
+                type: object
+              type: array
+            requestTxHash:
+              type: string
+              description: The request's transaction, from its indexed OrderCancelRequested or OrderUpdateRequested event
+            kind:
+              type: string
+              enum:
+              - cancel
+              - edit
+          required:
+          - orders
+          - kind
+          type: object
+          description: 'Set for a delayed cancel or edit (contracts 2.2.2). Without requestTxHash the request isn''t mined or indexed yet;
+
+            with it and no outcome on an order, that order''s change is pending; outcome says how it ended. A classic request
+
+            moves from prepared to created once requestTxHash is set. pendingChange and pendingEffectiveAt are the order''s
+
+            indexed values, which can skip a short pending window.'
+        updatedAt:
+          type: string
+        createdAt:
+          type: string
+        error:
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+          required:
+          - message
+          - code
+          type: object
+        taskId:
+          type: string
+        cancellationReason:
+          type: string
+        orderKeys:
+          items:
+            type: string
+          type: array
+        executionTxnHash:
+          type: string
+        createdTxnHash:
+          type: string
+        txHash:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderTransactionStatus'
+        requestId:
+          type: string
+      required:
+      - updatedAt
+      - createdAt
+      - status
+      - requestId
+      type: object
+    StatusRequest:
+      properties:
+        requestId:
+          type: string
+      required:
+      - requestId
+      type: object
+    EditPrepareRequest:
+      properties:
+        subaccountApproval:
+          $ref: '#/components/schemas/Record_string.any_'
+        subaccountAddress:
+          type: string
+        from:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+        executionFeeTopUp:
+          type: string
+        newAutoCancel:
+          type: boolean
+        newAcceptablePrice:
+          type: string
+        newTriggerPrice:
+          type: string
+        newSize:
+          type: string
+        orderIds:
+          items:
+            type: string
+          type: array
+      required:
+      - from
+      - mode
+      - orderIds
+      type: object
+    CancelPrepareRequest:
+      properties:
+        subaccountApproval:
+          $ref: '#/components/schemas/Record_string.any_'
+        subaccountAddress:
+          type: string
+        from:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+        all:
+          type: boolean
+        orderIds:
+          items:
+            type: string
+          type: array
+        orderId:
+          type: string
+      required:
+      - from
+      - mode
+      type: object
+    CompletePrepareRequest:
+      properties:
+        orderId:
+          type: string
+          description: The order whose pending delayed cancel or edit to complete
+        from:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+          description: 'Only "classic": the account sends the completion itself and pays its gas'
+      required:
+      - orderId
+      - from
+      - mode
+      type: object
+    CollateralOperation:
+      type: string
+      enum:
+      - deposit
+      - withdraw
+    CollateralPrepareRequest:
+      properties:
+        subaccountApproval:
+          $ref: '#/components/schemas/Record_string.any_'
+        subaccountAddress:
+          type: string
+        from:
+          type: string
+        mode:
+          $ref: '#/components/schemas/TransactionMode'
+        uiFeeReceiver:
+          type: string
+        gasPaymentToken:
+          type: string
+        skipExecutionFeePriorityFeeAllowance:
+          type: boolean
+        executionFeeBufferBps:
+          type: number
+          format: double
+        slippage:
+          type: number
+          format: double
+        amount:
+          type: string
+        positionKey:
+          type: string
+        operation:
+          $ref: '#/components/schemas/CollateralOperation'
+      required:
+      - from
+      - mode
+      - amount
+      - positionKey
+      - operation
+      type: object
+    SubaccountStatusResponse:
+      properties:
+        revocationCounter:
+          type: string
+        integrationId:
+          type: string
+          nullable: true
+        multichainApprovalNonce:
+          type: string
+        approvalNonce:
+          type: string
+        expiresAt:
+          type: string
+        remainingActions:
+          type: string
+        currentActionsCount:
+          type: string
+        maxAllowedCount:
+          type: string
+        active:
+          type: boolean
+      required:
+      - revocationCounter
+      - integrationId
+      - multichainApprovalNonce
+      - approvalNonce
+      - expiresAt
+      - remainingActions
+      - currentActionsCount
+      - maxAllowedCount
+      - active
+      type: object
+    SubaccountStatusRequest:
+      properties:
+        subaccountAddress:
+          type: string
+        account:
+          type: string
+      required:
+      - subaccountAddress
+      - account
+      type: object
+    Record_string._name-string--type-string_-Array_:
+      properties: {}
+      additionalProperties:
+        items:
+          properties:
+            type:
+              type: string
+            name:
+              type: string
+          required:
+          - type
+          - name
+          type: object
+        type: array
+      type: object
+      description: Construct a type with a set of properties K of type T
+    ApprovalPrepareResponse:
+      properties:
+        revocationCounter:
+          type: string
+        nonce:
+          type: string
+        relayRouterAddress:
+          type: string
+        primaryType:
+          type: string
+        message:
+          $ref: '#/components/schemas/Record_string.any_'
+        types:
+          $ref: '#/components/schemas/Record_string._name-string--type-string_-Array_'
+        domain:
+          properties:
+            verifyingContract:
+              type: string
+            chainId:
+              type: number
+              format: double
+            version:
+              type: string
+            name:
+              type: string
+          required:
+          - verifyingContract
+          - chainId
+          - version
+          - name
+          type: object
+      required:
+      - revocationCounter
+      - nonce
+      - relayRouterAddress
+      - primaryType
+      - message
+      - types
+      - domain
+      type: object
+    ApprovalPrepareRequest:
+      properties:
+        router:
+          type: string
+          enum:
+          - order
+          - orderChange
+          description: 'The relay router the approval is signed for: "orderChange" for delayed order cancels and edits, which the
+
+            order change router checks against its own nonce. Default "order".'
+        signingNetwork:
+          type: string
+        maxAllowedCount:
+          type: string
+        expiresAt:
+          type: string
+        shouldAdd:
+          type: boolean
+        subaccountAddress:
+          type: string
+        account:
+          type: string
+      required:
+      - maxAllowedCount
+      - expiresAt
+      - shouldAdd
+      - subaccountAddress
+      - account
+      type: object
+    CrossChainDepositPrepareResponse:
+      properties:
+        expiresAt:
+          type: number
+          format: double
+        nativeFee:
+          type: string
+        composeGas:
+          type: string
+        payload:
+          properties:
+            value:
+              type: string
+            data:
+              type: string
+            to:
+              type: string
+          required:
+          - value
+          - data
+          - to
+          type: object
+          description: 'Sent by `account` on the source chain. For an ERC-20 token, first approve `payload.to` as the spender of
+
+            `amount` on the source token (Ethereum USDT for USDT0, not the adapter at `payload.to`), unless
+
+            `payload.to` is the token itself (GM and GLV OFTs). Ethereum USDT only accepts a new approval from a zero
+
+            allowance, so approve 0 first if one is left over.'
+        payloadType:
+          type: string
+          enum:
+          - transaction
+          nullable: false
+      required:
+      - expiresAt
+      - nativeFee
+      - composeGas
+      - payload
+      - payloadType
+      type: object
+    CrossChainDepositPrepareRequest:
+      properties:
+        innerData:
+          type: string
+          description: Optional extra payload appended to the LayerZero compose message (hex).
+        nativeDropAmount:
+          type: string
+          description: Optional native drop (gas) for the destination chain, in destination native decimals.
+        nativeFee:
+          type: string
+          description: Optional; when omitted, server quotes Stargate `nativeFee` on the source chain.
+        composeGas:
+          type: string
+          description: Optional client-supplied destination compose-gas hint; bypasses server quote.
+        tokenKind:
+          type: string
+          enum:
+          - trade
+          - platform
+          description: '"trade" (default) → `IStargate.sendToken`, or the OFT `send` when the source token is a plain LayerZero OFT
+
+            (Ethereum USDT through USDT0, GM, GLV); "platform" → `IStargate.send`.'
+        isNativeOnSource:
+          type: boolean
+          description: 'Whether the source-chain token is the chain''s native gas asset (ETH/BNB/etc.) —
+
+            Stargate auto-wraps it to WETH/WBNB on the source side. Optional override;
+
+            otherwise resolved from the registry.'
+        destinationStargatePoolAddress:
+          type: string
+          description: Optional override; otherwise resolved from the registry by symbol/token.
+        sourceStargatePoolAddress:
+          type: string
+          description: Optional override; otherwise resolved from the registry by symbol/token.
+        tokenAddress:
+          type: string
+          description: Token address on the settlement chain (alternative to `tokenSymbol`).
+        tokenSymbol:
+          type: string
+          description: "Token identifier. Provide one of:\n - `tokenSymbol` (e.g. \"USDC\" | \"USDT\" | \"ETH\"), or\n - `tokenAddress` on the settlement chain.\nStargate pool addresses and source-side `isNativeOnSource` are resolved server-side."
+        amount:
+          type: string
+          description: Amount in token-native decimals as a base-10 string.
+        account:
+          type: string
+          description: GMX account that will receive the deposit on the settlement chain.
+        srcChainId:
+          type: number
+          format: double
+          description: Source chain id (where the user holds funds and signs the bridge tx).
+      required:
+      - amount
+      - account
+      - srcChainId
+      type: object
+    Record_string.unknown_:
+      properties: {}
+      additionalProperties: {}
+      type: object
+      description: Construct a type with a set of properties K of type T
+    GasPaymentParamsDto:
+      properties:
+        gasPaymentTokenAmount:
+          type: string
+        gasPaymentTokenAddress:
+          type: string
+        relayerFeeAmount:
+          type: string
+        relayerFeeTokenAddress:
+          type: string
+      required:
+      - gasPaymentTokenAmount
+      - gasPaymentTokenAddress
+      - relayerFeeAmount
+      - relayerFeeTokenAddress
+      type: object
+    CrossChainWithdrawPrepareResponse:
+      properties:
+        expiresAt:
+          type: number
+          format: double
+        payload:
+          properties:
+            gasPaymentParams:
+              $ref: '#/components/schemas/GasPaymentParamsDto'
+            relayRouterAddress:
+              type: string
+            relayParams:
+              $ref: '#/components/schemas/Record_string.unknown_'
+            typedData:
+              properties:
+                message:
+                  $ref: '#/components/schemas/Record_string.unknown_'
+                primaryType:
+                  type: string
+                  enum:
+                  - BridgeOut
+                  nullable: false
+                types:
+                  $ref: '#/components/schemas/Record_string._name-string--type-string_-Array_'
+                domain:
+                  $ref: '#/components/schemas/Record_string.unknown_'
+              required:
+              - message
+              - primaryType
+              - types
+              - domain
+              type: object
+          required:
+          - gasPaymentParams
+          - relayRouterAddress
+          - relayParams
+          - typedData
+          type: object
+        requestId:
+          type: string
+          description: Server-generated id; pass back to /submit and use for /status polling.
+        payloadType:
+          type: string
+          enum:
+          - typed-data
+          nullable: false
+      required:
+      - expiresAt
+      - payload
+      - requestId
+      - payloadType
+      type: object
+    BridgeOutParamsDto:
+      properties:
+        data:
+          type: string
+        provider:
+          type: string
+        minAmountOut:
+          type: string
+        amount:
+          type: string
+        token:
+          type: string
+      required:
+      - data
+      - provider
+      - minAmountOut
+      - amount
+      - token
+      type: object
+    CrossChainWithdrawPrepareRequest:
+      properties:
+        gasPaymentToken:
+          type: string
+          description: Optional ERC-20 token to pay relayer fee in. Defaults to chain's gas-payment token.
+        bridgeOutParams:
+          $ref: '#/components/schemas/BridgeOutParamsDto'
+        account:
+          type: string
+        srcChainId:
+          type: number
+          format: double
+      required:
+      - bridgeOutParams
+      - account
+      - srcChainId
+      type: object
+    CrossChainWithdrawSubmitResponse:
+      properties:
+        error:
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+          required:
+          - message
+          - code
+          type: object
+        taskId:
+          type: string
+        status:
+          type: string
+          enum:
+          - relay_accepted
+          - relay_failed
+        requestId:
+          type: string
+      required:
+      - status
+      - requestId
+      type: object
+    CrossChainWithdrawSubmitRequest:
+      properties:
+        requestId:
+          type: string
+          description: Echo back the requestId from /prepare to link prepare→submit→status.
+        relayerFeeAmount:
+          type: string
+        relayerFeeTokenAddress:
+          type: string
+        relayParamsPayload:
+          $ref: '#/components/schemas/Record_string.unknown_'
+        bridgeOutParams:
+          $ref: '#/components/schemas/BridgeOutParamsDto'
+        signature:
+          type: string
+        account:
+          type: string
+        srcChainId:
+          type: number
+          format: double
+      required:
+      - relayerFeeAmount
+      - relayerFeeTokenAddress
+      - relayParamsPayload
+      - bridgeOutParams
+      - signature
+      - account
+      - srcChainId
+      type: object
+    GmxAccountStatusResponse:
+      properties:
+        updatedAt:
+          type: string
+        createdAt:
+          type: string
+        error:
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+          required:
+          - message
+          - code
+          type: object
+        taskId:
+          type: string
+        txHash:
+          type: string
+        status:
+          type: string
+        requestId:
+          type: string
+      required:
+      - updatedAt
+      - createdAt
+      - status
+      - requestId
+      type: object
+    GmxAccountStatusRequest:
+      properties:
+        requestId:
+          type: string
+      required:
+      - requestId
+      type: object

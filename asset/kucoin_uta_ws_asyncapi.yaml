@@ -1,0 +1,1011 @@
+asyncapi: 3.0.0
+info:
+  title: KuCoin UTA WebSocket V2 (public/private push + trade)
+  version: 2.0.0
+  description: 'Authored 2026-12-23 from official KuCoin docs-new UTA WebSocket V2 pages (llms.txt inventory). No official
+    AsyncAPI found. Public push: x-push-spot / x-push-futures, no token, subscribe {id,action:SUBSCRIBE,channel,tradeType,symbol|symbols}.
+    Private push: wsapi-push (token via Get Private Token - Pro API; signature auth per Authentication page). Trade (add/cancel/amend
+    order): wsapi host, signature auth, recvWindow supported. Push envelope {T,P,d}. Classic WS is the separate existing kucoin_classic_ws_asyncapi.yaml.
+    Abandoned UTA WS (V1) pages excluded.'
+  x-source-url: https://www.kucoin.com/docs-new/websocket-api/introduction
+  x-audited: '2026-12-23'
+  x-official-spec: none found; authored from official docs, examples verbatim
+servers:
+  publicSpot:
+    host: x-push-spot.kucoin.com
+    protocol: wss
+    description: UTA spot & margin public push
+  publicFutures:
+    host: x-push-futures.kucoin.com
+    protocol: wss
+    description: UTA futures public push
+  privatePush:
+    host: wsapi-push.kucoin.com
+    protocol: wss
+    description: UTA private push (token)
+  trade:
+    host: wsapi.kucoin.com
+    protocol: wss
+    description: WS trade add/cancel/amend (signature auth)
+channels:
+  ticker:
+    address: ticker
+    description: "The system publishes real-time ticker data for active trading instruments. \n\nTicker is pushed only when\
+      \ a trade occurs; BBO changes do not trigger ticker pushes.\n\n- For Spot, the M field represents the matching engine\
+      \ BBO update time.\n- For Futures, the M field represents the matching engine trade execution time that results in a\
+      \ BBO change."
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      tickerMessage:
+        $ref: '#/components/messages/tickerMessage'
+  kline:
+    address: kline
+    description: 'The system will push the kline data.
+
+
+      Supported Kline interval:
+
+      - 1min
+
+      - 3min
+
+      - 5min
+
+      - 15min
+
+      - 30min
+
+      - 1hour
+
+      - 2hour
+
+      - 4hour
+
+      - 6hour (Not Support Futures)
+
+      - 8hour
+
+      - 12hour
+
+      - 1day
+
+      - 1week
+
+      - 1month'
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      klineMessage:
+        $ref: '#/components/messages/klineMessage'
+  trade:
+    address: trade
+    description: The system will push the trade data
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      tradeMessage:
+        $ref: '#/components/messages/tradeMessage'
+  obu:
+    address: obu
+    description: "The system will push the orderbook data.\n\nIf there is no change in the market, data will not be pushed.\n\
+      \nFor depth: 1(BBO), 5 or depth: 50, clients can directly use the received snapshots without maintaining a local order\
+      \ book.\n\nFor depth: increment  [**will be deprecated on 15th July 2026 (UTC)，please subscribe Increment Best 500 instead**],\
+      \ clients must maintain a local order book by combining a REST API snapshot with WebSocket delta updates, following\
+      \ the calibration procedure below. \n\nFor depth: increment@10ms, clients do not need to send a REST request to get\
+      \ snaphot because this topic will first push a snapshot and then delta updates. \nT0: represents the start time of every\
+      \ 10ms aggregation window.\nT0+10ms: repesents the end time of every 10ms aggregation window.\n- For prices outside\
+      \ top 500 levels at T0 AND outside top 500 levels at T0+10ms:\n    - Changes in size will not be pushed.\n- For prices\
+      \ winthin top 500 levels at T0:\n    - If a price level size becomes 0 at T0+10ms due to trades during the window, a\
+      \ message with size = 0 will be pushed for that price. \n    - If a price level falls outside top 500 levels at T0+10ms\
+      \ due to order book changes, a message with size = 0 will be pushed for that price. \n    - If the size of a price level\
+      \ changes during the window AND this price is still within top 500 levels at T0+10ms, the absolute size will be pushed\
+      \ for that price.\n> Note: For instruments under call auction, only the snapshot for depth 50 is supported."
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      obuMessage:
+        $ref: '#/components/messages/obuMessage'
+  mark_price:
+    address: mark-price
+    description: "The system will push the mark price & index price & open interest data.\n\n\n**Push frequency**: \n \n1\
+      \ second"
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      mark_priceMessage:
+        $ref: '#/components/messages/mark_priceMessage'
+  funding_fee:
+    address: funding-fee
+    description: "The system will push the funding fee data.\n\n\n**Push frequency**: \n \n1 minute"
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      funding_feeMessage:
+        $ref: '#/components/messages/funding_feeMessage'
+  funding_fee_all_symbols:
+    address: funding-fee-all-symbols
+    description: "The system will push the all symbols' funding fee rate data. The latency of this channel may be higher than\
+      \ that of the funding-fee topic.\n\n\n**Push frequency**: \n \n1 minute"
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      funding_fee_all_symbolsMessage:
+        $ref: '#/components/messages/funding_fee_all_symbolsMessage'
+  callAuctionInfo:
+    address: callAuctionInfo
+    description: 'Get [call auction](https://www.kucoin.com/support/40999744334105) data, This endpoint will return the following
+      information for the specified symbol during the call auction phase: estimated transaction price, estimated transaction
+      quantity, bid price range, and ask price range.'
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      callAuctionInfoMessage:
+        $ref: '#/components/messages/callAuctionInfoMessage'
+  insurance:
+    address: insurance
+    description: Pushes updates whenever the ADL status of an insurance fund pool changes.
+    servers:
+    - $ref: '#/servers/publicSpot'
+    - $ref: '#/servers/publicFutures'
+    messages:
+      insuranceMessage:
+        $ref: '#/components/messages/insuranceMessage'
+  orderAll:
+    address: orderAll
+    description: This topic will push all change events of your orders.
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      orderAllMessage:
+        $ref: '#/components/messages/orderAllMessage'
+  execution_lite:
+    address: execution.lite
+    description: The `Execution Lite` channel is a lightweight version of the `Execution` private channel for execution updates.
+      Compared with the standard `Execution` channel, it uses a reduced response payload to provide lower-latency pushes.
+      The response fields `f` and `fC` are not included in this channel.
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      execution_liteMessage:
+        $ref: '#/components/messages/execution_liteMessage'
+  execution:
+    address: execution
+    description: You will receive this message when a trade is executed
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      executionMessage:
+        $ref: '#/components/messages/executionMessage'
+  balance:
+    address: balance
+    description: You will receive this message when an account balance changes. The message contains the details of the change.
+      The change of hold will be pushed every 100 milliseconds.
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      balanceMessage:
+        $ref: '#/components/messages/balanceMessage'
+  positionAll:
+    address: positionAll
+    description: After an order is successfully placed, cancelled, or executed, a push notification will be sent to update
+      the corresponding trading pair's position (including scenarios such as ADL that cause changes in position size).
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      positionAllMessage:
+        $ref: '#/components/messages/positionAllMessage'
+  lw:
+    address: lw
+    description: "This endpoint pushes notification that alerts you in real time the moment any of your positions approaches\
+      \ a dangerous risk level\n\nThe message will only be pushed if the riskRatio is >=80% and the risk event type changes\
+      \ within 1 minute. \nIf there is no change, a message will be pushed once per minute."
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      lwMessage:
+        $ref: '#/components/messages/lwMessage'
+  leverage:
+    address: leverage
+    description: This endpoint pushes messages when you change your current leverage multiplier
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      leverageMessage:
+        $ref: '#/components/messages/leverageMessage'
+  fundingFeeSettleAll:
+    address: fundingFeeSettleAll
+    description: When a funding fee settlement is completed, a push notification will be sent for all trading pairs under
+      the account or the subscribed trading pair.
+    servers:
+    - $ref: '#/servers/privatePush'
+    messages:
+      fundingFeeSettleAllMessage:
+        $ref: '#/components/messages/fundingFeeSettleAllMessage'
+  Add_Order:
+    address: Add_Order
+    description: This endpoint allows users to place orders via WebSocket.
+    servers:
+    - $ref: '#/servers/trade'
+    messages:
+      Add_OrderMessage:
+        $ref: '#/components/messages/Add_OrderMessage'
+  Cancel_Order:
+    address: Cancel_Order
+    description: This endpoint allows users to cancel orders via WebSocket.
+    servers:
+    - $ref: '#/servers/trade'
+    messages:
+      Cancel_OrderMessage:
+        $ref: '#/components/messages/Cancel_OrderMessage'
+  Amend_Order:
+    address: Amend_Order
+    description: This endpoint allows users to amend orders via WebSocket.
+    servers:
+    - $ref: '#/servers/trade'
+    messages:
+      Amend_OrderMessage:
+        $ref: '#/components/messages/Amend_OrderMessage'
+operations:
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/tickerMessage'
+  send_ticker:
+    action: send
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/tickerMessage'
+  receive_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+    messages:
+    - $ref: '#/channels/kline/messages/klineMessage'
+  send_kline:
+    action: send
+    channel:
+      $ref: '#/channels/kline'
+    messages:
+    - $ref: '#/channels/kline/messages/klineMessage'
+  receive_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+    messages:
+    - $ref: '#/channels/trade/messages/tradeMessage'
+  send_trade:
+    action: send
+    channel:
+      $ref: '#/channels/trade'
+    messages:
+    - $ref: '#/channels/trade/messages/tradeMessage'
+  receive_obu:
+    action: receive
+    channel:
+      $ref: '#/channels/obu'
+    messages:
+    - $ref: '#/channels/obu/messages/obuMessage'
+  send_obu:
+    action: send
+    channel:
+      $ref: '#/channels/obu'
+    messages:
+    - $ref: '#/channels/obu/messages/obuMessage'
+  receive_mark_price:
+    action: receive
+    channel:
+      $ref: '#/channels/mark_price'
+    messages:
+    - $ref: '#/channels/mark_price/messages/mark_priceMessage'
+  send_mark_price:
+    action: send
+    channel:
+      $ref: '#/channels/mark_price'
+    messages:
+    - $ref: '#/channels/mark_price/messages/mark_priceMessage'
+  receive_funding_fee:
+    action: receive
+    channel:
+      $ref: '#/channels/funding_fee'
+    messages:
+    - $ref: '#/channels/funding_fee/messages/funding_feeMessage'
+  send_funding_fee:
+    action: send
+    channel:
+      $ref: '#/channels/funding_fee'
+    messages:
+    - $ref: '#/channels/funding_fee/messages/funding_feeMessage'
+  receive_funding_fee_all_symbols:
+    action: receive
+    channel:
+      $ref: '#/channels/funding_fee_all_symbols'
+    messages:
+    - $ref: '#/channels/funding_fee_all_symbols/messages/funding_fee_all_symbolsMessage'
+  send_funding_fee_all_symbols:
+    action: send
+    channel:
+      $ref: '#/channels/funding_fee_all_symbols'
+    messages:
+    - $ref: '#/channels/funding_fee_all_symbols/messages/funding_fee_all_symbolsMessage'
+  receive_callAuctionInfo:
+    action: receive
+    channel:
+      $ref: '#/channels/callAuctionInfo'
+    messages:
+    - $ref: '#/channels/callAuctionInfo/messages/callAuctionInfoMessage'
+  send_callAuctionInfo:
+    action: send
+    channel:
+      $ref: '#/channels/callAuctionInfo'
+    messages:
+    - $ref: '#/channels/callAuctionInfo/messages/callAuctionInfoMessage'
+  receive_insurance:
+    action: receive
+    channel:
+      $ref: '#/channels/insurance'
+    messages:
+    - $ref: '#/channels/insurance/messages/insuranceMessage'
+  send_insurance:
+    action: send
+    channel:
+      $ref: '#/channels/insurance'
+    messages:
+    - $ref: '#/channels/insurance/messages/insuranceMessage'
+  receive_orderAll:
+    action: receive
+    channel:
+      $ref: '#/channels/orderAll'
+    messages:
+    - $ref: '#/channels/orderAll/messages/orderAllMessage'
+  send_orderAll:
+    action: send
+    channel:
+      $ref: '#/channels/orderAll'
+    messages:
+    - $ref: '#/channels/orderAll/messages/orderAllMessage'
+  receive_execution_lite:
+    action: receive
+    channel:
+      $ref: '#/channels/execution_lite'
+    messages:
+    - $ref: '#/channels/execution_lite/messages/execution_liteMessage'
+  send_execution_lite:
+    action: send
+    channel:
+      $ref: '#/channels/execution_lite'
+    messages:
+    - $ref: '#/channels/execution_lite/messages/execution_liteMessage'
+  receive_execution:
+    action: receive
+    channel:
+      $ref: '#/channels/execution'
+    messages:
+    - $ref: '#/channels/execution/messages/executionMessage'
+  send_execution:
+    action: send
+    channel:
+      $ref: '#/channels/execution'
+    messages:
+    - $ref: '#/channels/execution/messages/executionMessage'
+  receive_balance:
+    action: receive
+    channel:
+      $ref: '#/channels/balance'
+    messages:
+    - $ref: '#/channels/balance/messages/balanceMessage'
+  send_balance:
+    action: send
+    channel:
+      $ref: '#/channels/balance'
+    messages:
+    - $ref: '#/channels/balance/messages/balanceMessage'
+  receive_positionAll:
+    action: receive
+    channel:
+      $ref: '#/channels/positionAll'
+    messages:
+    - $ref: '#/channels/positionAll/messages/positionAllMessage'
+  send_positionAll:
+    action: send
+    channel:
+      $ref: '#/channels/positionAll'
+    messages:
+    - $ref: '#/channels/positionAll/messages/positionAllMessage'
+  receive_lw:
+    action: receive
+    channel:
+      $ref: '#/channels/lw'
+    messages:
+    - $ref: '#/channels/lw/messages/lwMessage'
+  send_lw:
+    action: send
+    channel:
+      $ref: '#/channels/lw'
+    messages:
+    - $ref: '#/channels/lw/messages/lwMessage'
+  receive_leverage:
+    action: receive
+    channel:
+      $ref: '#/channels/leverage'
+    messages:
+    - $ref: '#/channels/leverage/messages/leverageMessage'
+  send_leverage:
+    action: send
+    channel:
+      $ref: '#/channels/leverage'
+    messages:
+    - $ref: '#/channels/leverage/messages/leverageMessage'
+  receive_fundingFeeSettleAll:
+    action: receive
+    channel:
+      $ref: '#/channels/fundingFeeSettleAll'
+    messages:
+    - $ref: '#/channels/fundingFeeSettleAll/messages/fundingFeeSettleAllMessage'
+  send_fundingFeeSettleAll:
+    action: send
+    channel:
+      $ref: '#/channels/fundingFeeSettleAll'
+    messages:
+    - $ref: '#/channels/fundingFeeSettleAll/messages/fundingFeeSettleAllMessage'
+  receive_Add_Order:
+    action: receive
+    channel:
+      $ref: '#/channels/Add_Order'
+    messages:
+    - $ref: '#/channels/Add_Order/messages/Add_OrderMessage'
+  send_Add_Order:
+    action: send
+    channel:
+      $ref: '#/channels/Add_Order'
+    messages:
+    - $ref: '#/channels/Add_Order/messages/Add_OrderMessage'
+  receive_Cancel_Order:
+    action: receive
+    channel:
+      $ref: '#/channels/Cancel_Order'
+    messages:
+    - $ref: '#/channels/Cancel_Order/messages/Cancel_OrderMessage'
+  send_Cancel_Order:
+    action: send
+    channel:
+      $ref: '#/channels/Cancel_Order'
+    messages:
+    - $ref: '#/channels/Cancel_Order/messages/Cancel_OrderMessage'
+  receive_Amend_Order:
+    action: receive
+    channel:
+      $ref: '#/channels/Amend_Order'
+    messages:
+    - $ref: '#/channels/Amend_Order/messages/Amend_OrderMessage'
+  send_Amend_Order:
+    action: send
+    channel:
+      $ref: '#/channels/Amend_Order'
+    messages:
+    - $ref: '#/channels/Amend_Order/messages/Amend_OrderMessage'
+components:
+  messages:
+    tickerMessage:
+      name: tickerMessage
+      title: Ticker
+      description: "The system publishes real-time ticker data for active trading instruments. \n\nTicker is pushed only when\
+        \ a trade occurs; BBO changes do not trigger ticker pushes.\n\n- For Spot, the M field represents the matching engine\
+        \ BBO update time.\n- For Futures, the M field represents the matching engine trade execution time that results in\
+        \ a BBO change."
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470355w0.md
+      x-category: Public Channels
+      x-channel: ticker
+      x-subscribe-example: "//SPOT for single symbol\n{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",      \
+        \     // or UNSUBSCRIBE\n  \"channel\":\"ticker\",\n  \"tradeType\": \"SPOT\",             // SPOT / FUTURES\n  \"\
+        symbol\": \"BTC-USDT\",           \n}\n    \n//FUTURES for single symbol\n{\n  \"id\": \"1545910660739\",\n  \"action\"\
+        : \"SUBSCRIBE\",           \n  \"channel\":\"ticker\",\n  \"tradeType\": \"FUTURES\",           \n  \"symbol\": \"\
+        XBTUSDTM\"          \n}\n\n//SPOT for multiple symbols\n{\n  \"id\": \"1545910660736\",\n  \"action\": \"SUBSCRIBE\"\
+        ,           \n  \"channel\":\"ticker\",\n  \"tradeType\": \"SPOT\",     \n  \"symbols\": [\"ETH-USDT\", \"XRP-USDT\"\
+        ]\n}\n    \n//FUTURES for multiple symbols\n{\n  \"id\": \"1545910660736\",\n  \"action\": \"SUBSCRIBE\",        \
+        \   \n  \"channel\":\"ticker\",\n  \"tradeType\": \"FUTURES\",     \n  \"symbols\": [\"ETHUSDTM\", \"XRPUSDTM\"]\n\
+        }"
+      x-response-example: "// SPOT\n{\n    \"T\": \"ticker.SPOT\",\n    \"P\": 1768206966101166007,\n    \"d\": {\n      \
+        \  \"A\": \"0.97675941\",\n        \"B\": \"0.02052839\",\n        \"E\": 25958853459,\n        \"M\": 1768206966096000000,\n\
+        \        \"S\": \"BUY\",\n        \"a\": \"90968.2\",\n        \"b\": \"90968.1\",\n        \"l\": \"90968.2\",\n\
+        \        \"q\": \"0.00109929\",\n        \"s\": \"BTC-USDT\"\n    }\n}\n      \n// FUTURES\n{\n    \"T\": \"ticker.FUTURES\"\
+        ,\n    \"P\": 1768218267869446269,\n    \"d\": {\n        \"a\": \"90580.5\",\n        \"A\": \"36\",\n        \"\
+        q\": \"3\",\n        \"b\": \"90580.4\",\n        \"B\": \"4852\",\n        \"s\": \"XBTUSDTM\",\n        \"S\": \"\
+        buy\",\n        \"E\": 1905974001288,\n        \"l\": \"90580.5\",\n        \"M\": 1768218267868000000\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    klineMessage:
+      name: klineMessage
+      title: Kline
+      description: 'The system will push the kline data.
+
+
+        Supported Kline interval:
+
+        - 1min
+
+        - 3min
+
+        - 5min
+
+        - 15min
+
+        - 30min
+
+        - 1hour
+
+        - 2hour
+
+        - 4hour
+
+        - 6hour (Not Support Futures)
+
+        - 8hour
+
+        - 12hour
+
+        - 1day
+
+        - 1week
+
+        - 1month'
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470356w0.md
+      x-category: Public Channels
+      x-channel: kline
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",     // or UNSUBSCRIBE\n  \"channel\"\
+        :\"kline\",\n  \"tradeType\": \"SPOT\",       // SPOT / FUTURES\n  \"symbol\": \"BTC-USDT\",\n  \"interval\": \"1min\"\
+        \              \n}"
+      x-response-example: "// Spot\n{\n  \"T\" : \"kline.SPOT\",\n  \"P\" : 1776090720846219590,\n  \"d\" : {\n    \"o\" :\
+        \ \"71725.1\",\n    \"c\" : \"71728.1\",\n    \"l\" : \"71725.1\",\n    \"h\" : \"71728.1\",\n    \"S\" : false,\n\
+        \    \"v\" : \"0.01504768\",\n    \"i\" : \"1min\",\n    \"a\" : \"1079.297822768\",\n    \"C\" : 1776090780,\n  \
+        \  \"s\" : \"BTC-USDT\",\n    \"O\" : 1776090720\n  }\n}\n      \n// Futures      \n{\n    \"T\": \"kline.FUTURES\"\
+        ,\n    \"P\": 1768803943947934451,\n    \"d\": {\n        \"a\": \"67919.2142\",\n        \"s\": \"XBTUSDTM\",\n \
+        \       \"C\": 1768803960,\n        \"c\": \"92551.6\",\n        \"S\": true,\n        \"v\": \"734\",\n        \"\
+        h\": \"92551.7\",\n        \"i\": \"1min\",\n        \"l\": \"92505.1\",\n        \"O\": 1768803900,\n        \"o\"\
+        : \"92505.1\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    tradeMessage:
+      name: tradeMessage
+      title: Trade
+      description: The system will push the trade data
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470359w0.md
+      x-category: Public Channels
+      x-channel: trade
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n  \"channel\"\
+        :\"trade\",\n  \"tradeType\": \"SPOT\",      // SPOT / FUTURES\n  \"symbol\": \"BTC-USDT\",\n}"
+      x-response-example: "// Spot\n{\n    \"T\": \"trade.SPOT\",\n    \"P\": 1768802538491160904,\n    \"d\": {\n       \
+        \ \"E\": 20631804219899904,\n        \"M\": 1768802538480000000,\n        \"S\": \"sell\",\n        \"p\": \"92525.6\"\
+        ,\n        \"q\": \"0.00008036\",\n        \"s\": \"BTC-USDT\",\n        \"ti\": \"20631804219899904\"\n    }\n}\n\
+        \n// Futures\n{\n    \"T\": \"trade.FUTURES\",\n    \"P\": 1768218157098477768,\n    \"d\": {\n        \"p\": \"90551.8\"\
+        ,\n        \"q\": \"12\",\n        \"s\": \"XBTUSDTM\",\n        \"S\": \"buy\",\n        \"E\": 1905973690439,\n\
+        \        \"ti\": \"1905973690439\",\n        \"rpi\": false,\n        \"M\": 1768218157097000000\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    obuMessage:
+      name: obuMessage
+      title: Orderbook
+      description: "The system will push the orderbook data.\n\nIf there is no change in the market, data will not be pushed.\n\
+        \nFor depth: 1(BBO), 5 or depth: 50, clients can directly use the received snapshots without maintaining a local order\
+        \ book.\n\nFor depth: increment  [**will be deprecated on 15th July 2026 (UTC)，please subscribe Increment Best 500\
+        \ instead**], clients must maintain a local order book by combining a REST API snapshot with WebSocket delta updates,\
+        \ following the calibration procedure below. \n\nFor depth: increment@10ms, clients do not need to send a REST request\
+        \ to get snaphot because this topic will first push a snapshot and then delta updates. \nT0: represents the start\
+        \ time of every 10ms aggregation window.\nT0+10ms: repesents the end time of every 10ms aggregation window.\n- For\
+        \ prices outside top 500 levels at T0 AND outside top 500 levels at T0+10ms:\n    - Changes in size will not be pushed.\n\
+        - For prices winthin top 500 levels at T0:\n    - If a price level size becomes 0 at T0+10ms due to trades during\
+        \ the window, a message with size = 0 will be pushed for that price. \n    - If a price level falls outside top 500\
+        \ levels at T0+10ms due to order book changes, a message with size = 0 will be pushed for that price. \n    - If the\
+        \ size of a price level changes during the window AND this price is still within top 500 levels at T0+10ms, the absolute\
+        \ size will be pushed for that price.\n> Note: For instruments under call auction, only the snapshot for depth 50\
+        \ is supported."
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470354w0.md
+      x-category: Public Channels
+      x-channel: obu
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",  // or UNSUBSCRIBE\n  \"channel\"\
+        :\"obu\",\n  \"tradeType\": \"SPOT\",    // SPOT / FUTURES\n  \"symbol\": \"BTC-USDT\",\n  \"depth\": \"5\",     \
+        \      // 1 / 5 / 50 / increment / increment@10ms\n  \"rpiFilter\": 0          // 0：Only NoneRPI orders [Default]\
+        \  1(Only Support Futures)：NoneRPI+ RPI Orders. When rpiFilter=1, \"depth\" only supports 5/50.\n}\n\n//Subscribe\
+        \ Message for Increment Best 500\n{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",\n  \"channel\":\"\
+        obu\",\n  \"tradeType\": \"SPOT\",\n  \"symbol\": \"BTC-USDT\",\n  \"depth\": \"increment@10ms\",\n  \"rpiFilter\"\
+        : 0\n}"
+      x-response-example: "//SPOT-bbo  \n{\n    \"T\": \"obu.SPOT\",\n    \"dp\": \"1\",\n    \"t\": \"snapshot\",\n    \"\
+        P\": 1768217874990007701,\n    \"d\": {\n        \"C\": 25984468414,\n        \"M\": 1768217874986000000,\n      \
+        \  \"O\": 25984468414,\n        \"a\": [\n            [\n                \"90701.2\",\n                \"0.5771583\"\
+        \n            ]\n        ],\n        \"b\": [\n            [\n                \"90701.1\",\n                \"0.13918404\"\
+        \n            ]\n        ],\n        \"s\": \"BTC-USDT\"\n    }\n}\n      \n//SPOT-increment\n{\n    \"T\": \"obu.SPOT\"\
+        ,\n    \"dp\": \"increment\",\n    \"t\": \"delta\",\n    \"P\": 1768217909684719896,\n    \"d\": {\n        \"C\"\
+        : 25984544840,\n        \"M\": 1768217909683000000,\n        \"O\": 25984544839,\n        \"a\": [],\n        \"b\"\
+        : [\n            [\n                \"1\",\n                \"12996.24994153\"\n            ]\n        ],\n      \
+        \  \"s\": \"BTC-USDT\"\n    }\n}\n\n// SPOT-increment@10ms\n{\n    \"T\": \"obu.SPOT\",\n    \"dp\": \"increment@10ms\"\
+        ,\n    \"t\": \"delta\",\n    \"P\": 1781672136338555550,\n    \"d\": {\n        \"C\": 33629695393,\n        \"M\"\
+        : 1781672136333000000,\n        \"O\": 33629695388,\n        \"a\": [],\n        \"b\": [\n            [\n       \
+        \         \"65928.9\",\n                \"0\"\n            ],\n            [\n                \"65946.6\",\n     \
+        \           \"0\"\n            ],\n            [\n                \"65947\",\n                \"0.06185847\"\n   \
+        \         ]\n        ],\n        \"s\": \"BTC-USDT\"\n    }\n}\n \n \n//FUTURES-bbo\n{\n    \"T\": \"obu.FUTURES\"\
+        ,\n    \"dp\": \"1\",\n    \"t\": \"snapshot\",\n    \"P\": 1768217994549513415,\n    \"d\": {\n        \"a\": [\n\
+        \            [\n                \"90629.2\",\n                \"2236\"\n            ]\n        ],\n        \"b\":\
+        \ [\n            [\n                \"90629.1\",\n                \"301\"\n            ]\n        ],\n        \"s\"\
+        : \"XBTUSDTM\",\n        \"C\": 1732420529826,\n        \"M\": 1768217994548000000,\n        \"O\": 1732420529826\n\
+        \    }\n}\n      \n//FUTURES-increment\n{\n    \"T\": \"obu.FUTURES\",\n    \"dp\": \"increment\",\n    \"t\": \"\
+        delta\",\n    \"P\": 1768218044321756061,\n    \"d\": {\n        \"a\": [\n            [\n                \"90601.5\"\
+        ,\n                \"0\"\n            ]\n        ],\n        \"b\": [],\n        \"C\": 1732420557695,\n        \"\
+        s\": \"XBTUSDTM\",\n        \"M\": 1768218044321000000,\n        \"O\": 1732420557695\n    }\n}\n\n//FUTURES-increment@10ms\n\
+        {\n    \"T\": \"obu.FUTURES\",\n    \"dp\": \"increment@10ms\",\n    \"t\": \"delta\",\n    \"P\": 1781666796660937177,\n\
+        \    \"d\": {\n        \"a\": [],\n        \"b\": [\n            [\n                \"65739.9\",\n               \
+        \ \"0\"\n            ],\n            [\n                \"65739\",\n                \"14\"\n            ]\n      \
+        \  ],\n        \"C\": 1743938538056,\n        \"s\": \"XBTUSDTM\",\n        \"M\": 1781666796658000000,\n        \"\
+        O\": 1743938538050\n    }\n}\n      \n//FUTURES-RPI    \n{\n  \"t\" : \"snapshot\",\n  \"T\" : \"obu.FUTURES\",\n\
+        \  \"d\" : {\n    \"O\" : 1731931329201,\n    \"b\" : [\n      [\n        \"88862.4\",\n        \"891\",\n       \
+        \ \"0\"\n      ]\n    ],\n    \"M\" : 1767323800296000000,\n    \"s\" : \"XBTUSDTM\",\n    \"a\" : [\n      [\n  \
+        \      \"88862.5\",\n        \"1645\",\n        \"0\"\n      ]\n    ],\n    \"C\" : 1731931329201\n  },\n  \"P\" :\
+        \ 1767323800305802104,\n  \"dp\" : \"5\"\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    mark_priceMessage:
+      name: mark_priceMessage
+      title: Mark Price
+      description: "The system will push the mark price & index price & open interest data.\n\n\n**Push frequency**: \n \n\
+        1 second"
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470358w0.md
+      x-category: Public Channels
+      x-channel: mark-price
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",     // or UNSUBSCRIBE\n  \"channel\"\
+        :\"mark-price\",\n  \"symbol\": \"XBTUSDTM\"  \n}"
+      x-response-example: "{\n    \"T\": \"mark-price\",\n    \"P\": 1731899129000,\n    \"d\": {\n        \"s\": \"XBTUSDTM\"\
+        ,\n        \"mp\": \"90445\",\n        \"ip\": \"90445\",\n        \"oi\": \"23445\",\n        \"ts\": 1731899128999\n\
+        \    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    funding_feeMessage:
+      name: funding_feeMessage
+      title: Funding Fee Rate
+      description: "The system will push the funding fee data.\n\n\n**Push frequency**: \n \n1 minute"
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470357w0.md
+      x-category: Public Channels
+      x-channel: funding-fee
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",     // or UNSUBSCRIBE\n  \"channel\"\
+        :\"funding-fee\",\n  \"symbol\": \"XBTUSDTM\"           \n}\n\n{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\"\
+        ,     // or UNSUBSCRIBE\n  \"channel\":\"funding-fee\",\n  \"symbols\": [\"XBTUSDTM\", \"XRPUSDTM\"]           \n}"
+      x-response-example: "{\n    \"T\":\"funding-fee\",\n    \"P\":1786809901214267234,\n    \"d\": {\n        \"s\":\"XBTUSDTM\"\
+        ,\n        \"fr\":\"0.000072\",\n        \"ft\":1786809600000,\n        \"lfr\":\"0.000069\",\n        \"nt\":1786838400000,\n\
+        \        \"gl\":28800000,\n        \"fc\":\"0.003\",\n        \"ff\":\"-0.003\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    funding_fee_all_symbolsMessage:
+      name: funding_fee_all_symbolsMessage
+      title: All Funding Fee Rates
+      description: "The system will push the all symbols' funding fee rate data. The latency of this channel may be higher\
+        \ than that of the funding-fee topic.\n\n\n**Push frequency**: \n \n1 minute"
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470412w0.md
+      x-category: Public Channels
+      x-channel: funding-fee-all-symbols
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",     // or UNSUBSCRIBE\n  \"channel\"\
+        :\"funding-fee-all-symbols\"      \n}"
+      x-response-example: "{\n  \"T\": \"funding-fee-all-symbols\",\n  \"P\": 1786809901214267234,\n  \"d\": [\n    {\n  \
+        \    \"s\": \"XBTUSDTM\",\n      \"fr\": \"0.000072\",\n      \"ft\": 1786809600000,\n      \"lfr\": \"0.000069\"\
+        ,\n      \"nt\": 1786838400000,\n      \"gl\": 28800000,\n      \"fc\": \"0.003\",\n      \"ff\": \"-0.003\"\n   \
+        \ },\n    {\n      \"s\": \"ETHUSDTM\",\n      \"fr\": \"0.000041\",\n      \"ft\": 1786809600000,\n      \"lfr\"\
+        : \"0.000039\",\n      \"nt\": 1786838400000,\n      \"gl\": 28800000,\n      \"fc\": \"0.003\",\n      \"ff\": \"\
+        -0.003\"\n    }\n  ]\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    callAuctionInfoMessage:
+      name: callAuctionInfoMessage
+      title: Call Auction Data
+      description: 'Get [call auction](https://www.kucoin.com/support/40999744334105) data, This endpoint will return the
+        following information for the specified symbol during the call auction phase: estimated transaction price, estimated
+        transaction quantity, bid price range, and ask price range.'
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470353w0.md
+      x-category: Public Channels
+      x-channel: callAuctionInfo
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",\n  \"channel\": \"callAuctionInfo\"\
+        ,\n  \"symbol\": \"GROVE-USDT\"\n}"
+      x-response-example: "{\n      \"T\":\"callAuctionInfo.SPOT\", \n      \"t\":\"snapshot\", \n      \"P\":1783434842522281439,\
+        \ \n      \"d\":{\n          \"s\":\"GROVE-USDT\",\n          \"slp\":0.05568,\n          \"blp\":0.00006,\n     \
+        \     \"shp\":0.19839,\n          \"bhp\":0.19,\n          \"eq\":0.05568,\n          \"es\":9099.4,\n          \"\
+        ts\":1783434842521\n          }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    insuranceMessage:
+      name: insuranceMessage
+      title: Insurance
+      description: Pushes updates whenever the ADL status of an insurance fund pool changes.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470497w0.md
+      x-category: Public Channels
+      x-channel: insurance
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\", // or UNSUBSCRIBE          \n  \"\
+        channel\":\"insurance\", // or insuranceAll (symbol not required)         \n  \"symbol\": \"XBTUSDTM\"\n}"
+      x-response-example: "{\n    \"T\": \"insurance\",\n    \"P\": 1768802538491160904,\n    \"d\": {\n        \"eT\": \"\
+        SYMBOL_ADL_STOP\",\n        \"pI\": \"8\",\n        \"sC\": \"USDT\",\n        \"sL\": [\n                \"ROSEUSDTM\"\
+        ,\n                \"CYSUSDTM\",\n                \"COTIUSDTM\",\n                \"KAITOUSDTM\",\n              \
+        \  \"NILUSDTM\",\n                \"ORDIUSDTM\",\n                \"EDGEUSDTM\",\n                \"CHIPUSDTM\",\n\
+        \                \"MANAUSDTM\"\n            ],\n        \"aS\": [],\n        \"b\": \"721656.182664971\",\n      \
+        \  \"lA\": \"2.5659749885\",\n        \"lP\": \"0\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    orderAllMessage:
+      name: orderAllMessage
+      title: Order
+      description: This topic will push all change events of your orders.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470346w0.md
+      x-category: Private Channels
+      x-channel: orderAll
+      x-subscribe-example: "// All order change events for all symbols(UTA SPOT and UTA MARGIN and UTA FUTURE).\n{\n  \"id\"\
+        : \"1545910660739\",  // OPTIONAL\n  \"action\": \"SUBSCRIBE\",  // or UNSUBSCRIBE\n  \"channel\":\"orderAll\",\n\
+        \  \"tradeType\": \"UNIFIED\"     \n}\n// All order change events for your specified symbol(UTA SPOT and UTA MARGIN).\n\
+        {\n  \"id\": \"1545910660739\",  // OPTIONAL\n  \"action\": \"SUBSCRIBE\",  // or UNSUBSCRIBE\n  \"channel\":\"order\"\
+        , \n  \"tradeType\": \"UNIFIED\", \n  \"symbol\":\"XRP-USDT\"     // subscribe both UTA SPOT and UTA MARGIN\n}\n//\
+        \ All order change events for your specified symbol(UTA FUTURES).\n{\n  \"id\": \"1545910660739\",  // OPTIONAL\n\
+        \  \"action\": \"SUBSCRIBE\",  // or UNSUBSCRIBE\n  \"channel\":\"order\", \n  \"tradeType\": \"UNIFIED\", \n  \"\
+        symbol\":\"XRPUSDTM\"\n}"
+      x-response-example: "// Status: 2, live\n{\n    \"P\": 1770346127704163160,\n    \"T\": \"orderAll.UNIFIED\",\n    \"\
+        d\": {\n        \"O\": 1770346127669168922,\n        \"S\": \"BUY\",\n        \"U\": 1770346127703788501,\n      \
+        \  \"f\": \"0\",\n        \"p\": \"\",\n        \"q\": \"1\",\n        \"s\": \"XBTUSDTM\",\n        \"t\": \"0\"\
+        ,\n        \"aP\": \"0\",\n        \"cR\": \"\",\n        \"cS\": \"0\",\n        \"ci\": \"9b5620d9-ef1c-4ab5-89d1-717b2602d445\"\
+        ,\n        \"eT\": \"OPEN\",\n        \"fC\": \"USDT\",\n        \"fS\": \"0\",\n        \"lP\": \"\",\n        \"\
+        lR\": \"\",\n        \"lS\": \"0\",\n        \"ls\": \"0\",\n        \"oS\": \"USER\",\n        \"oT\": \"MARKET\"\
+        ,\n        \"oi\": \"409082740265263104\",\n        \"os\": 2,\n        \"pO\": false,\n        \"pP\": \"\",\n  \
+        \      \"qU\": \"UNIT\",\n        \"rO\": false,\n        \"rS\": \"1\",\n        \"tD\": \"\",\n        \"tP\": \"\
+        \",\n        \"tT\": \"FUTURES\",\n        \"ti\": \"\",\n        \"lPT\": \"\",\n        \"pPT\": \"\",\n       \
+        \ \"stp\": \"\",\n        \"tIF\": \"GTC\",\n        \"tPT\": \"\",\n        \"toi\": \"\",\n        \"bT\": \"\"\n\
+        \    }\n}\n    \n// Status: 3, filled\n    \n{\n    \"P\": 1770346127708040726,\n    \"T\": \"orderAll.UNIFIED\",\n\
+        \    \"d\": {\n        \"O\": 1770346127669168922,\n        \"S\": \"BUY\",\n        \"U\": 1770346127705000000,\n\
+        \        \"f\": \"0.0388599\",\n        \"p\": \"\",\n        \"q\": \"1\",\n        \"s\": \"XBTUSDTM\",\n      \
+        \  \"t\": \"0\",\n        \"aP\": \"64766.5\",\n        \"cR\": \"\",\n        \"cS\": \"0\",\n        \"ci\": \"\
+        9b5620d9-ef1c-4ab5-89d1-717b2602d445\",\n        \"eT\": \"FILL\",\n        \"fC\": \"USDT\",\n        \"fS\": \"\
+        1\",\n        \"lP\": \"\",\n        \"lR\": \"TAKER\",\n        \"lS\": \"1\",\n        \"ls\": \"64766.5\",\n  \
+        \      \"oS\": \"USER\",\n        \"oT\": \"MARKET\",\n        \"oi\": \"409082740265263104\",\n        \"os\": 3,\n\
+        \        \"pO\": false,\n        \"pP\": \"\",\n        \"qU\": \"UNIT\",\n        \"rO\": false,\n        \"rS\"\
+        : \"0\",\n        \"tD\": \"\",\n        \"tP\": \"\",\n        \"tT\": \"FUTURES\",\n        \"ti\": \"1913676165059\"\
+        ,\n        \"lPT\": \"\",\n        \"pPT\": \"\",\n        \"stp\": \"\",\n        \"tIF\": \"GTC\",\n        \"tPT\"\
+        : \"\",\n        \"toi\": \"\",\n        \"bT\": \"\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    execution_liteMessage:
+      name: execution_liteMessage
+      title: Execution Lite
+      description: The `Execution Lite` channel is a lightweight version of the `Execution` private channel for execution
+        updates. Compared with the standard `Execution` channel, it uses a reduced response payload to provide lower-latency
+        pushes. The response fields `f` and `fC` are not included in this channel.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470348w0.md
+      x-category: Private Channels
+      x-channel: execution.lite
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n  \"channel\"\
+        :\"execution.lite\",\n  \"tradeType\": \"SPOT\"       // SPOT / ISOLATED / CROSS / FUTURES / UNIFIED\n}"
+      x-response-example: "{\n    \"T\": \"execution.lite.UNIFIED\",\n    \"P\": 1776239056265949041,\n    \"d\": {\n    \
+        \    \"E\": 1776239056263000000,\n        \"S\": \"BUY\",\n        \"p\": \"1.35294\",\n        \"q\": \"0.7391\"\
+        ,\n        \"s\": \"XRP-USDT\",\n        \"lR\": \"TAKER\",\n        \"oT\": \"MARKET\",\n        \"oi\": \"433799474222030848\"\
+        ,\n        \"ti\": 20939120797435904\n  }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    executionMessage:
+      name: executionMessage
+      title: Execution
+      description: You will receive this message when a trade is executed
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470406w0.md
+      x-category: Private Channels
+      x-channel: execution
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n  \"channel\"\
+        :\"execution\",\n  \"tradeType\": \"UNIFIED\"      \n}"
+      x-response-example: "// fillType: NORMAL\n{\n    \"T\":\"execution.UNIFIED\", \n    \"P\":1786516889648920721, \n  \
+        \  \"d\": {\n        \"oi\":\"476907831686172672\",\n        \"s\":\"XRP-USDT\",\n        \"S\":\"BUY\",\n       \
+        \ \"oT\":\"MARKET\",\n        \"p\":\"1.01972\",\n        \"q\":\"0.9806\",\n        \"ti\":\"22221471895799808\"\
+        ,\n        \"E\":1786516889638000000,\n        \"lR\":\"TAKER\",\n        \"f\":\"0.000999937432\",\n        \"fC\"\
+        :\"USDT\",\n        \"fT\":\"NORMAL\",\n        \"ci\":\"9b5620d9-ef1c-4ab5-89d1-717b2602d445\",\n        \"fP\":\"\
+        \"\n    }\n}\n// fillType: ADL\n{\n    \"T\":\"execution.UNIFIED\",\n    \"P\":1786353005793808741,\n    \"d\": {\n\
+        \        \"oi\":\"0\",\n        \"s\":\"XBTUSDTM\",\n        \"S\":\"BUY\",\n        \"oT\":\"\",\n        \"p\":\"\
+        81580.1469961881\",\n        \"q\":\"34\",\n        \"ti\":\"1785856966900\",\n        \"E\":1786353005359000000,\n\
+        \        \"lR\":\"\",\n        \"f\":\"0\",\n        \"fC\":\"USDT\",\n        \"fT\":\"ADL\",\n        \"ci\":\"\"\
+        ,\n        \"fP\":\"\"\n    }\n}\n// fillType: LIQUID\n{\n    \"T\":\"execution.UNIFIED\",\n    \"P\":1785393975535846294,\n\
+        \    \"d\": {\n        \"oi\":\"0\",\n        \"s\":\"XBTUSDTM\",\n        \"S\":\"BUY\",\n        \"oT\":\"\",\n\
+        \        \"p\":\"63962.4799219875\",\n        \"q\":\"8\",\n        \"ti\":\"1780500473345\",\n        \"E\":1785393975227000000,\n\
+        \        \"lR\":\"TAKER\",\n        \"f\":\"0\",\n        \"fC\":\"USDT\",\n        \"fT\":\"LIQUID\",\n        \"\
+        ci\":\"\",\n        \"fP\":\"\"\n    }\n}\n// fillType: SETTLEMENT\n{\n    \"T\":\"execution.UNIFIED\",\n    \"P\"\
+        :1785399944158708818,\n    \"d\": {\n        \"oi\":\"0\",\n        \"s\":\"ETHUSDTM\",\n        \"S\":\"SELL\",\n\
+        \        \"oT\":\"\",\n        \"p\":\"3800\",\n        \"q\":\"40\",\n        \"ti\":\"1780499594698\",\n       \
+        \ \"E\":1785399943899000000,\n        \"lR\":\"TAKER\",\n        \"f\":\"0\",\n        \"fC\":\"USDT\",\n        \"\
+        fT\":\"SETTLEMENT\",\n        \"ci\":\"\",\n        \"fP\":\"\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    balanceMessage:
+      name: balanceMessage
+      title: Balance
+      description: You will receive this message when an account balance changes. The message contains the details of the
+        change. The change of hold will be pushed every 100 milliseconds.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470347w0.md
+      x-category: Private Channels
+      x-channel: balance
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",      // or UNSUBSCRIBE\n  \"channel\"\
+        :\"balance\",\n  \"accountType\": \"UNIFIED\"       // UNIFIED / FUNDING / ISOLATED\n}"
+      x-response-example: "{\n    \"T\": \"balance.FUNDING\",\n    \"P\": 1780543242950333125,\n    \"d\": {\n        \"U\"\
+        : \"1780543242933\",\n        \"a\": \"531.42853547\",\n        \"b\": \"531.42853547\",\n        \"c\": \"USDT\"\
+        ,\n        \"h\": \"0\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    positionAllMessage:
+      name: positionAllMessage
+      title: Position
+      description: After an order is successfully placed, cancelled, or executed, a push notification will be sent to update
+        the corresponding trading pair's position (including scenarios such as ADL that cause changes in position size).
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470350w0.md
+      x-category: Private Channels
+      x-channel: positionAll
+      x-subscribe-example: "//All position updates for all symbols.\n{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\"\
+        ,    // or UNSUBSCRIBE\n  \"channel\":\"positionAll\",\n  \"tradeType\": \"FUTURES\"    // UNIFIED\n}\n\n//All position\
+        \ updates for your symbol.\n{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n \
+        \ \"channel\":\"position\",\n  \"tradeType\": \"FUTURES\",   // UNIFIED\n  \"symbol\":\"XBTUSDTM\"\n}"
+      x-response-example: "{\n    \"P\": 1770117071746459555,\n    \"T\": \"positionAll.UNIFIED\",\n    \"d\": {\n       \
+        \ \"O\": 1768876206493000000,\n        \"U\": 1770117071740000000,\n        \"l\": \"2\",\n        \"q\": \"-46\"\
+        ,\n        \"s\": \"TRUMPUSDTM\",\n        \"bP\": \"5.3580141244\",\n        \"eP\": \"4.8855208333333333333\",\n\
+        \        \"iM\": \"9.7198\",\n        \"lP\": \"5.2913432001\",\n        \"mM\": \"CROSS\",\n        \"mP\": \"4.226\"\
+        ,\n        \"pV\": \"19.4396\",\n        \"pi\": \"70000000000000010\",\n        \"mmr\": \"0.012\",\n        \"mtM\"\
+        : \"0.2332752\",\n        \"rPL\": \"-0.20267048333333333332\",\n        \"uPL\": \"3.03379583333333333332\",\n  \
+        \      \"r\": \"0.2001\",\n        \"adl\":\"0.46\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    lwMessage:
+      name: lwMessage
+      title: Liquidation Warning
+      description: "This endpoint pushes notification that alerts you in real time the moment any of your positions approaches\
+        \ a dangerous risk level\n\nThe message will only be pushed if the riskRatio is >=80% and the risk event type changes\
+        \ within 1 minute. \nIf there is no change, a message will be pushed once per minute."
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470351w0.md
+      x-category: Private Channels
+      x-channel: lw
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n  \"channel\"\
+        :\"lw\",\n  \"tradeType\":\"UNIFIED\"\n}"
+      x-response-example: "{\n  \"T\": \"lw.UNIFIED\",\n  \"P\": 1729842192785164840,\n  \"d\": {\n    \"eT\": \"MARGIN_CALL\"\
+        ,\n    \"r\": \"0.9378\",\n    \"a\": \"12456.32\",\n    \"iM\": \"58720.00\",\n    \"mM\": \"5284.80\",\n    \"aM\"\
+        : \"1890.45\",\n    \"e\": \"63710.77\",\n    \"l\": \"51254.45\",\n    \"U\": 1729842192785100000\n  }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    leverageMessage:
+      name: leverageMessage
+      title: Leverage
+      description: This endpoint pushes messages when you change your current leverage multiplier
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470352w0.md
+      x-category: Private Channels
+      x-channel: leverage
+      x-subscribe-example: "{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n  \"channel\"\
+        :\"leverage\",\n  \"tradeType\":\"UNIFIED\"\n}"
+      x-response-example: "{\n  \"T\": \"leverage.UNIFIED\",\n  \"P\": 1764570290237940700,\n  \"d\": {\n    \"s\": \"XBTUSDTM\"\
+        ,\n    \"l\": \"5.00\"\n    \"mM\":\"CROSS\"\n    \"tT\":\"FUTURES\"\n\n  }\n{\n  \"T\": \"leverage.UNIFIED\",\n \
+        \ \"P\": 1764570290237940710,\n  \"d\": {\n    \"c\": \"BTC\",\n    \"l\": \"5.00\"\n    \"mM\":\"CROSS\"\n    \"\
+        tT\":\"MARGIN\"\n\n  }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    fundingFeeSettleAllMessage:
+      name: fundingFeeSettleAllMessage
+      title: Funding Fee Settlement
+      description: When a funding fee settlement is completed, a push notification will be sent for all trading pairs under
+        the account or the subscribed trading pair.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470415w0.md
+      x-category: Private Channels
+      x-channel: fundingFeeSettleAll
+      x-subscribe-example: "// Funding fee settlement updates for all symbols.\n{\n  \"id\": \"1545910660739\",\n  \"action\"\
+        : \"SUBSCRIBE\",    // or UNSUBSCRIBE\n  \"channel\":\"fundingFeeSettleAll\"\n}\n\n// Funding fee settlement updates\
+        \ for the subscribed symbol.\n{\n  \"id\": \"1545910660739\",\n  \"action\": \"SUBSCRIBE\",    // or UNSUBSCRIBE\n\
+        \  \"channel\":\"fundingFeeSettle\",\n  \"symbol\":\"XBTUSDTM\"\n}"
+      x-response-example: "{\n    \"P\": 1792500505155175414,\n    \"T\": \"fundingFeeSettle\",\n    \"d\": {\n        \"\
+        s\": \"XBTUSDTM\",\n        \"mp\": \"70834.169\",\n        \"q\": \"-17\",\n        \"mM\": \"CROSS\",\n        \"\
+        sc\": \"USDT\",\n        \"ft\": 1792500504000,\n        \"ff\": \"-24.08361746\",\n        \"fr\": \"-0.02\",\n \
+        \       \"pV\": \"-1204.180873\"\n    }\n}\n    \n{\n    \"P\": 1792500505152726138,\n    \"T\": \"fundingFeeSettleAll\"\
+        ,\n    \"d\": {\n        \"s\": \"XBTUSDTM\",\n        \"mp\": \"70834.169\",\n        \"q\": \"-17\",\n        \"\
+        mM\": \"CROSS\",\n        \"sc\": \"USDT\",\n        \"ft\": 1792500504000,\n        \"ff\": \"-24.08361746\",\n \
+        \       \"fr\": \"-0.02\",\n        \"pV\": \"-1204.180873\"\n    }\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    Add_OrderMessage:
+      name: Add_OrderMessage
+      title: Add Order
+      description: This endpoint allows users to place orders via WebSocket.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470344w0.md
+      x-category: Trade
+      x-channel: Add_Order
+      x-subscribe-example: "{\n    \"id\": \"759ad5add86b4b09b35145a4d6f49488\",\n    \"op\": \"uta.order\",\n    \"args\"\
+        : {}\n}"
+      x-response-example: "{\n    \"code\":\"400003\",\n    \"msg\":\"KC-API-KEY not exists.\",\n    \"inTime\":1741589088843,\n\
+        \    \"outTime\":1741589088848\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    Cancel_OrderMessage:
+      name: Cancel_OrderMessage
+      title: Cancel Order
+      description: This endpoint allows users to cancel orders via WebSocket.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470345w0.md
+      x-category: Trade
+      x-channel: Cancel_Order
+      x-subscribe-example: "// Cancel Request\n{\n    \"args\": {\n        \"orderId\": \"420781761635647489\",\n        \"\
+        symbol\": \"XBTUSDTM\",\n        \"tradeType\": \"FUTURES\"\n    },\n    \"id\": \"9bf5eb399eea42a3b69c4edddd78876f\"\
+        ,\n    \"op\": \"uta.cancel\"\n}\n\n// Cancel Response\n{\n    \"code\": \"200000\",\n    \"data\": {\n        \"\
+        clientOid\": \"313e793a-a88b-4311-a590-a3b3bac00d2f-8df\",\n        \"orderId\": \"420781761635647489\",\n       \
+        \ \"tradeType\": \"FUTURES\",\n        \"ts\": 1773135434166000000\n    },\n    \"id\": \"9bf5eb399eea42a3b69c4edddd78876f\"\
+        ,\n    \"inTime\": 1773135434165975000,\n    \"op\": \"uta.cancel\",\n    \"outTime\": 1773135434167140000\n}"
+      x-response-example: ''
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone
+    Amend_OrderMessage:
+      name: Amend_OrderMessage
+      title: Amend Order
+      description: This endpoint allows users to amend orders via WebSocket.
+      payload:
+        type: object
+        additionalProperties: true
+      x-source-url: https://www.kucoin.com/docs-new/3470409w0.md
+      x-category: Trade
+      x-channel: Amend_Order
+      x-subscribe-example: "{\n    \"id\": \"759ad5add86b4b09b35145a4d6f49488\",\n    \"op\": \"uta.amend\",\n    \"args\"\
+        : {}\n}"
+      x-response-example: "{\n    \"code\":\"400003\",\n    \"msg\":\"KC-API-KEY not exists.\",\n    \"inTime\":1741589088843,\n\
+        \    \"outTime\":1741589088848\n}"
+      x-payload-note: Upstream DataSchema component not exposed in .md; payload left open, examples verbatim — do not codegen
+        strict types from this alone

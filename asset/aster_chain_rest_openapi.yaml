@@ -1,0 +1,1707 @@
+openapi: 3.0.3
+info:
+  title: Aster Chain API V3 (authored)
+  version: v3-2026-12-04
+  description: 'AUTHORED spec (no official OpenAPI exists). Source: official asterdex/api-docs Markdown at commit
+    4dbab470904572d44accc9e8c5281d34ffdaa3d4 (2026-12-04), audited 2026-12-22. V3 recommended; V1 new keys stopped
+    2026-03-25 (excluded). Authenticated V3 requires main-wallet deposit since 2026-09-01 (error -5050), agent/builder/public
+    exempt. Private endpoints NOT live-tested (no account).'
+  x-audited: '2026-12-22'
+  x-source-repo: https://github.com/asterdex/api-docs
+  x-source-commit: 4dbab470904572d44accc9e8c5281d34ffdaa3d4
+  x-official-openapi: none found 2026-12-22
+  x-authored: true
+  x-depth: L1 core + L2 (sub-accounts/builder/staking/transfers); L3 bapi separate
+servers:
+- url: https://chainapi.asterdex.com
+  description: mainnet; testnet host UNCONFIRMED (not in docs)
+paths:
+  /aster-chain/v3/account/modify-status:
+    post:
+      summary: Modify Account Status
+      operationId: postAsterChainV3AccountModifyStatus
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Modify
+        Account Status (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: 'Account privacy mode: `"PUBLIC"` or `"PRIVATE"'
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                signer:
+                  type: string
+                  description: Agent wallet address (sub-wallet authorized to sign on behalf of the account)
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `signer` wallet private key
+              required:
+              - status
+              - nonce
+              - signer
+              - signature
+  /aster-chain/v3/account/status:
+    get:
+      summary: Get Account Status
+      operationId: getAsterChainV3AccountStatus
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        Account Status (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      security:
+      - asterEip712: []
+      parameters:
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp
+        schema:
+          type: integer
+          format: int64
+      - name: signer
+        in: query
+        required: true
+        description: Agent wallet address (sub-wallet authorized to sign on behalf of the account)
+        schema:
+          type: string
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature, signed with the `signer` wallet private key
+        schema:
+          type: string
+  /aster-chain/v3/batch-transfer:
+    post:
+      summary: Batch Transfer to Addresses
+      operationId: postAsterChainV3BatchTransfer
+      x-aster-security-type: WITHDRAW
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Batch
+        Transfer to Addresses (WITHDRAW)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clientTranId:
+                    type: string
+                  status:
+                    type: string
+                  totalCount:
+                    type: integer
+                    format: int64
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        toAddress:
+                          type: string
+                        asset:
+                          type: string
+                        transferId:
+                          type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 50
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                clientTranId:
+                  type: string
+                  description: 'Client-defined batch ID, 20 to 64 characters. Used for idempotency: submitting the
+                    same `clientTranId` again returns the existing batch instead of creating a new one'
+                items:
+                  type: string
+                  description: JSON array of transfer items, max 10 items. See below
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+                toAddress:
+                  type: string
+                  description: Recipient's Aster Chain wallet address
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`), case-insensitive
+                amount:
+                  type: string
+                  description: Transfer amount, must be greater than 0, at most 8 decimal places
+                transferChainId:
+                  type: integer
+                  format: int32
+                  description: Chain ID of the asset to transfer
+              required:
+              - clientTranId
+              - items
+              - nonce
+              - user
+              - signature
+              - toAddress
+              - asset
+              - amount
+  /aster-chain/v3/batch-transfer/history:
+    get:
+      summary: Batch Transfer History
+      operationId: getAsterChainV3BatchTransferHistory
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Batch
+        Transfer History (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    format: int64
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        clientTranId:
+                          type: string
+                        status:
+                          type: string
+                        createTime:
+                          type: integer
+                          format: int64
+                        updateTime:
+                          type: integer
+                          format: int64
+                        totalCount:
+                          type: integer
+                          format: int64
+                        successCount:
+                          type: integer
+                          format: int64
+                        failCount:
+                          type: integer
+                          format: int64
+                        partialCount:
+                          type: integer
+                          format: int64
+                        processingCount:
+                          type: integer
+                          format: int64
+                        failedItems:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              transferId:
+                                type: string
+                              toAddress:
+                                type: string
+                              asset:
+                                type: string
+                              amount:
+                                type: string
+                              transferChainId:
+                                description: null in official example; type unconfirmed
+                              successAmount:
+                                description: null in official example; type unconfirmed
+                              status:
+                                type: string
+                              errorCode:
+                                type: string
+                              errorMsg:
+                                type: string
+                              createTime:
+                                type: integer
+                                format: int64
+                              updateTime:
+                                type: integer
+                                format: int64
+                        details:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              transferId:
+                                type: string
+                              toAddress:
+                                type: string
+                              asset:
+                                type: string
+                              amount:
+                                type: string
+                              transferChainId:
+                                description: null in official example; type unconfirmed
+                              successAmount:
+                                type: string
+                              status:
+                                type: string
+                              errorCode:
+                                description: null in official example; type unconfirmed
+                              errorMsg:
+                                description: null in official example; type unconfirmed
+                              createTime:
+                                type: integer
+                                format: int64
+                              updateTime:
+                                type: integer
+                                format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      parameters:
+      - name: clientTranId
+        in: query
+        required: false
+        description: Batch ID. If sent without `startTime` and `endTime`, returns that batch only, regardless of
+          when it was created
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        description: 'Batch status: `I`, `P`, `S`, `F` or `M'
+        schema:
+          type: string
+      - name: startTime
+        in: query
+        required: false
+        description: 'Batch creation time in milliseconds, inclusive. Default: `endTime` - 7 days'
+        schema:
+          type: integer
+          format: int64
+      - name: endTime
+        in: query
+        required: false
+        description: 'Batch creation time in milliseconds, exclusive. Default: current time'
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        description: 'Page number, starts at 1. Default: 1'
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        description: 'Number of batches per page. Default: 20, max: 100'
+        schema:
+          type: integer
+          format: int32
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp
+        schema:
+          type: integer
+          format: int64
+      - name: signer
+        in: query
+        required: true
+        description: Agent wallet address (sub-wallet authorized to sign on behalf of the account)
+        schema:
+          type: string
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature, signed with the `signer` wallet private key
+        schema:
+          type: string
+  /aster-chain/v3/perp/deposit-withdraw-history:
+    get:
+      summary: Deposit/Withdraw History
+      operationId: getAsterChainV3PerpDepositWithdrawHistory
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Deposit/Withdraw
+        History (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    type:
+                      type: string
+                    asset:
+                      type: string
+                    amount:
+                      type: string
+                    state:
+                      type: string
+                    txHash:
+                      type: string
+                    time:
+                      type: integer
+                      format: int64
+                    chainId:
+                      type: integer
+                      format: int64
+                    accountType:
+                      type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: chainId
+        in: query
+        required: false
+        description: Filter records by chain ID
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /aster-chain/v3/perp/user-solana-withdraw:
+    post:
+      summary: User Solana Withdraw
+      operationId: postAsterChainV3PerpUserSolanaWithdraw
+      x-aster-security-type: WITHDRAW
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#User
+        Solana Withdraw (WITHDRAW)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  withdrawId:
+                    type: string
+                  hash:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`)
+                chainId:
+                  type: integer
+                  format: int64
+                  description: Target chain ID
+                amount:
+                  type: string
+                  description: Withdrawal amount
+                fee:
+                  type: string
+                  description: Withdrawal fee
+                receiver:
+                  type: string
+                  description: Recipient Solana address
+                userNonce:
+                  type: string
+                  description: User-side nonce included in the signature
+                userSignature:
+                  type: string
+                  description: User signature over the withdrawal parameters
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - asset
+              - chainId
+              - amount
+              - fee
+              - receiver
+              - userNonce
+              - userSignature
+              - user
+              - signer
+              - nonce
+              - signature
+  /aster-chain/v3/perp/user-withdraw:
+    post:
+      summary: User Withdraw
+      operationId: postAsterChainV3PerpUserWithdraw
+      x-aster-security-type: WITHDRAW
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#User
+        Withdraw (WITHDRAW)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  withdrawId:
+                    type: string
+                  hash:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`)
+                chainId:
+                  type: integer
+                  format: int64
+                  description: Target chain ID
+                amount:
+                  type: string
+                  description: Withdrawal amount
+                fee:
+                  type: string
+                  description: Withdrawal fee
+                receiver:
+                  type: string
+                  description: Recipient on-chain address
+                userNonce:
+                  type: string
+                  description: User-side nonce included in the signature
+                signatureType:
+                  type: string
+                  description: 'Signature type: `"EOA"` or `"SafeWallet"`. Default: `"EOA"`. Pass `"SafeWallet"`
+                    if the account is a Safe wallet'
+                userSignature:
+                  type: string
+                  description: User signature over the withdrawal parameters. When `signatureType=SafeWallet`, multiple
+                    signatures are supported, separated by commas
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - asset
+              - chainId
+              - amount
+              - fee
+              - receiver
+              - userNonce
+              - userSignature
+              - user
+              - signer
+              - nonce
+              - signature
+  /aster-chain/v3/perp/user-withdraw-info:
+    get:
+      summary: Get Withdraw Info
+      operationId: getAsterChainV3PerpUserWithdrawInfo
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        Withdraw Info (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userDailyLimit:
+                    type: string
+                  userRemainingDailyLimit:
+                    type: string
+                  totalDailyLimit:
+                    type: string
+                  totalRemainingDailyLimit:
+                    type: string
+                  balances:
+                    type: object
+                    properties:
+                      USDT:
+                        type: object
+                        properties:
+                          currency:
+                            type: string
+                          spotTotalWithdrawAmount:
+                            type: string
+                          perpTotalWithdrawAmount:
+                            type: string
+                          dailyLimit:
+                            type: string
+                          chainBalances:
+                            type: object
+                            properties:
+                              '1':
+                                type: object
+                                properties:
+                                  chainId:
+                                    type: integer
+                                    format: int64
+                                  spotMaxWithdrawAmount:
+                                    type: string
+                                  perpMaxWithdrawAmount:
+                                    type: string
+                                  chainLimit:
+                                    type: string
+                                  withdrawFee:
+                                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /aster-chain/v3/perp/wallet/transfer:
+    post:
+      summary: Wallet Transfer
+      operationId: postAsterChainV3PerpWalletTransfer
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Wallet
+        Transfer (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tranId:
+                    type: integer
+                    format: int64
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`)
+                amount:
+                  type: string
+                  format: decimal
+                  description: Transfer amount, must be greater than 0
+                clientTranId:
+                  type: string
+                  description: Client-defined transfer ID
+                kindType:
+                  type: string
+                  description: 'Transfer direction: `"SPOT_FUTURE"` (spot → perp) or `"FUTURE_SPOT"` (perp → spot)'
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - asset
+              - amount
+              - clientTranId
+              - kindType
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/spot/user-deposit-address:
+    get:
+      summary: Get User Deposit Address
+      operationId: getAsterChainV3SpotUserDepositAddress
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        User Deposit Address (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  network:
+                    type: string
+                  address:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: network
+        in: query
+        required: false
+        description: 'Network type. Default: `"SUI"'
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /aster-chain/v3/spot/user-solana-withdraw:
+    post:
+      summary: User Solana Withdraw
+      operationId: postAsterChainV3SpotUserSolanaWithdraw
+      x-aster-security-type: WITHDRAW
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#User
+        Solana Withdraw (WITHDRAW)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  withdrawId:
+                    type: string
+                  hash:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`)
+                chainId:
+                  type: integer
+                  format: int64
+                  description: Target chain ID
+                amount:
+                  type: string
+                  format: decimal
+                  description: Withdrawal amount
+                fee:
+                  type: string
+                  format: decimal
+                  description: Withdrawal fee
+                receiver:
+                  type: string
+                  description: Recipient Solana address
+                userNonce:
+                  type: string
+                  description: User-side nonce included in the signature
+                userSignature:
+                  type: string
+                  description: User signature over the withdrawal parameters
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - asset
+              - chainId
+              - amount
+              - fee
+              - receiver
+              - userNonce
+              - userSignature
+              - user
+              - signer
+              - nonce
+              - signature
+  /aster-chain/v3/spot/user-withdraw:
+    post:
+      summary: User Withdraw
+      operationId: postAsterChainV3SpotUserWithdraw
+      x-aster-security-type: WITHDRAW
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#User
+        Withdraw (WITHDRAW)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  withdrawId:
+                    type: string
+                  hash:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`)
+                chainId:
+                  type: integer
+                  format: int64
+                  description: Chain ID of the chain the asset belongs to
+                signatureChainId:
+                  type: integer
+                  format: int64
+                  description: Chain ID of the chain used for signing (the `chainId` field of the EIP-712 domain).
+                    Defaults to `chainId
+                amount:
+                  type: string
+                  description: Withdrawal amount
+                fee:
+                  type: string
+                  description: Withdrawal fee
+                receiver:
+                  type: string
+                  description: Recipient on-chain address
+                userNonce:
+                  type: string
+                  description: User-side nonce included in the signature
+                signatureType:
+                  type: string
+                  description: 'Signature type: `"EOA"` or `"SafeWallet"`. Default: `"EOA"`. Pass `"SafeWallet"`
+                    if the account is a Safe wallet'
+                userSignature:
+                  type: string
+                  description: User signature over the withdrawal parameters. When `signatureType=SafeWallet`, multiple
+                    signatures are supported, separated by commas
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - asset
+              - chainId
+              - amount
+              - fee
+              - receiver
+              - userNonce
+              - userSignature
+              - user
+              - signer
+              - nonce
+              - signature
+  /aster-chain/v3/spot/wallet/transfer:
+    post:
+      summary: Wallet Transfer
+      operationId: postAsterChainV3SpotWalletTransfer
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Wallet
+        Transfer (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tranId:
+                    type: integer
+                    format: int64
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name (e.g. `"USDT"`)
+                amount:
+                  type: string
+                  format: decimal
+                  description: Transfer amount, must be greater than 0
+                clientTranId:
+                  type: string
+                  description: Client-defined transfer ID
+                kindType:
+                  type: string
+                  description: 'Transfer direction: `"SPOT_FUTURE"` (spot → perp) or `"FUTURE_SPOT"` (perp → spot)'
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - asset
+              - amount
+              - clientTranId
+              - kindType
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/staking/claimRewards:
+    post:
+      summary: Claim Rewards
+      operationId: postAsterChainV3StakingClaimrewards
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Claim
+        Rewards (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                requestedAmount:
+                  type: string
+                  format: decimal
+                  description: Amount of rewards to claim, must be greater than 0 and not exceed the claimable balance
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - requestedAmount
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/staking/claimableRewards:
+    get:
+      summary: Get Claimable Rewards
+      operationId: getAsterChainV3StakingClaimablerewards
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        Claimable Rewards (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  claimableAmount:
+                    type: string
+                  asset:
+                    type: string
+                  accruedRewards:
+                    type: string
+                  lastClaimTime:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      security:
+      - asterEip712: []
+      parameters:
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp
+        schema:
+          type: integer
+          format: int64
+      - name: signer
+        in: query
+        required: true
+        description: Agent wallet address (sub-wallet authorized to sign on behalf of the account)
+        schema:
+          type: string
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature, signed with the `signer` wallet private key
+        schema:
+          type: string
+  /aster-chain/v3/staking/create:
+    post:
+      summary: Create Staking
+      operationId: postAsterChainV3StakingCreate
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Create
+        Staking (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                validatorAddress:
+                  type: string
+                  description: Target validator's on-chain address
+                stakeAmount:
+                  type: string
+                  format: decimal
+                  description: Amount of tokens to stake, must be greater than 0
+                periodCode:
+                  type: string
+                  description: 'Lock period code. Allowed values: `"26_WEEKS"`, `"52_WEEKS"`, `"104_WEEKS"`, `"156_WEEKS"`,
+                    `"208_WEEKS"'
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - validatorAddress
+              - stakeAmount
+              - periodCode
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/staking/deposit:
+    post:
+      summary: Deposit Stake
+      operationId: postAsterChainV3StakingDeposit
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Deposit
+        Stake (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                validatorAddress:
+                  type: string
+                  description: Target validator's on-chain address
+                stakeAmount:
+                  type: string
+                  format: decimal
+                  description: Amount of additional tokens to stake, must be greater than 0
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - validatorAddress
+              - stakeAmount
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/staking/getLockedAster:
+    get:
+      summary: Get Locked Aster
+      operationId: getAsterChainV3StakingGetlockedaster
+      x-aster-security-type: NONE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        Locked Aster (NONE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  periodCode:
+                    type: string
+                  totalVolume:
+                    type: number
+                    format: double
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 20
+      parameters: []
+  /aster-chain/v3/staking/myStaking:
+    get:
+      summary: Get My Staking
+      operationId: getAsterChainV3StakingMystaking
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        My Staking (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  validatorAddress:
+                    type: string
+                  stakeAmount:
+                    type: string
+                  periodCode:
+                    type: string
+                  startTime:
+                    type: integer
+                    format: int64
+                  endTime:
+                    type: integer
+                    format: int64
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      security:
+      - asterEip712: []
+      parameters:
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp
+        schema:
+          type: integer
+          format: int64
+      - name: signer
+        in: query
+        required: true
+        description: Agent wallet address (sub-wallet authorized to sign on behalf of the account)
+        schema:
+          type: string
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature, signed with the `signer` wallet private key
+        schema:
+          type: string
+  /aster-chain/v3/staking/stakeAccountStatus:
+    get:
+      summary: Get Staking Account Status
+      operationId: getAsterChainV3StakingStakeaccountstatus
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Get
+        Staking Account Status (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stakeAccountStatus:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      security:
+      - asterEip712: []
+      parameters:
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp
+        schema:
+          type: integer
+          format: int64
+      - name: signer
+        in: query
+        required: true
+        description: Agent wallet address (sub-wallet authorized to sign on behalf of the account)
+        schema:
+          type: string
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature, signed with the `signer` wallet private key
+        schema:
+          type: string
+  /aster-chain/v3/staking/updateLockPeriod:
+    post:
+      summary: Update Lock Period
+      operationId: postAsterChainV3StakingUpdatelockperiod
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Update
+        Lock Period (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                periodCode:
+                  type: string
+                  description: 'New lock period code. Allowed values: `"26_WEEKS"`, `"52_WEEKS"`, `"104_WEEKS"`,
+                    `"156_WEEKS"`, `"208_WEEKS"`. Must be longer than the current lock period.'
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - periodCode
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/transfer:
+    post:
+      summary: Transfer to Address
+      operationId: postAsterChainV3Transfer
+      x-aster-security-type: WITHDRAW
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Transfer
+        to Address (WITHDRAW)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transferId:
+                    type: string
+                  asset:
+                    type: string
+                  amount:
+                    type: string
+                  toAddress:
+                    type: string
+                  timestamp:
+                    type: integer
+                    format: int64
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 50
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                asset:
+                  type: string
+                  description: Asset name to transfer (e.g. `"USDT"`)
+                amount:
+                  type: string
+                  format: decimal
+                  description: Transfer amount, must be greater than 0
+                toAddress:
+                  type: string
+                  description: Recipient's Aster Chain wallet address
+                clientTranId:
+                  type: string
+                  description: Client-defined transfer ID; auto-generated if not provided
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp
+                user:
+                  type: string
+                  description: Source account wallet address
+                signature:
+                  type: string
+                  description: EIP-712 signature, signed with the `user` account's wallet private key
+              required:
+              - asset
+              - amount
+              - toAddress
+              - nonce
+              - user
+              - signature
+  /aster-chain/v3/withdraw/estimateFee:
+    get:
+      summary: Estimate Withdraw Fee
+      operationId: getAsterChainV3WithdrawEstimatefee
+      x-aster-security-type: NONE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-chain.md#Estimate
+        Withdraw Fee (NONE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gasPrice:
+                    type: integer
+                    format: int64
+                  gasLimit:
+                    type: integer
+                    format: int64
+                  nativePrice:
+                    type: string
+                  tokenPrice:
+                    type: string
+                  gasCost:
+                    type: string
+                  gasUsdValue:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: chainId
+        in: query
+        required: true
+        description: Target chain ID
+        schema:
+          type: integer
+          format: int64
+      - name: asset
+        in: query
+        required: true
+        description: Asset name (e.g. `"USDT"`)
+        schema:
+          type: string
+components:
+  securitySchemes:
+    asterEip712:
+      type: apiKey
+      in: query
+      name: signature
+      description: 'Custom signer required (codegen alone insufficient): params user+signer+nonce(microseconds,
+        +/-60s)+signature. EIP-712 typed data domain {name:AsterSignTransaction,version:1,chainId:1666 mainnet/714
+        testnet,verifyingContract:0x0..0}, Message{msg= urlencoded params incl. nonce+signer}. NOTE canonicalisation
+        conflict: Overview says ASCII-sort + include user; official demo signs insertion-order urlencode without
+        user. UNCONFIRMED which server enforces; verify on testnet before trading. Not HMAC (that was V1).'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int64
+        msg:
+          type: string
+      required:
+      - code
+      - msg

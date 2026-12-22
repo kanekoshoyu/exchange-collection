@@ -1,0 +1,98 @@
+# dYdX v4 protocol registry — verified 2026-12-22 against official docs.
+# REST/WS below are the Indexer read surface only. Everything chain-side
+# is registered here and explicitly NOT covered by the OpenAPI/AsyncAPI
+# assets; do not count it in REST/WS coverage.
+exchange: dydx
+version: v4
+verified_at: '2026-12-22'
+protocols:
+  - name: indexer-rest
+    kind: REST
+    covered: true
+    asset: dydx_rest_openapi.yaml
+    official_spec: true
+    spec_source: https://raw.githubusercontent.com/dydxprotocol/v4-chain/main/indexer/services/comlink/public/swagger.json
+    hosts:
+      mainnet: https://indexer.dydx.trade/v4
+      testnet: https://indexer.v4testnet.dydx.exchange/v4
+    auth: >-
+      None for reads (no API key, no signature; account reads are
+      address-scoped and public). A few indexer-side POSTs exist
+      (registerToken, notifications, affiliates, compliance, gas
+      sponsorship, Turnkey) — none place/cancel orders.
+    rate_limit: 100 requests / 10s / IP (documented; ratelimit-* headers)
+  - name: indexer-websocket
+    kind: WebSocket
+    covered: true
+    asset: dydx_ws_asyncapi.yaml
+    official_spec: false
+    spec_source: authored from official docs, no official AsyncAPI published
+    hosts:
+      mainnet: wss://indexer.dydx.trade/v4/ws
+      testnet: wss://indexer.v4testnet.dydx.exchange/v4/ws
+    auth: None (no key/signature; account channels address-scoped only)
+    channels: [v4_markets, v4_trades, v4_orderbook, v4_candles,
+               v4_subaccounts, v4_parent_subaccounts, v4_block_height]
+  - name: validator-grpc
+    kind: gRPC
+    covered: false
+    not_covered_reason: >-
+      Chain write/query surface: signed Cosmos transactions
+      (MsgPlaceOrder/MsgCancelOrder, transfers, deposits/withdrawals,
+      permissioned-key authenticators) broadcast to a validator/full node.
+      Protobuf definitions live in dydxprotocol/v4-chain (proto/); clients
+      are v4-client-js / dydx-v4-client / v4-client-rs. No .proto vendored
+      in this collection yet.
+    dictionary_source: https://github.com/dydxprotocol/v4-chain
+    hosts:
+      mainnet_examples:
+        - oegs.dydx.trade:443
+        - dydx-ops-grpc.kingnodes.com:443
+        - dydx-grpc.publicnode.com:443
+      testnet_examples:
+        - oegs-testnet.dydx.exchange:443
+        - test-dydx-grpc.kingnodes.com:443
+    auth: >-
+      secp256k1 Cosmos transaction signing from mnemonic/private key
+      (BIP-44 coin type 118); chain ids dydx-mainnet-1 / dydx-testnet-4.
+      Permissioned keys (authenticators) can scope a bot key by message
+      type/subaccount/market. No API key.
+    access: public endpoints from named operators, rate limits vary; or run own full node
+  - name: full-node-grpc-streaming
+    kind: gRPC-streaming
+    covered: false
+    not_covered_reason: >-
+      dydxprotocol.clob.Query/StreamOrderbookUpdates: L3 orderbook, fills,
+      taker orders, subaccount updates from a full node with
+      --grpc-streaming-enabled. Separate from Indexer WS.
+    dictionary_source: https://docs.dydx.exchange/api_integration-full-node-streaming
+    auth: none documented for the stream itself; node operator controls access
+    access: own full node, or operator endpoints where offered
+  - name: full-node-websocket-streaming
+    kind: WebSocket
+    covered: false
+    not_covered_reason: >-
+      Same full-node stream over WebSocket, default port 9092, endpoint
+      /ws?clobPairIds=...&subaccountIds=... . Not the Indexer WS.
+    dictionary_source: https://docs.dydx.exchange/api_integration-full-node-streaming
+    access: own full node (--websocket-streaming-enabled)
+  - name: cometbft-rpc-websocket
+    kind: RPC/WebSocket
+    covered: false
+    not_covered_reason: >-
+      Cosmos/CometBFT node RPC + event subscription (NewBlock/tx events)
+      and Cosmos REST (LCD) query surface of the chain node. Generic
+      Cosmos SDK surface, not dYdX-specific trading API.
+    access: public node operators or own node
+  - name: fix
+    kind: FIX
+    covered: false
+    provided: false
+    version: null
+    dictionary_source: null
+    access: >-
+      No official FIX offering found in dYdX v4 docs as of 2026-12-22;
+      on-chain venue, order entry is gRPC transactions. Registered as
+      not-provided, not unconfirmed-by-absence alone: docs enumerate
+      Indexer REST/WS + node gRPC/RPC as the integration surfaces.
+    verified_at: '2026-12-22'

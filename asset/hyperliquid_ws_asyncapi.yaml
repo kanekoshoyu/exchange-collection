@@ -1,10 +1,15 @@
 asyncapi: 3.0.0
 info:
   title: HyperLiquid Websocket API
-  version: 2.0.0
-  description: >-
-    WebSocket endpoints are available for real-time data streaming and as an
-    alternative to HTTP request sending on the Hyperliquid exchange.
+  version: 2.1.0
+  description: 'Hyperliquid WebSocket: wss://api.hyperliquid.xyz/ws (testnet wss://api.hyperliquid-testnet.xyz/ws). 27 subscription
+    types (2026-12-22 official), one channel each + subscriptionResponse/post/ping control. No auth to subscribe (user address
+    in subscription; use master/sub-account address, not agent wallet). Limits/IP: 10 connections, 30 new/min, 1000 subscriptions,
+    10 unique users, 2000 inbound msg/min, 100 inflight post. Handle server disconnects/reconnect; snapshot ack carries missed
+    data.'
+  x-source: hand-maintained from official docs (no official OpenAPI/AsyncAPI published)
+  x-audited: '2026-12-22'
+  x-official-docs: https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions
 servers:
   production:
     host: api.hyperliquid.xyz
@@ -17,53 +22,1364 @@ servers:
     protocol: wss
     description: Testnet WebSocket server
 channels:
-  subscribe:
-    address: subscribe
+  notification:
+    address: notification
+    description: 'channel=''notification'' on wire. '
     messages:
-      subscribeToFeed.message:
+      notification.subscribe:
         contentType: application/json
         payload:
-          $ref: "#/components/schemas/subscriptionPayload"
-    description: Subscription channel for receiving real-time data.
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_notification'
+          required:
+          - method
+          - subscription
+      notification.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - notification
+            data:
+              $ref: '#/components/schemas/Notification'
+          required:
+          - channel
+          - data
+  webData3:
+    address: webData3
+    description: 'channel=''webData3'' on wire. '
+    messages:
+      webData3.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_webData3'
+          required:
+          - method
+          - subscription
+      webData3.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - webData3
+            data:
+              $ref: '#/components/schemas/WebData3'
+          required:
+          - channel
+          - data
+  twapStates:
+    address: twapStates
+    description: 'channel=''twapStates'' on wire. '
+    messages:
+      twapStates.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_twapStates'
+          required:
+          - method
+          - subscription
+      twapStates.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - twapStates
+            data:
+              $ref: '#/components/schemas/TwapStates'
+          required:
+          - channel
+          - data
+  clearinghouseState:
+    address: clearinghouseState
+    description: 'channel=''clearinghouseState'' on wire. '
+    messages:
+      clearinghouseState.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_clearinghouseState'
+          required:
+          - method
+          - subscription
+      clearinghouseState.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - clearinghouseState
+            data:
+              $ref: '#/components/schemas/ClearinghouseState'
+          required:
+          - channel
+          - data
+  openOrders:
+    address: openOrders
+    description: 'channel=''openOrders'' on wire. '
+    messages:
+      openOrders.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_openOrders'
+          required:
+          - method
+          - subscription
+      openOrders.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - openOrders
+            data:
+              $ref: '#/components/schemas/OpenOrders'
+          required:
+          - channel
+          - data
+  candle:
+    address: candle
+    description: 'channel=''candle'' on wire. '
+    messages:
+      candle.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_candle'
+          required:
+          - method
+          - subscription
+      candle.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - candle
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Candle'
+          required:
+          - channel
+          - data
+  l2Book:
+    address: l2Book
+    description: 'channel=''l2Book'' on wire. '
+    messages:
+      l2Book.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_l2Book'
+          required:
+          - method
+          - subscription
+      l2Book.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - l2Book
+            data:
+              $ref: '#/components/schemas/WsBook'
+          required:
+          - channel
+          - data
+  trades:
+    address: trades
+    description: 'channel=''trades'' on wire. '
+    messages:
+      trades.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_trades'
+          required:
+          - method
+          - subscription
+      trades.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - trades
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsTrade'
+          required:
+          - channel
+          - data
+  orderUpdates:
+    address: orderUpdates
+    description: 'channel=''orderUpdates'' on wire. '
+    messages:
+      orderUpdates.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_orderUpdates'
+          required:
+          - method
+          - subscription
+      orderUpdates.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - orderUpdates
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsOrder'
+          required:
+          - channel
+          - data
+  userEvents:
+    address: user
+    description: 'channel=''user'' on wire. '
+    messages:
+      userEvents.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_userEvents'
+          required:
+          - method
+          - subscription
+      userEvents.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - user
+            data:
+              $ref: '#/components/schemas/WsUserEvent'
+          required:
+          - channel
+          - data
+  userFills:
+    address: userFills
+    description: 'channel=''userFills'' on wire. '
+    messages:
+      userFills.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_userFills'
+          required:
+          - method
+          - subscription
+      userFills.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - userFills
+            data:
+              $ref: '#/components/schemas/WsUserFills'
+          required:
+          - channel
+          - data
+  userFundings:
+    address: userFundings
+    description: 'channel=''userFundings'' on wire. '
+    messages:
+      userFundings.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_userFundings'
+          required:
+          - method
+          - subscription
+      userFundings.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - userFundings
+            data:
+              $ref: '#/components/schemas/WsUserFundings'
+          required:
+          - channel
+          - data
+  userNonFundingLedgerUpdates:
+    address: userNonFundingLedgerUpdates
+    description: 'channel=''userNonFundingLedgerUpdates'' on wire. '
+    messages:
+      userNonFundingLedgerUpdates.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_userNonFundingLedgerUpdates'
+          required:
+          - method
+          - subscription
+      userNonFundingLedgerUpdates.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - userNonFundingLedgerUpdates
+            data:
+              $ref: '#/components/schemas/WsUserNonFundingLedgerUpdates'
+          required:
+          - channel
+          - data
+  activeAssetCtx:
+    address: activeAssetCtx
+    description: 'channel=''activeAssetCtx'' on wire. '
+    messages:
+      activeAssetCtx.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_activeAssetCtx'
+          required:
+          - method
+          - subscription
+      activeAssetCtx.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - activeAssetCtx
+            data:
+              oneOf:
+              - $ref: '#/components/schemas/WsActiveAssetCtx'
+              - $ref: '#/components/schemas/WsActiveSpotAssetCtx'
+          required:
+          - channel
+          - data
+  activeAssetData:
+    address: activeAssetData
+    description: 'channel=''activeAssetData'' on wire. '
+    messages:
+      activeAssetData.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_activeAssetData'
+          required:
+          - method
+          - subscription
+      activeAssetData.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - activeAssetData
+            data:
+              $ref: '#/components/schemas/WsActiveAssetData'
+          required:
+          - channel
+          - data
+  userTwapSliceFills:
+    address: userTwapSliceFills
+    description: 'channel=''userTwapSliceFills'' on wire. '
+    messages:
+      userTwapSliceFills.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_userTwapSliceFills'
+          required:
+          - method
+          - subscription
+      userTwapSliceFills.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - userTwapSliceFills
+            data:
+              $ref: '#/components/schemas/WsUserTwapSliceFills'
+          required:
+          - channel
+          - data
+  userTwapHistory:
+    address: userTwapHistory
+    description: 'channel=''userTwapHistory'' on wire. '
+    messages:
+      userTwapHistory.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_userTwapHistory'
+          required:
+          - method
+          - subscription
+      userTwapHistory.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - userTwapHistory
+            data:
+              $ref: '#/components/schemas/WsUserTwapHistory'
+          required:
+          - channel
+          - data
+  bbo:
+    address: bbo
+    description: 'channel=''bbo'' on wire. '
+    messages:
+      bbo.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_bbo'
+          required:
+          - method
+          - subscription
+      bbo.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - bbo
+            data:
+              $ref: '#/components/schemas/WsBbo'
+          required:
+          - channel
+          - data
+  spotState:
+    address: spotState
+    description: 'channel=''spotState'' on wire. '
+    messages:
+      spotState.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_spotState'
+          required:
+          - method
+          - subscription
+      spotState.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - spotState
+            data:
+              $ref: '#/components/schemas/WsSpotState'
+          required:
+          - channel
+          - data
+  allDexsClearinghouseState:
+    address: allDexsClearinghouseState
+    description: 'channel=''allDexsClearinghouseState'' on wire. '
+    messages:
+      allDexsClearinghouseState.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_allDexsClearinghouseState'
+          required:
+          - method
+          - subscription
+      allDexsClearinghouseState.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - allDexsClearinghouseState
+            data:
+              $ref: '#/components/schemas/WsAllDexsClearinghouseState'
+          required:
+          - channel
+          - data
+  outcomeMetaUpdates:
+    address: outcomeMetaUpdates
+    description: 'channel=''outcomeMetaUpdates'' on wire. '
+    messages:
+      outcomeMetaUpdates.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_outcomeMetaUpdates'
+          required:
+          - method
+          - subscription
+      outcomeMetaUpdates.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - outcomeMetaUpdates
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/WsOutcomeMetaUpdate'
+          required:
+          - channel
+          - data
+  fastAssetCtxs:
+    address: fastAssetCtxs
+    description: 'channel=''fastAssetCtxs'' on wire. data is base64+raw-DEFLATE, see CompressedPayload. '
+    messages:
+      fastAssetCtxs.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_fastAssetCtxs'
+          required:
+          - method
+          - subscription
+      fastAssetCtxs.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - fastAssetCtxs
+            data:
+              $ref: '#/components/schemas/CompressedPayload'
+          required:
+          - channel
+          - data
+  l2:
+    address: l2
+    description: 'channel=''l2'' on wire. '
+    messages:
+      l2.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_l2'
+          required:
+          - method
+          - subscription
+      l2.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - l2
+            data:
+              $ref: '#/components/schemas/WsL2'
+          required:
+          - channel
+          - data
+  pac:
+    address: pac
+    description: 'channel=''pac'' on wire. data is base64+raw-DEFLATE, see CompressedPayload. '
+    messages:
+      pac.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_pac'
+          required:
+          - method
+          - subscription
+      pac.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - pac
+            data:
+              $ref: '#/components/schemas/CompressedPayload'
+          required:
+          - channel
+          - data
+  sac:
+    address: sac
+    description: 'channel=''sac'' on wire. data is base64+raw-DEFLATE, see CompressedPayload. '
+    messages:
+      sac.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_sac'
+          required:
+          - method
+          - subscription
+      sac.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - sac
+            data:
+              $ref: '#/components/schemas/CompressedPayload'
+          required:
+          - channel
+          - data
+  allMids:
+    address: allMids
+    description: 'channel=''allMids'' on wire. DEPRECATED: use fastAssetCtxs. '
+    messages:
+      allMids.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_allMids'
+          required:
+          - method
+          - subscription
+      allMids.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - allMids
+            data:
+              $ref: '#/components/schemas/AllMids'
+          required:
+          - channel
+          - data
+  allDexsAssetCtxs:
+    address: allDexsAssetCtxs
+    description: 'channel=''allDexsAssetCtxs'' on wire. DEPRECATED: use pac. '
+    messages:
+      allDexsAssetCtxs.subscribe:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - subscribe
+              - unsubscribe
+            subscription:
+              $ref: '#/components/schemas/Sub_allDexsAssetCtxs'
+          required:
+          - method
+          - subscription
+      allDexsAssetCtxs.data:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - allDexsAssetCtxs
+            data:
+              $ref: '#/components/schemas/WsAllDexsAssetCtxs'
+          required:
+          - channel
+          - data
+  subscriptionResponse:
+    address: subscriptionResponse
+    description: Ack for subscribe/unsubscribe; snapshot messages tagged isSnapshot:true
+    messages:
+      ack:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - subscriptionResponse
+            data:
+              type: object
+              properties:
+                method: &id001
+                  type: string
+                subscription:
+                  type: object
+                  properties:
+                    type:
+                      $ref: '#/components/schemas/SubscriptionType'
+                  required:
+                  - type
+              required:
+              - method
+              - subscription
+          required:
+          - channel
+          - data
+  post:
+    address: post
+    description: 'WS post requests: {method:post,id,request:{type:info|action,payload}} -> {channel:post,data:{id,response}};
+      max 100 inflight'
+    messages:
+      post.request:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PostRequest'
+      post.response:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/PostResponse'
+  ping:
+    address: ping
+    description: "Heartbeat {method:ping} -> {channel:pong}; server closes idle connections (see official timeouts page; exact\
+      \ interval not re-verified this pass \u2014 gap)"
+    messages:
+      ping:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - ping
+          required:
+          - method
+      pong:
+        contentType: application/json
+        payload:
+          type: object
+          properties:
+            channel:
+              type: string
+              enum:
+              - pong
+          required:
+          - channel
 operations:
-  subscribeToFeed:
+  subscribe_notification:
     action: send
     channel:
-      $ref: "#/channels/subscribe"
-    summary: Subscribe to data feeds
+      $ref: '#/channels/notification'
     messages:
-      - $ref: "#/channels/subscribe/messages/subscribeToFeed.message"
+    - $ref: '#/channels/notification/messages/notification.subscribe'
+  receive_notification:
+    action: receive
+    channel:
+      $ref: '#/channels/notification'
+    messages:
+    - $ref: '#/channels/notification/messages/notification.data'
+  subscribe_webData3:
+    action: send
+    channel:
+      $ref: '#/channels/webData3'
+    messages:
+    - $ref: '#/channels/webData3/messages/webData3.subscribe'
+  receive_webData3:
+    action: receive
+    channel:
+      $ref: '#/channels/webData3'
+    messages:
+    - $ref: '#/channels/webData3/messages/webData3.data'
+  subscribe_twapStates:
+    action: send
+    channel:
+      $ref: '#/channels/twapStates'
+    messages:
+    - $ref: '#/channels/twapStates/messages/twapStates.subscribe'
+  receive_twapStates:
+    action: receive
+    channel:
+      $ref: '#/channels/twapStates'
+    messages:
+    - $ref: '#/channels/twapStates/messages/twapStates.data'
+  subscribe_clearinghouseState:
+    action: send
+    channel:
+      $ref: '#/channels/clearinghouseState'
+    messages:
+    - $ref: '#/channels/clearinghouseState/messages/clearinghouseState.subscribe'
+  receive_clearinghouseState:
+    action: receive
+    channel:
+      $ref: '#/channels/clearinghouseState'
+    messages:
+    - $ref: '#/channels/clearinghouseState/messages/clearinghouseState.data'
+  subscribe_openOrders:
+    action: send
+    channel:
+      $ref: '#/channels/openOrders'
+    messages:
+    - $ref: '#/channels/openOrders/messages/openOrders.subscribe'
+  receive_openOrders:
+    action: receive
+    channel:
+      $ref: '#/channels/openOrders'
+    messages:
+    - $ref: '#/channels/openOrders/messages/openOrders.data'
+  subscribe_candle:
+    action: send
+    channel:
+      $ref: '#/channels/candle'
+    messages:
+    - $ref: '#/channels/candle/messages/candle.subscribe'
+  receive_candle:
+    action: receive
+    channel:
+      $ref: '#/channels/candle'
+    messages:
+    - $ref: '#/channels/candle/messages/candle.data'
+  subscribe_l2Book:
+    action: send
+    channel:
+      $ref: '#/channels/l2Book'
+    messages:
+    - $ref: '#/channels/l2Book/messages/l2Book.subscribe'
+  receive_l2Book:
+    action: receive
+    channel:
+      $ref: '#/channels/l2Book'
+    messages:
+    - $ref: '#/channels/l2Book/messages/l2Book.data'
+  subscribe_trades:
+    action: send
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/trades.subscribe'
+  receive_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+    messages:
+    - $ref: '#/channels/trades/messages/trades.data'
+  subscribe_orderUpdates:
+    action: send
+    channel:
+      $ref: '#/channels/orderUpdates'
+    messages:
+    - $ref: '#/channels/orderUpdates/messages/orderUpdates.subscribe'
+  receive_orderUpdates:
+    action: receive
+    channel:
+      $ref: '#/channels/orderUpdates'
+    messages:
+    - $ref: '#/channels/orderUpdates/messages/orderUpdates.data'
+  subscribe_userEvents:
+    action: send
+    channel:
+      $ref: '#/channels/userEvents'
+    messages:
+    - $ref: '#/channels/userEvents/messages/userEvents.subscribe'
+  receive_userEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/userEvents'
+    messages:
+    - $ref: '#/channels/userEvents/messages/userEvents.data'
+  subscribe_userFills:
+    action: send
+    channel:
+      $ref: '#/channels/userFills'
+    messages:
+    - $ref: '#/channels/userFills/messages/userFills.subscribe'
+  receive_userFills:
+    action: receive
+    channel:
+      $ref: '#/channels/userFills'
+    messages:
+    - $ref: '#/channels/userFills/messages/userFills.data'
+  subscribe_userFundings:
+    action: send
+    channel:
+      $ref: '#/channels/userFundings'
+    messages:
+    - $ref: '#/channels/userFundings/messages/userFundings.subscribe'
+  receive_userFundings:
+    action: receive
+    channel:
+      $ref: '#/channels/userFundings'
+    messages:
+    - $ref: '#/channels/userFundings/messages/userFundings.data'
+  subscribe_userNonFundingLedgerUpdates:
+    action: send
+    channel:
+      $ref: '#/channels/userNonFundingLedgerUpdates'
+    messages:
+    - $ref: '#/channels/userNonFundingLedgerUpdates/messages/userNonFundingLedgerUpdates.subscribe'
+  receive_userNonFundingLedgerUpdates:
+    action: receive
+    channel:
+      $ref: '#/channels/userNonFundingLedgerUpdates'
+    messages:
+    - $ref: '#/channels/userNonFundingLedgerUpdates/messages/userNonFundingLedgerUpdates.data'
+  subscribe_activeAssetCtx:
+    action: send
+    channel:
+      $ref: '#/channels/activeAssetCtx'
+    messages:
+    - $ref: '#/channels/activeAssetCtx/messages/activeAssetCtx.subscribe'
+  receive_activeAssetCtx:
+    action: receive
+    channel:
+      $ref: '#/channels/activeAssetCtx'
+    messages:
+    - $ref: '#/channels/activeAssetCtx/messages/activeAssetCtx.data'
+  subscribe_activeAssetData:
+    action: send
+    channel:
+      $ref: '#/channels/activeAssetData'
+    messages:
+    - $ref: '#/channels/activeAssetData/messages/activeAssetData.subscribe'
+  receive_activeAssetData:
+    action: receive
+    channel:
+      $ref: '#/channels/activeAssetData'
+    messages:
+    - $ref: '#/channels/activeAssetData/messages/activeAssetData.data'
+  subscribe_userTwapSliceFills:
+    action: send
+    channel:
+      $ref: '#/channels/userTwapSliceFills'
+    messages:
+    - $ref: '#/channels/userTwapSliceFills/messages/userTwapSliceFills.subscribe'
+  receive_userTwapSliceFills:
+    action: receive
+    channel:
+      $ref: '#/channels/userTwapSliceFills'
+    messages:
+    - $ref: '#/channels/userTwapSliceFills/messages/userTwapSliceFills.data'
+  subscribe_userTwapHistory:
+    action: send
+    channel:
+      $ref: '#/channels/userTwapHistory'
+    messages:
+    - $ref: '#/channels/userTwapHistory/messages/userTwapHistory.subscribe'
+  receive_userTwapHistory:
+    action: receive
+    channel:
+      $ref: '#/channels/userTwapHistory'
+    messages:
+    - $ref: '#/channels/userTwapHistory/messages/userTwapHistory.data'
+  subscribe_bbo:
+    action: send
+    channel:
+      $ref: '#/channels/bbo'
+    messages:
+    - $ref: '#/channels/bbo/messages/bbo.subscribe'
+  receive_bbo:
+    action: receive
+    channel:
+      $ref: '#/channels/bbo'
+    messages:
+    - $ref: '#/channels/bbo/messages/bbo.data'
+  subscribe_spotState:
+    action: send
+    channel:
+      $ref: '#/channels/spotState'
+    messages:
+    - $ref: '#/channels/spotState/messages/spotState.subscribe'
+  receive_spotState:
+    action: receive
+    channel:
+      $ref: '#/channels/spotState'
+    messages:
+    - $ref: '#/channels/spotState/messages/spotState.data'
+  subscribe_allDexsClearinghouseState:
+    action: send
+    channel:
+      $ref: '#/channels/allDexsClearinghouseState'
+    messages:
+    - $ref: '#/channels/allDexsClearinghouseState/messages/allDexsClearinghouseState.subscribe'
+  receive_allDexsClearinghouseState:
+    action: receive
+    channel:
+      $ref: '#/channels/allDexsClearinghouseState'
+    messages:
+    - $ref: '#/channels/allDexsClearinghouseState/messages/allDexsClearinghouseState.data'
+  subscribe_outcomeMetaUpdates:
+    action: send
+    channel:
+      $ref: '#/channels/outcomeMetaUpdates'
+    messages:
+    - $ref: '#/channels/outcomeMetaUpdates/messages/outcomeMetaUpdates.subscribe'
+  receive_outcomeMetaUpdates:
+    action: receive
+    channel:
+      $ref: '#/channels/outcomeMetaUpdates'
+    messages:
+    - $ref: '#/channels/outcomeMetaUpdates/messages/outcomeMetaUpdates.data'
+  subscribe_fastAssetCtxs:
+    action: send
+    channel:
+      $ref: '#/channels/fastAssetCtxs'
+    messages:
+    - $ref: '#/channels/fastAssetCtxs/messages/fastAssetCtxs.subscribe'
+  receive_fastAssetCtxs:
+    action: receive
+    channel:
+      $ref: '#/channels/fastAssetCtxs'
+    messages:
+    - $ref: '#/channels/fastAssetCtxs/messages/fastAssetCtxs.data'
+  subscribe_l2:
+    action: send
+    channel:
+      $ref: '#/channels/l2'
+    messages:
+    - $ref: '#/channels/l2/messages/l2.subscribe'
+  receive_l2:
+    action: receive
+    channel:
+      $ref: '#/channels/l2'
+    messages:
+    - $ref: '#/channels/l2/messages/l2.data'
+  subscribe_pac:
+    action: send
+    channel:
+      $ref: '#/channels/pac'
+    messages:
+    - $ref: '#/channels/pac/messages/pac.subscribe'
+  receive_pac:
+    action: receive
+    channel:
+      $ref: '#/channels/pac'
+    messages:
+    - $ref: '#/channels/pac/messages/pac.data'
+  subscribe_sac:
+    action: send
+    channel:
+      $ref: '#/channels/sac'
+    messages:
+    - $ref: '#/channels/sac/messages/sac.subscribe'
+  receive_sac:
+    action: receive
+    channel:
+      $ref: '#/channels/sac'
+    messages:
+    - $ref: '#/channels/sac/messages/sac.data'
+  subscribe_allMids:
+    action: send
+    channel:
+      $ref: '#/channels/allMids'
+    messages:
+    - $ref: '#/channels/allMids/messages/allMids.subscribe'
+  receive_allMids:
+    action: receive
+    channel:
+      $ref: '#/channels/allMids'
+    messages:
+    - $ref: '#/channels/allMids/messages/allMids.data'
+  subscribe_allDexsAssetCtxs:
+    action: send
+    channel:
+      $ref: '#/channels/allDexsAssetCtxs'
+    messages:
+    - $ref: '#/channels/allDexsAssetCtxs/messages/allDexsAssetCtxs.subscribe'
+  receive_allDexsAssetCtxs:
+    action: receive
+    channel:
+      $ref: '#/channels/allDexsAssetCtxs'
+    messages:
+    - $ref: '#/channels/allDexsAssetCtxs/messages/allDexsAssetCtxs.data'
+  receiveAck:
+    action: receive
+    channel:
+      $ref: '#/channels/subscriptionResponse'
+    messages:
+    - $ref: '#/channels/subscriptionResponse/messages/ack'
+  sendPost:
+    action: send
+    channel:
+      $ref: '#/channels/post'
+    messages:
+    - $ref: '#/channels/post/messages/post.request'
+  receivePost:
+    action: receive
+    channel:
+      $ref: '#/channels/post'
+    messages:
+    - $ref: '#/channels/post/messages/post.response'
+  sendPing:
+    action: send
+    channel:
+      $ref: '#/channels/ping'
+    messages:
+    - $ref: '#/channels/ping/messages/ping'
+  receivePong:
+    action: receive
+    channel:
+      $ref: '#/channels/ping'
+    messages:
+    - $ref: '#/channels/ping/messages/pong'
 components:
   schemas:
     PostRequest:
       type: object
       properties:
         method:
-          $ref: "#/components/schemas/PostRequestEnum"
+          $ref: '#/components/schemas/PostRequestEnum'
         id:
           type: integer
-          description: "Unique identifier for the request, used to track the response."
+          description: Unique identifier for the request, used to track the response.
           example: 123
         request:
-          $ref: "#/components/schemas/RequestPayload"
+          $ref: '#/components/schemas/RequestPayload'
     PostRequestEnum:
       type: string
       enum:
-        - post
+      - post
       description: Specifies that the client is posting a request.
       example: post
     RequestPayload:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/RequestEnum"
+          $ref: '#/components/schemas/RequestEnum'
         payload:
-          $ref: "#/components/schemas/ActualPayload"
+          $ref: '#/components/schemas/ActualPayload'
     RequestEnum:
       type: string
       enum:
-        - info
-        - action
+      - info
+      - action
       description: Specifies the type of the request (info or action).
       example: info
     ActualPayload:
@@ -91,7 +1407,7 @@ components:
           type: string
           example: post
         data:
-          $ref: "#/components/schemas/postData"
+          $ref: '#/components/schemas/postData'
     postData:
       type: object
       properties:
@@ -100,20 +1416,20 @@ components:
           description: Unique identifier to match the request.
           example: 123
         response:
-          $ref: "#/components/schemas/ResponsePayload"
+          $ref: '#/components/schemas/ResponsePayload'
     ResponsePayload:
       type: object
       properties:
         type:
-          $reF: "#/components/schemas/ResponsePayloadEnum"
+          $ref: '#/components/schemas/ResponsePayloadEnum'
         payload:
-          $ref: "#/components/schemas/payloadFormat"
+          $ref: '#/components/schemas/payloadFormat'
     ResponsePayloadEnum:
       type: string
       enum:
-        - info
-        - action
-        - error
+      - info
+      - action
+      - error
       description: Type of the response.
       example: info
     payloadFormat:
@@ -122,10 +1438,10 @@ components:
       properties:
         type:
           type: string
-          description: "Type of the data in the response (e.g., l2Book)."
+          description: Type of the data in the response (e.g., l2Book).
           example: l2Book
         data:
-          $ref: "#/components/schemas/payloadData"
+          $ref: '#/components/schemas/payloadData'
     payloadData:
       type: object
       description: The actual data returned in the response.
@@ -141,23 +1457,23 @@ components:
           type: array
           description: Levels of order book updates.
           items:
-            $ref: "#/components/schemas/bookLevelArray"
+            $ref: '#/components/schemas/bookLevelArray'
     bookLevelArray:
       type: array
       items:
-        $ref: "#/components/schemas/bookLevelData"
+        $ref: '#/components/schemas/bookLevelData'
     bookLevelData:
       type: object
       properties:
         px:
           type: string
           description: Price level.
-          example: "3007.1"
+          example: '3007.1'
         sz:
           type: string
           description: Size at that price level.
-          example: "2.7954"
-        "n":
+          example: '2.7954'
+        n:
           type: number
           description: Number of orders at that price level.
           example: 1
@@ -165,77 +1481,77 @@ components:
       type: object
       properties:
         method:
-          $ref: "#/components/schemas/SubscriptionEnum"
+          $ref: '#/components/schemas/SubscriptionEnum'
         subscription:
-          $ref: "#/components/schemas/Subscriptions"
+          $ref: '#/components/schemas/Subscriptions'
     SubscriptionEnum:
       type: string
       enum:
-        - subscribe
+      - subscribe
       example: subscribe
     Subscriptions:
       type: object
       oneOf:
-        - $ref: "#/components/schemas/AllMidsSubscription"
-        - $ref: "#/components/schemas/NotificationSubscription"
-        - $ref: "#/components/schemas/WebData2Subscription"
-        - $ref: "#/components/schemas/CandleSubscription"
-        - $ref: "#/components/schemas/L2BookSubscription"
-        - $ref: "#/components/schemas/TradesSubscription"
-        - $ref: "#/components/schemas/OrderUpdatesSubscription"
-        - $ref: "#/components/schemas/UserEventsSubscription"
-        - $ref: "#/components/schemas/UserFillsSubscription"
-        - $ref: "#/components/schemas/UserFundingsSubscription"
-        - $ref: "#/components/schemas/WsUserNonFundingLedgerUpdate"
+      - $ref: '#/components/schemas/AllMidsSubscription'
+      - $ref: '#/components/schemas/NotificationSubscription'
+      - $ref: '#/components/schemas/WebData2Subscription'
+      - $ref: '#/components/schemas/CandleSubscription'
+      - $ref: '#/components/schemas/L2BookSubscription'
+      - $ref: '#/components/schemas/TradesSubscription'
+      - $ref: '#/components/schemas/OrderUpdatesSubscription'
+      - $ref: '#/components/schemas/UserEventsSubscription'
+      - $ref: '#/components/schemas/UserFillsSubscription'
+      - $ref: '#/components/schemas/UserFundingsSubscription'
+      - $ref: '#/components/schemas/WsUserNonFundingLedgerUpdate'
     AllMidsSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/AllMidsEnum"
+          $ref: '#/components/schemas/AllMidsEnum'
       required:
-        - type
+      - type
     AllMidsEnum:
       type: string
       enum:
-        - allMids
+      - allMids
       example: allMids
     NotificationSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/NotificationEnum"
+          $ref: '#/components/schemas/NotificationEnum'
         user:
           type: string
           example: <address>
       required:
-        - type
-        - user
+      - type
+      - user
     NotificationEnum:
       type: string
       enum:
-        - notification
+      - notification
       example: notification
     WebData2Subscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/WebDataEnum"
+          $ref: '#/components/schemas/WebDataEnum'
         user:
           type: string
           example: <address>
       required:
-        - type
-        - user
+      - type
+      - user
     WebDataEnum:
       type: string
       enum:
-        - webData2
+      - webData2
       example: webData2
     CandleSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/CandleEnum"
+          $ref: '#/components/schemas/CandleEnum'
         coin:
           type: string
           example: <coin_symbol>
@@ -243,109 +1559,109 @@ components:
           type: string
           example: <candle_interval>
       required:
-        - type
-        - coin
-        - interval
+      - type
+      - coin
+      - interval
     CandleEnum:
       type: string
       enum:
-        - candle
+      - candle
       example: candle
     L2BookSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/l2Enum"
+          $ref: '#/components/schemas/l2Enum'
         coin:
           type: string
           example: <coin_symbol>
       required:
-        - type
-        - coin
+      - type
+      - coin
     l2Enum:
       type: string
       enum:
-        - l2Book
+      - l2Book
       example: l2Book
     TradesSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/TradeEnum"
+          $ref: '#/components/schemas/TradeEnum'
         coin:
           type: string
           example: <coin_symbol>
       required:
-        - type
-        - coin
+      - type
+      - coin
     TradeEnum:
       type: string
       enum:
-        - trades
+      - trades
       example: trades
     OrderUpdatesSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/OrderUpdatesEnum"
+          $ref: '#/components/schemas/OrderUpdatesEnum'
         user:
           type: string
           example: <address>
       required:
-        - type
-        - user
+      - type
+      - user
     OrderUpdatesEnum:
       type: string
       enum:
-        - orderUpdates
+      - orderUpdates
       example: orderUpdates
     UserEventsSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/EventEnum"
+          $ref: '#/components/schemas/EventEnum'
         user:
           type: string
           example: <address>
       required:
-        - type
-        - user
+      - type
+      - user
     EventEnum:
       type: string
       enum:
-        - userEvents
+      - userEvents
       example: userEvents
     UserFillsSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/userFillsEnum"
+          $ref: '#/components/schemas/userFillsEnum'
         user:
           type: string
           example: <address>
       required:
-        - type
-        - user
+      - type
+      - user
     userFillsEnum:
       type: string
       enum:
-        - userFills
+      - userFills
       example: userFills
     UserFundingsSubscription:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/FundingEnum"
+          $ref: '#/components/schemas/FundingEnum'
         user:
           type: string
           example: <address>
       required:
-        - type
-        - user
+      - type
+      - user
     FundingEnum:
       type: string
       enum:
-        - userFundings
+      - userFundings
       example: userFundings
     WsUserNonFundingLedgerUpdate:
       type: object
@@ -357,45 +1673,45 @@ components:
         hash:
           type: string
           description: Transaction hash
-          example: "0x1234abcd5678ef"
+          example: '0x1234abcd5678ef'
         delta:
-          $ref: "#/components/schemas/WsDelta"
+          $ref: '#/components/schemas/WsDelta'
       required:
-        - time
-        - hash
-        - delta
+      - time
+      - hash
+      - delta
     WsDelta:
       oneOf:
-        - $ref: "#/components/schemas/WsDeposit"
-        - $ref: "#/components/schemas/WsWithdraw"
-        - $ref: "#/components/schemas/WsInternalTransfer"
-        - $ref: "#/components/schemas/WsSubAccountTransfer"
-        - $ref: "#/components/schemas/WsLedgerLiquidation"
-        - $ref: "#/components/schemas/WsVaultDelta"
-        - $ref: "#/components/schemas/WsVaultWithdrawal"
-        - $ref: "#/components/schemas/WsVaultLeaderCommission"
+      - $ref: '#/components/schemas/WsDeposit'
+      - $ref: '#/components/schemas/WsWithdraw'
+      - $ref: '#/components/schemas/WsInternalTransfer'
+      - $ref: '#/components/schemas/WsSubAccountTransfer'
+      - $ref: '#/components/schemas/WsLedgerLiquidation'
+      - $ref: '#/components/schemas/WsVaultDelta'
+      - $ref: '#/components/schemas/WsVaultWithdrawal'
+      - $ref: '#/components/schemas/WsVaultLeaderCommission'
     WsDeposit:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/WsDepositEnum"
+          $ref: '#/components/schemas/WsDepositEnum'
         usdc:
           type: number
           description: Amount of USDC deposited
           example: 1000
       required:
-        - type
-        - usdc
+      - type
+      - usdc
     WsDepositEnum:
       type: string
       enum:
-        - deposit
+      - deposit
       example: deposit
     WsWithdraw:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/withdrawEnum"
+          $ref: '#/components/schemas/withdrawEnum'
         usdc:
           type: number
           description: Amount of USDC withdrawn
@@ -409,20 +1725,20 @@ components:
           description: Fee charged for the withdrawal
           example: 5
       required:
-        - type
-        - usdc
-        - nonce
-        - fee
+      - type
+      - usdc
+      - nonce
+      - fee
     withdrawEnum:
       type: string
       enum:
-        - withdraw
+      - withdraw
       example: withdraw
     WsInternalTransfer:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/transferEnum"
+          $ref: '#/components/schemas/transferEnum'
         usdc:
           type: number
           description: Amount of USDC transferred
@@ -430,31 +1746,31 @@ components:
         user:
           type: string
           description: Source user address
-          example: "0xabcdef12345"
+          example: '0xabcdef12345'
         destination:
           type: string
           description: Destination user address
-          example: "0x12345abcdef"
+          example: '0x12345abcdef'
         fee:
           type: number
           description: Transfer fee
           example: 2
       required:
-        - type
-        - usdc
-        - user
-        - destination
-        - fee
+      - type
+      - usdc
+      - user
+      - destination
+      - fee
     transferEnum:
       type: string
       enum:
-        - internalTransfer
+      - internalTransfer
       example: internalTransfer
     WsSubAccountTransfer:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/accountEnum"
+          $ref: '#/components/schemas/accountEnum'
         usdc:
           type: number
           description: Amount of USDC transferred
@@ -462,52 +1778,52 @@ components:
         user:
           type: string
           description: Source user address
-          example: "0xabcdef12345"
+          example: '0xabcdef12345'
         destination:
           type: string
           description: Destination sub-account address
           example: 0xsubaccount123
       required:
-        - type
-        - usdc
-        - user
-        - destination
+      - type
+      - usdc
+      - user
+      - destination
     accountEnum:
       type: string
       enum:
-        - subAccountTransfer
+      - subAccountTransfer
       example: subAccountTransfer
     WsLedgerLiquidation:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/LedgerTypeEnum"
+          $ref: '#/components/schemas/LedgerTypeEnum'
         accountValue:
           type: number
           description: Account value after liquidation
           example: 1000
         leverageType:
-          $ref: "#/components/schemas/leverageEnum"
+          $ref: '#/components/schemas/leverageEnum'
         liquidatedPositions:
           type: array
           items:
-            $ref: "#/components/schemas/LiquidatedPosition"
+            $ref: '#/components/schemas/LiquidatedPosition'
           description: List of liquidated positions
       required:
-        - type
-        - accountValue
-        - leverageType
-        - liquidatedPositions
+      - type
+      - accountValue
+      - leverageType
+      - liquidatedPositions
     LedgerTypeEnum:
       type: string
       enum:
-        - liquidation
+      - liquidation
       example: liquidation
     leverageEnum:
       type: string
       enum:
-        - Cross
-        - Isolated
+      - Cross
+      - Isolated
       description: Leverage type
       example: Cross
     LiquidatedPosition:
@@ -522,13 +1838,13 @@ components:
           description: Size of the liquidated position
           example: 0.05
       required:
-        - coin
-        - szi
+      - coin
+      - szi
     WsVaultDelta:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/vaultEnum"
+          $ref: '#/components/schemas/vaultEnum'
         vault:
           type: string
           description: Vault identifier
@@ -538,21 +1854,21 @@ components:
           description: Amount of USDC related to the vault
           example: 500
       required:
-        - type
-        - vault
-        - usdc
+      - type
+      - vault
+      - usdc
     vaultEnum:
       type: string
       enum:
-        - vaultCreate
-        - vaultDeposit
-        - vaultDistribution
+      - vaultCreate
+      - vaultDeposit
+      - vaultDistribution
       example: vaultCreate
     WsVaultWithdrawal:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/vaultWithdrawEnum"
+          $ref: '#/components/schemas/vaultWithdrawEnum'
         vault:
           type: string
           description: Vault identifier
@@ -560,7 +1876,7 @@ components:
         user:
           type: string
           description: User making the withdrawal
-          example: "0xabcdef12345"
+          example: '0xabcdef12345'
         requestedUsd:
           type: number
           description: Requested withdrawal amount in USD
@@ -582,156 +1898,194 @@ components:
           description: Net amount withdrawn after fees
           example: 985
       required:
-        - type
-        - vault
-        - user
-        - requestedUsd
-        - commission
-        - closingCost
-        - basis
-        - netWithdrawnUsd
+      - type
+      - vault
+      - user
+      - requestedUsd
+      - commission
+      - closingCost
+      - basis
+      - netWithdrawnUsd
     vaultWithdrawEnum:
       type: string
       enum:
-        - vaultWithdraw
+      - vaultWithdraw
       example: vaultWithdraw
     WsVaultLeaderCommission:
       type: object
       properties:
         type:
-          $ref: "#/components/schemas/commissionEnum"
+          $ref: '#/components/schemas/commissionEnum'
         user:
           type: string
           description: Leader user address
-          example: "0xabcdef12345"
+          example: '0xabcdef12345'
         usdc:
           type: number
           description: Commission earned in USDC
           example: 100
       required:
-        - type
-        - user
-        - usdc
+      - type
+      - user
+      - usdc
     commissionEnum:
       type: string
       enum:
-        - vaultLeaderCommission
+      - vaultLeaderCommission
       example: vaultLeaderCommission
     WsTrade:
       type: object
       properties:
-        coin:
+        coin: *id001
+        side: *id001
+        px: &id002
           type: string
-        side:
-          type: string
-        px:
-          type: string
-        sz:
-          type: string
-        hash:
-          type: string
-        time:
+          description: decimal as string (official notation)
+        sz: *id002
+        hash: *id001
+        time: &id003
           type: number
-        tid:
-          type: number
+        tid: *id003
+        users:
+          type: array
+          items: *id001
+          minItems: 2
+          maxItems: 2
       required:
-        - coin
-        - side
-        - px
-        - sz
-        - hash
-        - time
-        - tid
+      - coin
+      - side
+      - px
+      - sz
+      - hash
+      - time
+      - tid
+      - users
+      description: tid is 50-bit hash of (buyer_oid,seller_oid); globally unique id = (block_time,coin,tid)
     WsBook:
       type: object
       properties:
-        coin:
-          type: string
+        coin: *id001
         levels:
           type: array
           items:
-            $ref: "#/components/schemas/WsLevel"
-        time:
-          type: number
+            type: array
+            items:
+              $ref: '#/components/schemas/WsLevel'
+          minItems: 2
+          maxItems: 2
+        time: *id003
       required:
-        - coin
-        - levels
-        - time
+      - coin
+      - levels
+      - time
     WsLevel:
       type: object
       properties:
-        px:
-          type: string
-        sz:
-          type: string
-        "n":
-          type: number
+        px: *id002
+        sz: *id002
+        n: &id004
+          type: integer
       required:
-        - px
-        - sz
-        - "n"
+      - px
+      - sz
+      - n
     Notification:
       type: object
       properties:
-        notification:
-          type: string
+        notification: *id001
       required:
-        - notification
+      - notification
     AllMids:
       type: object
       properties:
         mids:
-          type: string
+          type: object
+          additionalProperties: *id002
       required:
-        - mids
+      - mids
     Candle:
       type: object
       properties:
-        t:
-          type: number
-        T:
-          type: number
-        s:
-          type: string
-        i:
-          type: string
-        o:
-          type: number
-        c:
-          type: number
-        h:
-          type: number
-        l:
-          type: number
-        v:
-          type: number
-        "n":
-          type: number
+        t: *id003
+        T: *id003
+        s: *id001
+        i: *id001
+        o: *id002
+        c: *id002
+        h: *id002
+        l: *id002
+        v: *id002
+        n: *id004
       required:
-        - t
-        - T
-        - s
-        - i
-        - o
-        - c
-        - h
-        - l
-        - v
-        - "n"
+      - t
+      - T
+      - s
+      - i
+      - o
+      - c
+      - h
+      - l
+      - v
+      - n
     WsUserEvent:
       oneOf:
-        - $ref: "#/components/schemas/WsUserFillArray"
-        - $ref: "#/components/schemas/WsUserFunding"
-        - $ref: "#/components/schemas/WsLiquidation"
-        - $ref: "#/components/schemas/WsnonUserArray"
+      - type: object
+        properties:
+          fills:
+            type: array
+            items:
+              $ref: '#/components/schemas/WsFill'
+        required:
+        - fills
+      - type: object
+        properties:
+          funding:
+            $ref: '#/components/schemas/WsUserFunding'
+        required:
+        - funding
+      - type: object
+        properties:
+          liquidation:
+            type: object
+            properties:
+              lid: *id003
+              liquidator: &id005
+                type: string
+                pattern: ^0x[0-9a-fA-F]{40}$
+                description: 42-char hex address; lowercase before signing
+              liquidated_user: *id005
+              liquidated_ntl_pos: *id002
+              liquidated_account_value: *id002
+            required:
+            - lid
+            - liquidator
+            - liquidated_user
+            - liquidated_ntl_pos
+            - liquidated_account_value
+        required:
+        - liquidation
+      - type: object
+        properties:
+          nonUserCancel:
+            type: array
+            items:
+              type: object
+              properties:
+                coin: *id001
+                oid: *id003
+              required:
+              - coin
+              - oid
+        required:
+        - nonUserCancel
     WsnonUserArray:
       type: array
       items:
-        $ref: "#/components/schemas/WsNonUserCancel"
+        $ref: '#/components/schemas/WsNonUserCancel'
     WsUserFillArray:
       type: array
       items:
-        $ref: "#/components/schemas/WsUserFill"
+        $ref: '#/components/schemas/WsUserFill'
     WsUserFill:
       type: object
       properties:
@@ -762,38 +2116,33 @@ components:
         tid:
           type: number
       required:
-        - coin
-        - px
-        - sz
-        - side
-        - time
-        - startPosition
-        - dir
-        - closedPnl
-        - hash
-        - oid
-        - crossed
-        - fee
-        - tid
+      - coin
+      - px
+      - sz
+      - side
+      - time
+      - startPosition
+      - dir
+      - closedPnl
+      - hash
+      - oid
+      - crossed
+      - fee
+      - tid
     WsUserFunding:
       type: object
       properties:
-        time:
-          type: number
-        coin:
-          type: string
-        usdc:
-          type: string
-        szi:
-          type: string
-        fundingRate:
-          type: string
+        time: *id003
+        coin: *id001
+        usdc: *id002
+        szi: *id002
+        fundingRate: *id002
       required:
-        - time
-        - coin
-        - usdc
-        - szi
-        - fundingRate
+      - time
+      - coin
+      - usdc
+      - szi
+      - fundingRate
     WsLiquidation:
       type: object
       properties:
@@ -808,11 +2157,11 @@ components:
         liquidated_account_value:
           type: string
       required:
-        - lid
-        - liquidator
-        - liquidated_user
-        - liquidated_ntl_pos
-        - liquidated_account_value
+      - lid
+      - liquidator
+      - liquidated_user
+      - liquidated_ntl_pos
+      - liquidated_account_value
     WsNonUserCancel:
       type: object
       properties:
@@ -821,71 +2170,1035 @@ components:
         oid:
           type: number
       required:
-        - coin
-        - oid
+      - coin
+      - oid
     WsOrder:
       type: object
       properties:
         order:
-          $ref: "#/components/schemas/WsBasicOrder"
-        status:
-          type: string
-          enum:
-            - open
-            - filled
-            - canceled
-            - triggered
-            - rejected
-            - marginCanceled
-        statusTimestamp:
-          type: number
+          $ref: '#/components/schemas/WsBasicOrder'
+        status: *id001
+        statusTimestamp: *id003
       required:
-        - order
-        - status
+      - order
+      - status
+      - statusTimestamp
     WsBasicOrder:
       type: object
       properties:
-        coin:
-          type: string
-          description: Symbol of the coin for the order
-          example: BTC
-        side:
-          type: string
-          description: "The side of the order, either buy or sell"
-          enum:
-            - buy
-            - sell
-          example: buy
-        limitPx:
-          type: string
-          description: Limit price for the order
-          example: "50000"
-        sz:
-          type: string
-          description: Size of the order
-          example: "0.01"
-        oid:
-          type: integer
-          description: Unique order ID
-          example: 12345
-        timestamp:
-          type: integer
-          description: Timestamp of when the order was placed
-          example: 1625247600000
-        origSz:
-          type: string
-          description: Original size of the order
-          example: "0.02"
+        coin: *id001
+        side: *id001
+        limitPx: *id002
+        sz: *id002
+        oid: *id003
+        timestamp: *id003
+        origSz: *id002
         cloid:
-          type: string
-          description: "Client order ID, can be undefined"
-          nullable: true
-          example: custom-order-id-123
+          type:
+          - string
+          - 'null'
       required:
-        - coin
-        - side
-        - limitPx
-        - sz
-        - oid
-        - timestamp
-        - origSz
+      - coin
+      - side
+      - limitPx
+      - sz
+      - oid
+      - timestamp
+      - origSz
+    WsBbo:
+      type: object
+      properties:
+        coin: *id001
+        time: *id003
+        bbo:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/WsLevel'
+            - type: 'null'
+          minItems: 2
+          maxItems: 2
+      required:
+      - coin
+      - time
+      - bbo
+      description: Sent only if bbo changes on a block
+    SharedAssetCtx:
+      type: object
+      properties:
+        dayNtlVlm: *id002
+        prevDayPx: *id002
+        markPx: *id002
+        midPx:
+          type:
+          - string
+          - 'null'
+      required:
+      - dayNtlVlm
+      - prevDayPx
+      - markPx
+    PerpsAssetCtx:
+      allOf:
+      - $ref: '#/components/schemas/SharedAssetCtx'
+      - type: object
+        properties:
+          funding: *id002
+          openInterest: *id002
+          oraclePx: *id002
+        required:
+        - funding
+        - openInterest
+        - oraclePx
+    SpotAssetCtx:
+      allOf:
+      - $ref: '#/components/schemas/SharedAssetCtx'
+      - type: object
+        properties:
+          circulatingSupply: *id002
+        required:
+        - circulatingSupply
+    WsActiveAssetCtx:
+      type: object
+      properties:
+        coin: *id001
+        ctx:
+          $ref: '#/components/schemas/PerpsAssetCtx'
+      required:
+      - coin
+      - ctx
+    WsActiveSpotAssetCtx:
+      type: object
+      properties:
+        coin: *id001
+        ctx:
+          $ref: '#/components/schemas/SpotAssetCtx'
+      required:
+      - coin
+      - ctx
+    Leverage:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - cross
+          - isolated
+        value: *id003
+      required:
+      - type
+      - value
+    WsActiveAssetData:
+      type: object
+      properties:
+        user: *id005
+        coin: *id001
+        leverage:
+          $ref: '#/components/schemas/Leverage'
+        maxTradeSzs:
+          type: array
+          items: *id002
+        availableToTrade:
+          type: array
+          items: *id002
+      required:
+      - user
+      - coin
+      - leverage
+      - maxTradeSzs
+      - availableToTrade
+    WsFill:
+      type: object
+      properties:
+        coin: *id001
+        px: *id002
+        sz: *id002
+        side: *id001
+        time: *id003
+        startPosition: *id002
+        dir: *id001
+        closedPnl: *id002
+        hash: *id001
+        oid: *id003
+        crossed: &id006
+          type: boolean
+        fee: *id002
+        tid: *id003
+        feeToken: *id001
+        builderFee: *id002
+        liquidation:
+          type: object
+          properties:
+            liquidatedUser: *id005
+            markPx: *id002
+            method:
+              type: string
+              enum:
+              - market
+              - backstop
+          required:
+          - markPx
+          - method
+      required:
+      - coin
+      - px
+      - sz
+      - side
+      - time
+      - startPosition
+      - dir
+      - closedPnl
+      - hash
+      - oid
+      - crossed
+      - fee
+      - tid
+      - feeToken
+    WsUserFills:
+      type: object
+      properties:
+        isSnapshot: *id006
+        user: *id005
+        fills:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsFill'
+      required:
+      - user
+      - fills
+    WsUserFundings:
+      type: object
+      properties:
+        isSnapshot: *id006
+        user: *id005
+        fundings:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsUserFunding'
+      required:
+      - user
+      - fundings
+    MarginSummary:
+      type: object
+      properties:
+        accountValue: *id002
+        totalNtlPos: *id002
+        totalRawUsd: *id002
+        totalMarginUsed: *id002
+      required:
+      - accountValue
+      - totalNtlPos
+      - totalRawUsd
+      - totalMarginUsed
+    Position:
+      type: object
+      properties:
+        coin: *id001
+        szi: *id002
+        leverage:
+          $ref: '#/components/schemas/Leverage'
+        entryPx: *id002
+        positionValue: *id002
+        unrealizedPnl: *id002
+        returnOnEquity: *id002
+        liquidationPx:
+          type:
+          - string
+          - 'null'
+        marginUsed: *id002
+        maxLeverage: *id003
+      required:
+      - coin
+      - szi
+      - leverage
+      description: Fields beyond coin/szi/leverage follow clearinghouseState info response; verify before codegen reliance
+    InnerClearinghouseState:
+      type: object
+      properties:
+        assetPositions:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - oneWay
+              position:
+                $ref: '#/components/schemas/Position'
+            required:
+            - type
+            - position
+        marginSummary:
+          $ref: '#/components/schemas/MarginSummary'
+        crossMarginSummary:
+          $ref: '#/components/schemas/MarginSummary'
+        crossMaintenanceMarginUsed: *id002
+        withdrawable: *id002
+      required:
+      - assetPositions
+      - marginSummary
+      - crossMarginSummary
+      - crossMaintenanceMarginUsed
+      - withdrawable
+    ClearinghouseState:
+      type: object
+      properties:
+        dex: *id001
+        user: *id005
+        clearinghouseState:
+          $ref: '#/components/schemas/InnerClearinghouseState'
+      required:
+      - dex
+      - user
+      - clearinghouseState
+    OpenOrders:
+      type: object
+      properties:
+        dex: *id001
+        user: *id005
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsBasicOrder'
+      required:
+      - dex
+      - user
+      - orders
+    TwapState:
+      type: object
+      properties:
+        coin: *id001
+        user: *id005
+        side: *id001
+        sz: *id002
+        executedSz: *id002
+        executedNtl: *id002
+        minutes: *id003
+        reduceOnly: *id006
+        randomize: *id006
+        timestamp: *id003
+      required:
+      - coin
+      - user
+      - side
+      - sz
+      - executedSz
+      - executedNtl
+      - minutes
+      - reduceOnly
+      - randomize
+      - timestamp
+    TwapStates:
+      type: object
+      properties:
+        dex: *id001
+        user: *id005
+        states:
+          type: array
+          items:
+            type: array
+            prefixItems:
+            - *id004
+            - $ref: '#/components/schemas/TwapState'
+            minItems: 2
+            maxItems: 2
+      required:
+      - dex
+      - user
+      - states
+    WsTwapSliceFill:
+      type: object
+      properties:
+        fill:
+          $ref: '#/components/schemas/WsFill'
+        twapId: *id003
+      required:
+      - fill
+      - twapId
+    WsUserTwapSliceFills:
+      type: object
+      properties:
+        isSnapshot: *id006
+        user: *id005
+        twapSliceFills:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsTwapSliceFill'
+      required:
+      - user
+      - twapSliceFills
+    WsTwapHistory:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/TwapState'
+        status:
+          type: object
+          properties:
+            status:
+              type: string
+              enum:
+              - activated
+              - terminated
+              - finished
+              - error
+            description: *id001
+          required:
+          - status
+          - description
+        time: *id003
+      required:
+      - state
+      - status
+      - time
+    WsUserTwapHistory:
+      type: object
+      properties:
+        isSnapshot: *id006
+        user: *id005
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/WsTwapHistory'
+      required:
+      - user
+      - history
+    UserBalance:
+      type: object
+      properties:
+        coin: *id001
+        token: *id004
+        hold: *id002
+        total: *id002
+        entryNtl: *id002
+      required:
+      - coin
+      - hold
+      - total
+      - entryNtl
+    WsSpotState:
+      type: object
+      properties:
+        user: *id005
+        spotState:
+          type: object
+          properties:
+            balances:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserBalance'
+          required:
+          - balances
+      required:
+      - user
+      - spotState
+    WsAllDexsClearinghouseState:
+      type: object
+      properties:
+        user: *id005
+        clearinghouseStates:
+          type: array
+          items:
+            type: array
+            prefixItems:
+            - *id001
+            - $ref: '#/components/schemas/InnerClearinghouseState'
+            minItems: 2
+            maxItems: 2
+      required:
+      - user
+      - clearinghouseStates
+    WsAllDexsAssetCtxs:
+      type: object
+      properties:
+        ctxs:
+          type: array
+          items:
+            type: array
+            prefixItems:
+            - *id001
+            - type: array
+              items:
+                $ref: '#/components/schemas/PerpsAssetCtx'
+            minItems: 2
+            maxItems: 2
+      required:
+      - ctxs
+    OutcomeSideSpec:
+      type: object
+      properties:
+        name: *id001
+      required:
+      - name
+    OutcomeSpec:
+      type: object
+      properties:
+        outcome: *id004
+        name: *id001
+        description: *id001
+        sideSpecs:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutcomeSideSpec'
+          minItems: 2
+          maxItems: 2
+      required:
+      - outcome
+      - name
+      - description
+      - sideSpecs
+    QuestionSpec:
+      type: object
+      properties:
+        question: *id004
+        name: *id001
+        description: *id001
+        fallbackOutcome: *id004
+        namedOutcomes:
+          type: array
+          items: *id004
+        settledNamedOutcomes:
+          type: array
+          items: *id004
+      required:
+      - question
+      - name
+      - description
+      - fallbackOutcome
+      - namedOutcomes
+      - settledNamedOutcomes
+    WsOutcomeMetaUpdate:
+      oneOf:
+      - type: object
+        properties:
+          outcomeCreated:
+            $ref: '#/components/schemas/OutcomeSpec'
+        required:
+        - outcomeCreated
+      - type: object
+        properties:
+          outcomeSettled: *id004
+        required:
+        - outcomeSettled
+      - type: object
+        properties:
+          questionUpdated:
+            $ref: '#/components/schemas/QuestionSpec'
+        required:
+        - questionUpdated
+      - type: object
+        properties:
+          questionSettled: *id004
+        required:
+        - questionSettled
+    FFastAssetCtx:
+      type: object
+      properties:
+        markPx: *id002
+        midPx:
+          type:
+          - string
+          - 'null'
+    WsFastAssetCtxsDecoded:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/FFastAssetCtx'
+      description: After base64-decode + raw DEFLATE (RFC1951, wbits=-15) + UTF-8 JSON. First msg snapshot, then only updated
+        coins; null midPx = no mid.
+    CompressedPayload:
+      type: string
+      description: base64(raw-DEFLATE(JSON)); decode as fastAssetCtxs. NOT plain JSON on the wire.
+    WsL2LevelUpdate:
+      type: object
+      properties:
+        p: *id002
+        s: *id002
+      required:
+      - p
+      - s
+    WsL2Diff:
+      type: object
+      properties:
+        c: *id001
+        t: *id003
+        l:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/WsL2LevelUpdate'
+        r:
+          type: array
+          items:
+            type: array
+            items: *id004
+      required:
+      - c
+      - t
+      - l
+      - r
+      description: 'Apply: remove indexes r in previous book, then add/replace levels l by price. No order-count per level.'
+    WsL2:
+      oneOf:
+      - type: object
+        properties:
+          s:
+            $ref: '#/components/schemas/WsBook'
+        required:
+        - s
+      - type: object
+        properties:
+          u:
+            $ref: '#/components/schemas/WsL2Diff'
+        required:
+        - u
+      - type: object
+        properties:
+          c:
+            $ref: '#/components/schemas/CompressedPayload'
+        required:
+        - c
+    WsPacDecoded:
+      type: array
+      items:
+        type: array
+        prefixItems:
+        - *id001
+        - type: array
+          items:
+            $ref: '#/components/schemas/PerpsAssetCtx'
+        minItems: 2
+        maxItems: 2
+      description: '[dex,ctxs] pairs positional over dex universe; first dex ''''. Diffs: only changed fields, {} = unchanged.
+        Wire = CompressedPayload.'
+    WsSacDecoded:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/SpotAssetCtx'
+      description: Spot ctxs keyed by coin; snapshot then updated coins only. Wire = CompressedPayload.
+    WebData3:
+      type: object
+      properties:
+        userState:
+          type: object
+          properties:
+            agentAddress:
+              type:
+              - string
+              - 'null'
+            agentValidUntil:
+              type:
+              - number
+              - 'null'
+            serverTime: *id003
+            cumLedger: *id002
+            isVault: *id006
+            user: *id005
+            optOutOfSpotDusting: *id006
+            dexAbstractionEnabled: *id006
+          required:
+          - agentAddress
+          - agentValidUntil
+          - serverTime
+          - cumLedger
+          - isVault
+          - user
+        perpDexStates:
+          type: array
+          items:
+            type: object
+            properties:
+              totalVaultEquity: *id002
+              perpsAtOpenInterestCap:
+                type: array
+                items: *id001
+              leadingVaults:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    address: *id005
+                    name: *id001
+                  required:
+                  - address
+                  - name
+            required:
+            - totalVaultEquity
+      required:
+      - userState
+      - perpDexStates
+      description: Additional undocumented fields will be removed on a future update (official note)
+    WsUserNonFundingLedgerUpdates:
+      type: object
+      properties:
+        isSnapshot: *id006
+        user: *id005
+        nonFundingLedgerUpdates:
+          type: array
+          items:
+            type: object
+            properties:
+              time: *id003
+              hash: *id001
+              delta:
+                type: object
+                properties:
+                  type: *id001
+                required:
+                - type
+                description: "WsLedgerUpdate union: deposit|withdraw|internalTransfer|subAccountTransfer|liquidation|vaultCreate|vaultDeposit|vaultDistribution|vaultWithdraw|vaultLeaderCommission|spotTransfer|accountClassTransfer|spotGenesis|rewardsClaim|send|cStakingTransfer|borrowLend|hip3LiquidatorDeposit|hip3LiquidatorWithdraw|accountActivationGas|deployGasAuction|gossipPriorityGasAuction|reserveRequestWeight\
+                  \ \u2014 per-variant fields in official subscriptions page; not fully expanded here (gap)"
+            required:
+            - time
+            - hash
+            - delta
+      required:
+      - user
+      - nonFundingLedgerUpdates
+    SubscriptionType:
+      type: string
+      enum:
+      - notification
+      - webData3
+      - twapStates
+      - clearinghouseState
+      - openOrders
+      - candle
+      - l2Book
+      - trades
+      - orderUpdates
+      - userEvents
+      - userFills
+      - userFundings
+      - userNonFundingLedgerUpdates
+      - activeAssetCtx
+      - activeAssetData
+      - userTwapSliceFills
+      - userTwapHistory
+      - bbo
+      - spotState
+      - allDexsClearinghouseState
+      - outcomeMetaUpdates
+      - fastAssetCtxs
+      - l2
+      - pac
+      - sac
+      - allMids
+      - allDexsAssetCtxs
+      description: 27 types verified on official subscriptions page 2026-12-22. allMids deprecated (use fastAssetCtxs); allDexsAssetCtxs
+        deprecated (use pac).
+    Sub_notification:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - notification
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_webData3:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - webData3
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_twapStates:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - twapStates
+        user: *id005
+        dex: *id001
+      required:
+      - type
+      - user
+    Sub_clearinghouseState:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - clearinghouseState
+        user: *id005
+        dex: *id001
+      required:
+      - type
+      - user
+    Sub_openOrders:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - openOrders
+        user: *id005
+        dex: *id001
+      required:
+      - type
+      - user
+    Sub_candle:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - candle
+        coin: *id001
+        interval:
+          type: string
+          enum:
+          - 1m
+          - 3m
+          - 5m
+          - 15m
+          - 30m
+          - 1h
+          - 2h
+          - 4h
+          - 8h
+          - 12h
+          - 1d
+          - 3d
+          - 1w
+          - 1M
+      required:
+      - type
+      - coin
+      - interval
+    Sub_l2Book:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - l2Book
+        coin: *id001
+        nSigFigs: *id004
+        mantissa: *id004
+      required:
+      - type
+      - coin
+    Sub_trades:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - trades
+        coin: *id001
+      required:
+      - type
+      - coin
+    Sub_orderUpdates:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - orderUpdates
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_userEvents:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - userEvents
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_userFills:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - userFills
+        user: *id005
+        aggregateByTime: *id006
+      required:
+      - type
+      - user
+    Sub_userFundings:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - userFundings
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_userNonFundingLedgerUpdates:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - userNonFundingLedgerUpdates
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_activeAssetCtx:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - activeAssetCtx
+        coin: *id001
+      required:
+      - type
+      - coin
+    Sub_activeAssetData:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - activeAssetData
+        user: *id005
+        coin: *id001
+      required:
+      - type
+      - user
+      - coin
+    Sub_userTwapSliceFills:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - userTwapSliceFills
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_userTwapHistory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - userTwapHistory
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_bbo:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - bbo
+        coin: *id001
+      required:
+      - type
+      - coin
+    Sub_spotState:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - spotState
+        user: *id005
+        isPortfolioMargin: *id006
+      required:
+      - type
+      - user
+    Sub_allDexsClearinghouseState:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - allDexsClearinghouseState
+        user: *id005
+      required:
+      - type
+      - user
+    Sub_outcomeMetaUpdates:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - outcomeMetaUpdates
+      required:
+      - type
+    Sub_fastAssetCtxs:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - fastAssetCtxs
+      required:
+      - type
+    Sub_l2:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - l2
+        c: *id001
+        s: *id004
+        m: *id004
+      required:
+      - type
+      - c
+    Sub_pac:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - pac
+      required:
+      - type
+    Sub_sac:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - sac
+      required:
+      - type
+    Sub_allMids:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - allMids
+        dex: *id001
+      required:
+      - type
+    Sub_allDexsAssetCtxs:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - allDexsAssetCtxs
+      required:
+      - type

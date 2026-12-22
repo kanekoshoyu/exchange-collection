@@ -1,0 +1,99 @@
+# Coinstore WS — authored expansion (2026-12-23)
+asyncapi: 3.0.0
+info:
+  title: Coinstore WebSocket API
+  version: authored-expanded-2026-12-23
+  description: 'AUTHORED EXPANSION 2026-12-23 from https://coinstore-openapi.github.io/en/. wss://ws.coinstore.com/s/ws. Subscribe
+    {op:SUB,channel:["{instrumentId}@trade"],id}; UNSUB to stop; min push 100ms. Channels by instrumentId: trade, kline@min_1
+    (periods), ticker, !@ticker (all), depth@20. GAP: payload schemas generic; private/auth channels not captured.'
+  x-authored: true
+  x-source: https://coinstore-openapi.github.io/en/
+  x-retrieved: '2026-12-23'
+  x-coverage: expanded-authored-generic-schemas
+servers:
+  production:
+    host: ws.coinstore.com
+    protocol: wss
+    pathname: /s/ws
+channels:
+  trade:
+    address: '{instrumentId}@trade'
+    summary: Trades
+    messages:
+      event:
+        name: tradeEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  kline:
+    address: '{instrumentId}@kline@{period}'
+    summary: Kline e.g. 4@kline@min_1
+    messages:
+      event:
+        name: klineEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  ticker:
+    address: '{instrumentId}@ticker'
+    summary: Ticker
+    messages:
+      event:
+        name: tickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  ticker_all:
+    address: '!@ticker'
+    summary: All tickers
+    messages:
+      event:
+        name: ticker_allEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  depth:
+    address: '{instrumentId}@depth@{levels}'
+    summary: Depth e.g. 4@depth@20
+    messages:
+      event:
+        name: depthEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+operations:
+  receive_trade:
+    action: receive
+    channel:
+      $ref: '#/channels/trade'
+    messages:
+    - $ref: '#/channels/trade/messages/event'
+  receive_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+    messages:
+    - $ref: '#/channels/kline/messages/event'
+  receive_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+    messages:
+    - $ref: '#/channels/ticker/messages/event'
+  receive_ticker_all:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker_all'
+    messages:
+    - $ref: '#/channels/ticker_all/messages/event'
+  receive_depth:
+    action: receive
+    channel:
+      $ref: '#/channels/depth'
+    messages:
+    - $ref: '#/channels/depth/messages/event'

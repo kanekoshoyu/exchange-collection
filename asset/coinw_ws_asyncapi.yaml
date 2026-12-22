@@ -1,0 +1,139 @@
+# CoinW WS — authored expansion (2026-12-23)
+asyncapi: 3.0.0
+info:
+  title: CoinW WebSocket API
+  version: authored-expanded-2026-12-23
+  description: 'AUTHORED EXPANSION 2026-12-23 from https://www.coinw.com/api-doc/en/. Spot public method1 Socket.IO wss://ws.futurescw.info?token=
+    (token via GET https://www.coinw.com/pusher/public-token), args spot/level2_20:{symbol}; method2 native wss://ws.futurescw.com
+    sub/unsub by numeric pairCode. Spot private wss://ws.futurescw.com. Futures public+private wss://ws.futurescw.com/perpum.
+    GAP: payload schemas generic; futures channel names verify in docs.'
+  x-authored: true
+  x-source: https://www.coinw.com/api-doc/en/common/spot-trade-information
+  x-retrieved: '2026-12-23'
+  x-coverage: expanded-authored-generic-schemas
+servers:
+  spot_native:
+    host: ws.futurescw.com
+    protocol: wss
+  spot_socketio:
+    host: ws.futurescw.info
+    protocol: wss
+    description: Socket.IO with ?token=
+  futures:
+    host: ws.futurescw.com
+    protocol: wss
+    pathname: /perpum
+channels:
+  spot_level2:
+    address: spot/level2_20:{symbol}
+    summary: Spot order book 20 levels (method1) / pairCode depth (method2)
+    messages:
+      event:
+        name: spot_level2Event
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  spot_ticker:
+    address: spot/ticker:{symbol}
+    summary: Spot ticker (verify channel name)
+    messages:
+      event:
+        name: spot_tickerEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  spot_trades:
+    address: spot/trades:{symbol}
+    summary: Spot trades (verify)
+    messages:
+      event:
+        name: spot_tradesEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  spot_kline:
+    address: spot/kline:{symbol}
+    summary: Spot klines (verify)
+    messages:
+      event:
+        name: spot_klineEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  spot_private:
+    address: private
+    summary: Spot private order/balance updates
+    messages:
+      event:
+        name: spot_privateEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  futures_public:
+    address: perpum public
+    summary: Futures ticker/depth/trades/klines (verify channel names)
+    messages:
+      event:
+        name: futures_publicEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+  futures_private:
+    address: perpum private
+    summary: Futures order/position/balance updates
+    messages:
+      event:
+        name: futures_privateEvent
+        payload:
+          type: object
+          additionalProperties: true
+          description: Generic payload in authored expansion; see official docs for fields.
+operations:
+  receive_spot_level2:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_level2'
+    messages:
+    - $ref: '#/channels/spot_level2/messages/event'
+  receive_spot_ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_ticker'
+    messages:
+    - $ref: '#/channels/spot_ticker/messages/event'
+  receive_spot_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_trades'
+    messages:
+    - $ref: '#/channels/spot_trades/messages/event'
+  receive_spot_kline:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_kline'
+    messages:
+    - $ref: '#/channels/spot_kline/messages/event'
+  receive_spot_private:
+    action: receive
+    channel:
+      $ref: '#/channels/spot_private'
+    messages:
+    - $ref: '#/channels/spot_private/messages/event'
+  receive_futures_public:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_public'
+    messages:
+    - $ref: '#/channels/futures_public/messages/event'
+  receive_futures_private:
+    action: receive
+    channel:
+      $ref: '#/channels/futures_private'
+    messages:
+    - $ref: '#/channels/futures_private/messages/event'

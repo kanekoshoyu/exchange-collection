@@ -1,0 +1,398 @@
+asyncapi: 3.0.0
+info:
+  title: BingX WebSocket API
+  version: v3-docs
+  description: 'Authored 2026-12-23 from official BingX-API/api-ai-skills WS references + references/websocket.md. No vendor AsyncAPI found. | EXPANDED 2026-12-23: dataType channels per market; account streams via listenKey on same sockets, event names generic - GAP.'
+  x-coverage: expanded-2026-12-23
+  x-source: https://bingx.com/en-us/api-docs (official api-ai-skills WS references)
+  x-retrieved: '2026-12-23'
+servers:
+  swap:
+    host: open-api-swap.bingx.com
+    protocol: wss
+    pathname: /swap-market
+    description: USDT-M swap market + account (listenKey query)
+  swap-vst:
+    host: vst-open-api-ws.bingx.com
+    protocol: wss
+    pathname: /swap-market
+    description: VST demo swap market (per developers.bingx.com); account/VST spot+cswap WS hosts not verified - GAP
+  spot:
+    host: open-api-ws.bingx.com
+    protocol: wss
+    pathname: /market
+    description: Spot market + account (listenKey query)
+  cswap:
+    host: open-api-cswap-ws.bingx.com
+    protocol: wss
+    pathname: /market
+    description: Coin-M market + account (listenKey query)
+channels:
+  swap-market:
+    address: /swap-market
+    description: 'swap-ws-market: subscribe {id,reqType:sub/unsub,dataType}. dataType formats: {symbol}@bookTicker, {symbol}@depth{level}@{interval}, {symbol}@incrDepth, {symbol}@kline_{interval}, {symbol}@lastPrice, {symbol}@markPrice, {symbol}@ticker, {symbol}@trade. All frames GZIP-compressed. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-market/api-reference.md. Payload field schemas per source response tables, not fully schematised - GAP.'
+    messages:
+      subscribe:
+        payload: &id001
+          type: object
+          required:
+          - id
+          - reqType
+          - dataType
+          properties:
+            id:
+              type: string
+              description: Unique request id
+            reqType:
+              type: string
+              enum:
+              - sub
+              - unsub
+            dataType:
+              type: string
+              description: Channel identifier, see channel description
+      data:
+        description: '{code,dataType,data} envelope (spot ACCOUNT_UPDATE INIT snapshot is bare payload - account channel).'
+        payload:
+          type: object
+          properties:
+            code:
+              type: integer
+            dataType:
+              type: string
+            data: {}
+  spot-market:
+    address: /market
+    description: 'spot-ws-market: subscribe {id,reqType:sub/unsub,dataType}. dataType formats: {symbol}@bookTicker, {symbol}@depth{level}, {symbol}@incrDepth, {symbol}@kline_{interval}, {symbol}@lastPrice, {symbol}@ticker, {symbol}@trade. All frames GZIP-compressed. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/spot-ws-market/api-reference.md. Payload field schemas per source response tables, not fully schematised - GAP.'
+    messages:
+      subscribe:
+        payload: *id001
+      data:
+        description: '{code,dataType,data} envelope (spot ACCOUNT_UPDATE INIT snapshot is bare payload - account channel).'
+        payload:
+          type: object
+          properties:
+            code:
+              type: integer
+            dataType:
+              type: string
+            data: {}
+  cswap-market:
+    address: /market
+    description: 'cswap-ws-market: subscribe {id,reqType:sub/unsub,dataType}. dataType formats: {symbol}@bookTicker, {symbol}@depth{level}, {symbol}@kline_{interval}, {symbol}@lastPrice, {symbol}@markPrice, {symbol}@ticker, {symbol}@trade. All frames GZIP-compressed. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/cswap-ws-market/api-reference.md. Payload field schemas per source response tables, not fully schematised - GAP.'
+    messages:
+      subscribe:
+        payload: *id001
+      data:
+        description: '{code,dataType,data} envelope (spot ACCOUNT_UPDATE INIT snapshot is bare payload - account channel).'
+        payload:
+          type: object
+          properties:
+            code:
+              type: integer
+            dataType:
+              type: string
+            data: {}
+  swap-account:
+    address: /swap-market
+    description: 'swap-ws-account: connect with ?listenKey=<key> (REST POST/PUT/DELETE /openApi/user/auth/userDataStream, 1h validity, extend ~30min). auto-pushed, no subscription. Events: ACCOUNT_UPDATE, TRADE_UPDATE, ACCOUNT_CONFIG_UPDATE, ForBiddenMsg, listenKeyExpired. GZIP frames. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/swap-ws-account/api-reference.md. Payload schemas not fully schematised - GAP.'
+    messages:
+      subscribe:
+        payload: *id001
+      event:
+        description: Account/order event; event type field e where present.
+        payload:
+          type: object
+  cswap-account:
+    address: /market
+    description: 'cswap-ws-account: connect with ?listenKey=<key> (REST POST/PUT/DELETE /openApi/user/auth/userDataStream, 1h validity, extend ~30min). auto-pushed, no subscription. Events: ACCOUNT_UPDATE, ORDER_TRADE_UPDATE, ACCOUNT_CONFIG_UPDATE, listenKeyExpired. GZIP frames. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/cswap-ws-account/api-reference.md. Payload schemas not fully schematised - GAP.'
+    messages:
+      subscribe:
+        payload: *id001
+      event:
+        description: Account/order event; event type field e where present.
+        payload:
+          type: object
+  spot-account:
+    address: /market
+    description: 'spot-ws-account: connect with ?listenKey=<key> (REST POST/PUT/DELETE /openApi/user/auth/userDataStream, 1h validity, extend ~30min). explicit subscribe per dataType. Events: spot.executionReport, ACCOUNT_UPDATE, public.listenKeyExpired. GZIP frames. Source: https://github.com/BingX-API/api-ai-skills/blob/main/skills/spot-ws-account/api-reference.md. Payload schemas not fully schematised - GAP.'
+    messages:
+      subscribe:
+        payload: *id001
+      event:
+        description: Account/order event; event type field e where present.
+        payload:
+          type: object
+  heartbeat:
+    address: /
+    description: 'Swap: server GZIP text "Ping" ~5s, reply text "Pong". Spot/Coin-M: server {"ping":id,"time":...}, reply {"pong":id,"time":...}. Limits: 200 topics/connection, 240 connections/IP (developers.bingx.com).'
+    messages:
+      ping:
+        payload: {}
+      pong:
+        payload: {}
+  spot-trade:
+    address: '{symbol}@trade'
+    summary: Trade
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  spot-kline:
+    address: '{symbol}@kline_{interval}'
+    summary: Kline
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  spot-depth:
+    address: '{symbol}@depth{level}'
+    summary: Depth
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  spot-ticker:
+    address: '{symbol}@ticker'
+    summary: 24h ticker
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  spot-lastPrice:
+    address: '{symbol}@lastPrice'
+    summary: Last price
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  spot-bookTicker:
+    address: '{symbol}@bookTicker'
+    summary: Book ticker
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-trade:
+    address: '{symbol}@trade'
+    summary: Trade
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-kline:
+    address: '{symbol}@kline_{interval}'
+    summary: Kline
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-depth:
+    address: '{symbol}@depth{level}'
+    summary: Depth
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-ticker:
+    address: '{symbol}@ticker'
+    summary: 24h ticker
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-lastPrice:
+    address: '{symbol}@lastPrice'
+    summary: Last price
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-bookTicker:
+    address: '{symbol}@bookTicker'
+    summary: Book ticker
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-trade:
+    address: '{symbol}@trade'
+    summary: Trade
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-kline:
+    address: '{symbol}@kline_{interval}'
+    summary: Kline
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-depth:
+    address: '{symbol}@depth{level}'
+    summary: Depth
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-ticker:
+    address: '{symbol}@ticker'
+    summary: 24h ticker
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-lastPrice:
+    address: '{symbol}@lastPrice'
+    summary: Last price
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-bookTicker:
+    address: '{symbol}@bookTicker'
+    summary: Book ticker
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  swap-markPrice:
+    address: '{symbol}@markPrice'
+    summary: Swap mark price
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+  cswap-markPrice:
+    address: '{symbol}@markPrice'
+    summary: Coin-M mark price
+    messages:
+      event:
+        name: event
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  subscribe-swap-market:
+    action: send
+    channel:
+      $ref: '#/channels/swap-market'
+    messages:
+    - $ref: '#/channels/swap-market/messages/subscribe'
+  receive-swap-market:
+    action: receive
+    channel:
+      $ref: '#/channels/swap-market'
+    messages:
+    - $ref: '#/channels/swap-market/messages/data'
+  subscribe-spot-market:
+    action: send
+    channel:
+      $ref: '#/channels/spot-market'
+    messages:
+    - $ref: '#/channels/spot-market/messages/subscribe'
+  receive-spot-market:
+    action: receive
+    channel:
+      $ref: '#/channels/spot-market'
+    messages:
+    - $ref: '#/channels/spot-market/messages/data'
+  subscribe-cswap-market:
+    action: send
+    channel:
+      $ref: '#/channels/cswap-market'
+    messages:
+    - $ref: '#/channels/cswap-market/messages/subscribe'
+  receive-cswap-market:
+    action: receive
+    channel:
+      $ref: '#/channels/cswap-market'
+    messages:
+    - $ref: '#/channels/cswap-market/messages/data'
+  subscribe-swap-account:
+    action: send
+    channel:
+      $ref: '#/channels/swap-account'
+    messages:
+    - $ref: '#/channels/swap-account/messages/subscribe'
+  receive-swap-account:
+    action: receive
+    channel:
+      $ref: '#/channels/swap-account'
+    messages:
+    - $ref: '#/channels/swap-account/messages/event'
+  subscribe-cswap-account:
+    action: send
+    channel:
+      $ref: '#/channels/cswap-account'
+    messages:
+    - $ref: '#/channels/cswap-account/messages/subscribe'
+  receive-cswap-account:
+    action: receive
+    channel:
+      $ref: '#/channels/cswap-account'
+    messages:
+    - $ref: '#/channels/cswap-account/messages/event'
+  subscribe-spot-account:
+    action: send
+    channel:
+      $ref: '#/channels/spot-account'
+    messages:
+    - $ref: '#/channels/spot-account/messages/subscribe'
+  receive-spot-account:
+    action: receive
+    channel:
+      $ref: '#/channels/spot-account'
+    messages:
+    - $ref: '#/channels/spot-account/messages/event'
+  receive-ping:
+    action: receive
+    channel:
+      $ref: '#/channels/heartbeat'
+    messages:
+    - $ref: '#/channels/heartbeat/messages/ping'
+  send-pong:
+    action: send
+    channel:
+      $ref: '#/channels/heartbeat'
+    messages:
+    - $ref: '#/channels/heartbeat/messages/pong'

@@ -1,0 +1,97 @@
+# PerpCity WS — authored from official Bot API docs 2026-12-23.
+asyncapi: 3.0.0
+info:
+  title: PerpCity Bot API WebSocket
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from official https://docs.perp.city/bot-api + /bot-api/authentication. Connect wss://bot-api.perp.city/ws
+    (testnet testnet-bot-api.perp.city), within 10s send {"api_key":"pc_bot_..."} -> {"status":"authenticated"}, invalid/expired
+    closes 4001. Subscribe {"method":"subscribe","channel":"prices","markets":["0x...","*"]} or {"method":"subscribe","channel":"trades"};
+    unsubscribe same fields. Data frames {"channel":...,"data":...}; heartbeat {"type":"heartbeat"} every 30s. Payloads envelope-typed.
+  x-source: https://docs.perp.city/bot-api
+  x-retrieved: '2026-12-23'
+servers:
+  mainnet:
+    host: bot-api.perp.city
+    protocol: wss
+    pathname: /ws
+  testnet:
+    host: testnet-bot-api.perp.city
+    protocol: wss
+    pathname: /ws
+channels:
+  prices:
+    address: prices
+    summary: Live prices per market (markets list or *)
+    messages:
+      event:
+        name: pricesEvent
+        payload:
+          type: object
+          properties:
+            channel: &id001
+              type: string
+            data:
+              type: object
+              additionalProperties: true
+      subscribe:
+        name: pricesSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  trades:
+    address: trades
+    summary: Live trades
+    messages:
+      event:
+        name: tradesEvent
+        payload:
+          type: object
+          properties:
+            channel: *id001
+            data:
+              type: object
+              additionalProperties: true
+      subscribe:
+        name: tradesSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+  control:
+    address: control
+    summary: Auth/subscribe/unsubscribe/heartbeat
+    messages:
+      event:
+        name: controlEvent
+        payload:
+          type: object
+          additionalProperties: true
+      subscribe:
+        name: controlSubscribe
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  receive_prices:
+    action: receive
+    channel:
+      $ref: '#/channels/prices'
+  send_prices:
+    action: send
+    channel:
+      $ref: '#/channels/prices'
+  receive_trades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+  send_trades:
+    action: send
+    channel:
+      $ref: '#/channels/trades'
+  receive_control:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+  send_control:
+    action: send
+    channel:
+      $ref: '#/channels/control'

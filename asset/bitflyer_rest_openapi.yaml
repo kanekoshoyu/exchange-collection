@@ -1,0 +1,1491 @@
+# Authored from official docs https://lightning.bitflyer.com/docs (fetched 2026-12-23 HKT). No vendor OpenAPI. Deprecated: none listed; Lightning FX terminated 2024-03-28, Crypto CFD compatible.
+openapi: 3.0.3
+info:
+  title: bitFlyer Lightning HTTP API
+  version: v1
+  description: 'Authored from official docs https://lightning.bitflyer.com/docs (fetched 2026-12-23 HKT); no vendor OpenAPI
+    published. Public API needs no key; Private API: ACCESS-KEY, ACCESS-TIMESTAMP (Unix), ACCESS-SIGN = HMAC-SHA256(secret,
+    timestamp+method+path+body) hex. Limits: 500 queries/5min per IP, 500/5min private, 300/5min total for sendchildorder+sendparentorder+cancelallchildorders.
+    Lightning FX terminated 2024-03-28; bitFlyer Crypto CFD API-compatible (market_type FX, FX_BTC_JPY). Response schemas
+    from documented examples, additionalProperties allowed.'
+servers:
+- url: https://api.bitflyer.com
+  description: Japan / U.S. / Europe endpoint (same URL documented for all three)
+paths:
+  /v1/getmarkets:
+    get:
+      summary: Market List
+      operationId: get_v1_getmarkets
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: &id001
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    product_code:
+                      type: string
+                    market_type:
+                      type: string
+                      description: Spot or FX (bitFlyer Crypto CFD keeps FX / FX_BTC_JPY).
+      security: []
+  /v1/markets:
+    get:
+      summary: Market List (alias path documented alongside getmarkets)
+      operationId: get_v1_markets
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id001
+      security: []
+  /v1/getmarkets/usa:
+    get:
+      summary: Market List (USA)
+      operationId: get_v1_getmarkets_usa
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id001
+      security: []
+  /v1/markets/usa:
+    get:
+      summary: Market List USA (alias)
+      operationId: get_v1_markets_usa
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id001
+      security: []
+  /v1/getmarkets/eu:
+    get:
+      summary: Market List (Europe)
+      operationId: get_v1_getmarkets_eu
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id001
+      security: []
+  /v1/markets/eu:
+    get:
+      summary: Market List Europe (alias)
+      operationId: get_v1_markets_eu
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id001
+      security: []
+  /v1/getboard:
+    get:
+      summary: Order Book
+      operationId: get_v1_getboard
+      parameters:
+      - &id002
+        name: product_code
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Product code from Market List; check Regions for availability.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: &id003
+                type: object
+                additionalProperties: true
+                properties:
+                  mid_price:
+                    type: number
+                  bids:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        price:
+                          type: number
+                        size:
+                          type: number
+                  asks:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        price:
+                          type: number
+                        size:
+                          type: number
+      security: []
+  /v1/board:
+    get:
+      summary: Order Book (alias)
+      operationId: get_v1_board
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id003
+      security: []
+  /v1/getticker:
+    get:
+      summary: Ticker
+      operationId: get_v1_getticker
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: &id004
+                type: object
+                additionalProperties: true
+                properties:
+                  tick_id:
+                    type: number
+                  best_bid:
+                    type: number
+                  best_ask:
+                    type: number
+                  best_bid_size:
+                    type: number
+                  best_ask_size:
+                    type: number
+                  total_bid_depth:
+                    type: number
+                  total_ask_depth:
+                    type: number
+                  market_bid_size:
+                    type: number
+                  market_ask_size:
+                    type: number
+                  ltp:
+                    type: number
+                  volume:
+                    type: number
+                  volume_by_product:
+                    type: number
+                  product_code:
+                    type: string
+                  state:
+                    type: string
+                  timestamp:
+                    type: string
+      security: []
+  /v1/ticker:
+    get:
+      summary: Ticker (alias)
+      operationId: get_v1_ticker
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id004
+      security: []
+  /v1/getexecutions:
+    get:
+      summary: Execution History
+      operationId: get_v1_getexecutions
+      description: before limited to most recent 31 days (since 2018-12-19).
+      parameters:
+      - *id002
+      - &id005
+        name: count
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Number of results; default 100 (Pagination).
+      - &id006
+        name: before
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Data with id lower than this value.
+      - &id007
+        name: after
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Data with id higher than this value.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: &id008
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    side:
+                      type: string
+                    price:
+                      type: number
+                    size:
+                      type: number
+                    exec_date:
+                      type: string
+                    buy_child_order_acceptance_id:
+                      type: string
+                    sell_child_order_acceptance_id:
+                      type: string
+      security: []
+  /v1/executions:
+    get:
+      summary: Execution History (alias)
+      operationId: get_v1_executions
+      parameters:
+      - *id002
+      - *id005
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id008
+      security: []
+  /v1/getboardstate:
+    get:
+      summary: Orderbook status
+      operationId: get_v1_getboardstate
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  health:
+                    type: string
+                    enum:
+                    - NORMAL
+                    - BUSY
+                    - VERY BUSY
+                    - SUPER BUSY
+                    - NO ORDER
+                    - STOP
+                  state:
+                    type: string
+                    enum:
+                    - RUNNING
+                    - CLOSED
+                    - STARTING
+                    - PREOPEN
+                    - CIRCUIT BREAK
+                  data:
+                    type: object
+                    additionalProperties: true
+      security: []
+  /v1/gethealth:
+    get:
+      summary: Exchange status
+      operationId: get_v1_gethealth
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - NORMAL
+                    - BUSY
+                    - VERY BUSY
+                    - SUPER BUSY
+                    - STOP
+      security: []
+  /v1/getfundingrate:
+    get:
+      summary: Funding rate
+      operationId: get_v1_getfundingrate
+      parameters:
+      - name: product_code
+        in: query
+        required: true
+        schema:
+          type: string
+        description: FX market_type product (FX_BTC_JPY); cannot be omitted.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  current_funding_rate:
+                    type: number
+                  next_funding_rate_settledate:
+                    type: string
+      security: []
+  /v1/getfundingratehistory:
+    get:
+      summary: Funding rate history
+      operationId: get_v1_getfundingratehistory
+      parameters:
+      - name: product_code
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Start datetime; oldest count records on/after, returned descending.
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: count
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Default 100, maximum 500.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    calculation_date:
+                      type: string
+                    settlement_date:
+                      type: string
+                    rate:
+                      type: number
+      security: []
+  /v1/getcorporateleverage:
+    get:
+      summary: Max leverage for corporate accounts
+      operationId: get_v1_getcorporateleverage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  current_max:
+                    type: number
+                  current_startdate:
+                    type: string
+                  next_max:
+                    type: number
+                  next_startdate:
+                    type: string
+      security: []
+  /v1/getchats:
+    get:
+      summary: Chat (Japan)
+      operationId: get_v1_getchats
+      parameters:
+      - name: from_date
+        in: query
+        required: false
+        schema:
+          type: string
+        description: New messages after this date; default previous 5 days.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: &id009
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    nickname:
+                      type: string
+                    message:
+                      type: string
+                    date:
+                      type: string
+      security: []
+  /v1/getchats/usa:
+    get:
+      summary: Chat (USA)
+      operationId: get_v1_getchats_usa
+      parameters:
+      - name: from_date
+        in: query
+        required: false
+        schema:
+          type: string
+        description: New messages after this date; default previous 5 days.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id009
+      security: []
+  /v1/getchats/eu:
+    get:
+      summary: Chat (Europe)
+      operationId: get_v1_getchats_eu
+      parameters:
+      - name: from_date
+        in: query
+        required: false
+        schema:
+          type: string
+        description: New messages after this date; default previous 5 days.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: *id009
+      security: []
+  /v1/me/getpermissions:
+    get:
+      summary: Get API Key Permissions
+      operationId: get_v1_me_getpermissions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getbalance:
+    get:
+      summary: Get Account Asset Balance
+      operationId: get_v1_me_getbalance
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    currency_code:
+                      type: string
+                    amount:
+                      type: number
+                    available:
+                      type: number
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getcollateral:
+    get:
+      summary: Get Margin Status
+      operationId: get_v1_me_getcollateral
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  collateral:
+                    type: number
+                  open_position_pnl:
+                    type: number
+                  require_collateral:
+                    type: number
+                  keep_rate:
+                    type: number
+                  margin_call_amount:
+                    type: number
+                  margin_call_due_date:
+                    type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getcollateralaccounts:
+    get:
+      summary: Get margin deposits by currency
+      operationId: get_v1_me_getcollateralaccounts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    currency_code:
+                      type: string
+                    amount:
+                      type: number
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getaddresses:
+    get:
+      summary: Get Crypto Assets Deposit Addresses
+      operationId: get_v1_me_getaddresses
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    type:
+                      type: string
+                    currency_code:
+                      type: string
+                    address:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getcoinins:
+    get:
+      summary: Get Crypto Assets Deposit History
+      operationId: get_v1_me_getcoinins
+      parameters: &id010
+      - *id005
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    order_id:
+                      type: string
+                    currency_code:
+                      type: string
+                    amount:
+                      type: number
+                    address:
+                      type: string
+                    tx_hash:
+                      type: string
+                    status:
+                      type: string
+                      enum:
+                      - PENDING
+                      - COMPLETED
+                    event_date:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getcoinouts:
+    get:
+      summary: Get Crypto Assets Transaction History
+      operationId: get_v1_me_getcoinouts
+      parameters: *id010
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    order_id:
+                      type: string
+                    currency_code:
+                      type: string
+                    amount:
+                      type: number
+                    address:
+                      type: string
+                    tx_hash:
+                      type: string
+                    fee:
+                      type: number
+                    additional_fee:
+                      type: number
+                    status:
+                      type: string
+                    event_date:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getbankaccounts:
+    get:
+      summary: Get Summary of Bank Accounts
+      operationId: get_v1_me_getbankaccounts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    is_verified:
+                      type: boolean
+                    bank_name:
+                      type: string
+                    branch_name:
+                      type: string
+                    account_type:
+                      type: string
+                    account_number:
+                      type: string
+                    account_name:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getdeposits:
+    get:
+      summary: Get Cash Deposits
+      operationId: get_v1_me_getdeposits
+      parameters: *id010
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    order_id:
+                      type: string
+                    currency_code:
+                      type: string
+                    amount:
+                      type: number
+                    status:
+                      type: string
+                    event_date:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/withdraw:
+    post:
+      summary: Withdrawing Funds
+      operationId: post_v1_me_withdraw
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                currency_code:
+                  type: string
+                  description: Required; currently only JPY for Japanese accounts.
+                bank_account_id:
+                  type: integer
+                amount:
+                  type: number
+                code:
+                  type: string
+                  description: Two-factor authentication code.
+              required:
+              - currency_code
+              - bank_account_id
+              - amount
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  message_id:
+                    type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getwithdrawals:
+    get:
+      summary: Get Deposit Cancellation History
+      operationId: get_v1_me_getwithdrawals
+      parameters:
+      - *id005
+      - *id006
+      - *id007
+      - name: message_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    order_id:
+                      type: string
+                    currency_code:
+                      type: string
+                    amount:
+                      type: number
+                    status:
+                      type: string
+                    event_date:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/sendchildorder:
+    post:
+      summary: Send a New Order
+      operationId: post_v1_me_sendchildorder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                product_code:
+                  type: string
+                child_order_type:
+                  type: string
+                  enum:
+                  - LIMIT
+                  - MARKET
+                side:
+                  type: string
+                  enum:
+                  - BUY
+                  - SELL
+                price:
+                  type: number
+                  description: Required for LIMIT.
+                size:
+                  type: number
+                minute_to_expire:
+                  type: integer
+                  description: Max 43200 (30 days); default 43200.
+                time_in_force:
+                  type: string
+                  enum:
+                  - GTC
+                  - IOC
+                  - FOK
+                  default: GTC
+              required:
+              - product_code
+              - child_order_type
+              - side
+              - size
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  child_order_acceptance_id:
+                    type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/cancelchildorder:
+    post:
+      summary: Cancel Order
+      operationId: post_v1_me_cancelchildorder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                product_code:
+                  type: string
+                child_order_id:
+                  type: string
+                child_order_acceptance_id:
+                  type: string
+              required:
+              - product_code
+              description: Specify either child_order_id or child_order_acceptance_id.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/sendparentorder:
+    post:
+      summary: Submit New Parent Order (Special order)
+      operationId: post_v1_me_sendparentorder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                order_method:
+                  type: string
+                  enum:
+                  - SIMPLE
+                  - IFD
+                  - OCO
+                  - IFDOCO
+                  default: SIMPLE
+                minute_to_expire:
+                  type: integer
+                time_in_force:
+                  type: string
+                  enum:
+                  - GTC
+                  - IOC
+                  - FOK
+                parameters:
+                  type: array
+                  items: &id011
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      product_code:
+                        type: string
+                      condition_type:
+                        type: string
+                        enum:
+                        - LIMIT
+                        - MARKET
+                        - STOP
+                        - STOP_LIMIT
+                        - TRAIL
+                      side:
+                        type: string
+                        enum:
+                        - BUY
+                        - SELL
+                      size:
+                        type: number
+                      price:
+                        type: number
+                        description: Required for LIMIT/STOP_LIMIT.
+                      trigger_price:
+                        type: number
+                        description: Required for STOP/STOP_LIMIT.
+                      offset:
+                        type: integer
+                        description: Trail width, positive integer; required for TRAIL.
+                    required:
+                    - product_code
+                    - condition_type
+                    - side
+                    - size
+              required:
+              - parameters
+              description: 'parameters length: SIMPLE 1, IFD 2, OCO 2, IFDOCO 3.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  parent_order_acceptance_id:
+                    type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/cancelparentorder:
+    post:
+      summary: Cancel parent order
+      operationId: post_v1_me_cancelparentorder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                product_code:
+                  type: string
+                parent_order_id:
+                  type: string
+                parent_order_acceptance_id:
+                  type: string
+              required:
+              - product_code
+              description: Specify only one of parent_order_id / parent_order_acceptance_id.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/cancelallchildorders:
+    post:
+      summary: Cancel All Orders
+      operationId: post_v1_me_cancelallchildorders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                product_code:
+                  type: string
+              required:
+              - product_code
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getchildorders:
+    get:
+      summary: List Orders
+      operationId: get_v1_me_getchildorders
+      description: Orders never executed then invalidated are excluded even for CANCELED/EXPIRED/REJECTED.
+      parameters:
+      - *id002
+      - *id005
+      - *id006
+      - *id007
+      - name: child_order_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+          - CANCELED
+          - EXPIRED
+          - REJECTED
+      - name: child_order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: child_order_acceptance_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: parent_order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    child_order_id:
+                      type: string
+                    product_code:
+                      type: string
+                    side:
+                      type: string
+                    child_order_type:
+                      type: string
+                    price:
+                      type: number
+                    average_price:
+                      type: number
+                    size:
+                      type: number
+                    child_order_state:
+                      type: string
+                    expire_date:
+                      type: string
+                    child_order_date:
+                      type: string
+                    child_order_acceptance_id:
+                      type: string
+                    outstanding_size:
+                      type: number
+                    cancel_size:
+                      type: number
+                    executed_size:
+                      type: number
+                    total_commission:
+                      type: number
+                    time_in_force:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getparentorders:
+    get:
+      summary: List Parent Orders
+      operationId: get_v1_me_getparentorders
+      parameters:
+      - *id002
+      - *id005
+      - *id006
+      - *id007
+      - name: parent_order_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+          - CANCELED
+          - EXPIRED
+          - REJECTED
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    parent_order_id:
+                      type: string
+                    product_code:
+                      type: string
+                    side:
+                      type: string
+                    parent_order_type:
+                      type: string
+                    price:
+                      type: number
+                    average_price:
+                      type: number
+                    size:
+                      type: number
+                    parent_order_state:
+                      type: string
+                    expire_date:
+                      type: string
+                    parent_order_date:
+                      type: string
+                    parent_order_acceptance_id:
+                      type: string
+                    outstanding_size:
+                      type: number
+                    cancel_size:
+                      type: number
+                    executed_size:
+                      type: number
+                    total_commission:
+                      type: number
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getparentorder:
+    get:
+      summary: Get Parent Order Details
+      operationId: get_v1_me_getparentorder
+      description: Specify either parent_order_id or parent_order_acceptance_id.
+      parameters:
+      - name: parent_order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: parent_order_acceptance_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  id:
+                    type: integer
+                  parent_order_id:
+                    type: string
+                  order_method:
+                    type: string
+                  expire_date:
+                    type: integer
+                  parameters:
+                    type: array
+                    items: *id011
+                  parent_order_acceptance_id:
+                    type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getexecutions:
+    get:
+      summary: List Executions
+      operationId: get_v1_me_getexecutions
+      parameters:
+      - *id002
+      - *id005
+      - *id006
+      - *id007
+      - name: child_order_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: child_order_acceptance_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    child_order_id:
+                      type: string
+                    side:
+                      type: string
+                    price:
+                      type: number
+                    size:
+                      type: number
+                    commission:
+                      type: number
+                    exec_date:
+                      type: string
+                    child_order_acceptance_id:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getbalancehistory:
+    get:
+      summary: List Balance History
+      operationId: get_v1_me_getbalancehistory
+      parameters:
+      - name: currency_code
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Default JPY.
+      - *id005
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    trade_date:
+                      type: string
+                    event_date:
+                      type: string
+                    product_code:
+                      type: string
+                    currency_code:
+                      type: string
+                    trade_type:
+                      type: string
+                    price:
+                      type: number
+                    amount:
+                      type: number
+                    quantity:
+                      type: number
+                    commission:
+                      type: number
+                    balance:
+                      type: number
+                    order_id:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getpositions:
+    get:
+      summary: Get Open Interest Summary
+      operationId: get_v1_me_getpositions
+      parameters:
+      - name: product_code
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Currently supports bitFlyer Crypto CFD.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    product_code:
+                      type: string
+                    side:
+                      type: string
+                    price:
+                      type: number
+                    size:
+                      type: number
+                    commission:
+                      type: number
+                    swap_point_accumulate:
+                      type: number
+                    require_collateral:
+                      type: number
+                    open_date:
+                      type: string
+                    leverage:
+                      type: number
+                    pnl:
+                      type: number
+                    sfd:
+                      type: number
+                    funding_fees:
+                      type: number
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/getcollateralhistory:
+    get:
+      summary: Get Margin Change History
+      operationId: get_v1_me_getcollateralhistory
+      parameters: *id010
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    currency_code:
+                      type: string
+                    change:
+                      type: number
+                    amount:
+                      type: number
+                    reason_code:
+                      type: string
+                    date:
+                      type: string
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+  /v1/me/gettradingcommission:
+    get:
+      summary: Get Trading Commission
+      operationId: get_v1_me_gettradingcommission
+      parameters:
+      - *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  commission_rate:
+                    type: number
+      security:
+      - accessKey: []
+        accessTimestamp: []
+        accessSign: []
+components:
+  securitySchemes:
+    accessKey:
+      type: apiKey
+      in: header
+      name: ACCESS-KEY
+    accessTimestamp:
+      type: apiKey
+      in: header
+      name: ACCESS-TIMESTAMP
+    accessSign:
+      type: apiKey
+      in: header
+      name: ACCESS-SIGN
+      description: HMAC-SHA256(secret, ACCESS-TIMESTAMP + HTTP method + request path + request body), hex.

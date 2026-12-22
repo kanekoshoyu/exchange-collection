@@ -1,0 +1,4448 @@
+# Bitso REST — authored OpenAPI from official guides + vendor margin fragments. See ../README.md
+openapi: 3.0.3
+info:
+  title: Bitso Trading REST API (v3/v4 + RFQ + Margin)
+  version: v3/v4
+  description: 'AUTHORED 2026-12-23 from official Trading guides at docs.bitso.com/bitso-api/docs/*.md (llms.txt index) merged
+    with official vendor OpenAPI fragments for Margin Trading reference pages (x-vendor-openapi-fragment:true). No single
+    vendor OpenAPI for Trading v3/v4 found. Scope: Trading only — Payouts/Pay-Ins and Juno are separate vendor projects, excluded.
+    Withdrawals/fundings now live in Payouts project per current docs. Auth private: Authorization header "Bitso <key>:<nonce>:<signature>",
+    HMAC-SHA256 over nonce+METHOD+path+body (see create-signed-requests guide); modelled as one apiKey header scheme. Servers:
+    guides show stage.bitso.com/api/v3|v4 and api.bitso.com/rfq|margin; vendor testing guide says production removes stage/sandbox
+    word (example bitso.com/api/v3/withdrawals), while ledger guide uses api.bitso.com/v3 — discrepancy flagged, both patterns
+    listed. Rate limits: public 60/min/IP, private 300/min/account (verified).'
+  x-authored: true
+  x-source: https://docs.bitso.com/bitso-api/llms.txt
+  x-retrieved: '2026-12-23'
+servers:
+- url: https://bitso.com/api
+  description: Production per vendor testing guide (paths /v3,/v4)
+- url: https://api.bitso.com
+  description: RFQ (/rfq/v1) and Margin (/margin_trading) per vendor guides/fragments; ledger guide also uses api.bitso.com/v3
+- url: https://stage.bitso.com/api
+  description: Testing/stage as shown in guides
+- url: https://api-sandbox.bitso.com/api
+  description: Sandbox per general concepts
+paths:
+  /v3/available_books:
+    get:
+      summary: List Available Books
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-available-books.md
+      x-public: true
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        default_chart:
+                          type: string
+                          description: 'Price chart that provides information about the current and past state of the market.
+                            Possible values: depth, candle, hollow, line, and trading view.'
+                        minimum_price:
+                          type: string
+                          description: The minimum price when placing an order.
+                        margin_enabled:
+                          type: boolean
+                          description: Indicates whether margin trading is enabled for this book.
+                        fees:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            flat_rate:
+                              type: object
+                              additionalProperties: true
+                              properties:
+                                maker:
+                                  type: string
+                                taker:
+                                  type: string
+                            structure:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: true
+                                properties:
+                                  volume:
+                                    type: string
+                                  maker:
+                                    type: string
+                                  taker:
+                                    type: string
+                          description: The fee structure applied in the book. See the table below for its description.
+                        maximum_price:
+                          type: string
+                          description: The maximum price when placing an order.
+                        book:
+                          type: string
+                          description: The order book symbol
+                        minimum_value:
+                          type: string
+                          description: The minimum value amount (amount\*price) when placing an order.
+                        maximum_amount:
+                          type: string
+                          description: The maximum amount of major when placing an order.
+                        maximum_value:
+                          type: string
+                          description: The maximum value amount (amount\*price) when placing an order.
+                        minimum_amount:
+                          type: string
+                          description: The minimum amount of major when placing an order.
+                        tick_size:
+                          type: string
+                          description: The minimum price difference that must exist at all times between consecutive bid and
+                            offer prices in the order book. In other words, it is the minimum increment in which prices can
+                            change in the order book.
+                        flat_rate:
+                          type: object
+                          description: Acts as a fallback mechanism that specifies the fees to apply to makers and takers
+                            in case a fee structure is not defined for the book.
+                        structure:
+                          type: array
+                          items: {}
+                          description: Describes the fee tiers defined based on the volume traded. For example, in the payload
+                            shown, the first tier goes from 0 to 1,500,000, the second from 1,500,001 to 2,000,000, and so
+                            forth. Increasing your trading volume lowers fees only if it reaches the next tier. Every tier
+                            shows the fee applied to makers and takers as a decimal, and the volume figures reported are denominated
+                            in the minor currency.
+              example:
+                payload:
+                - default_chart: candle
+                  minimum_price: '500'
+                  margin_enabled: true
+                  fees:
+                    flat_rate:
+                      maker: '0.500'
+                      taker: '0.650'
+                    structure:
+                    - volume: '1500000'
+                      maker: '0.00500'
+                      taker: '0.00650'
+                    - volume: '2000000'
+                      maker: '0.00490'
+                      taker: '0.00637'
+                    - volume: '5000000'
+                      maker: '0.00480'
+                      taker: '0.00624'
+                    - volume: '7000000'
+                      maker: '0.00440'
+                      taker: '0.00572'
+                    - volume: '10000000'
+                      maker: '0.00420'
+                      taker: '0.00546'
+                    - volume: '15000000'
+                      maker: '0.00400'
+                      taker: '0.00520'
+                    - volume: '35000000'
+                      maker: '0.00370'
+                      taker: '0.00481'
+                    - volume: '50000000'
+                      maker: '0.00300'
+                      taker: '0.00390'
+                    - volume: '150000000'
+                      maker: '0.00200'
+                      taker: '0.00260'
+                    - volume: '250000000'
+                      maker: '0.00100'
+                      taker: '0.00130'
+                    - volume: '9999999999'
+                      maker: '0.0005'
+                      taker: '0.00130'
+                  maximum_price: '16000000'
+                  book: btc_mxn
+                  minimum_value: '5'
+                  maximum_amount: '500'
+                  maximum_value: '50000000'
+                  minimum_amount: '.000075'
+                  tick_size: '0.01'
+                - default_chart: candle
+                  minimum_price: '0.00000100'
+                  margin_enabled: false
+                  fees:
+                    flat_rate:
+                      maker: '0.075'
+                      taker: '0.098'
+                    structure:
+                    - volume: '8'
+                      maker: '0.00075'
+                      taker: '0.00098'
+                    - volume: '10'
+                      maker: '0.00072'
+                      taker: '0.00094'
+                    - volume: '18'
+                      maker: '0.00071'
+                      taker: '0.00092'
+                    - volume: '30'
+                      maker: '0.00070'
+                      taker: '0.00091'
+                    - volume: '45'
+                      maker: '0.00067'
+                      taker: '0.00087'
+                    - volume: '65'
+                      maker: '0.00065'
+                      taker: '0.00085'
+                    - volume: '180'
+                      maker: '0.00063'
+                      taker: '0.00082'
+                    - volume: '500'
+                      maker: '0.00059'
+                      taker: '0.00077'
+                    - volume: '950'
+                      maker: '0.00055'
+                      taker: '0.00072'
+                    - volume: '9999999999'
+                      maker: '0.00050'
+                      taker: '0.00065'
+                  maximum_price: '5000.00000000'
+                  book: eth_btc
+                  minimum_value: '0.00000100'
+                  maximum_amount: '1000.00000000'
+                  maximum_value: '2000.00000000'
+                  minimum_amount: '0.00000100'
+                  tick_size: '0.00000001'
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+  /v3/ticker:
+    get:
+      summary: Get Ticker
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/ticker.md
+      x-public: true
+      parameters:
+      - name: book
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Specifies which book to use.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  high:
+                    type: string
+                    description: The last-24-hour price high.
+                  last:
+                    type: string
+                    description: The last-traded price.
+                  created_at:
+                    type: string
+                    description: The date and time when the service generated the ticker.
+                  book:
+                    type: string
+                    description: The order book symbol.
+                  volume:
+                    type: string
+                    description: The last-24-hour volume.
+                  vwap:
+                    type: string
+                    description: The last-24-hour-volume-weighted average price ([vwap](https://en.wikipedia.org/wiki/Volume-weighted_average_price)).
+                  low:
+                    type: string
+                    description: The last-24-hour price low.
+                  ask:
+                    type: string
+                    description: The lowest sell order.
+                  bid:
+                    type: string
+                    description: The highest buy order.
+                  change_24:
+                    type: string
+                    description: The price variation during the last 24 hours
+                  rolling_average_change:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      '6':
+                        type: string
+                    description: 'The unweighted arithmetic average (mean) of the price change (percentage) during the previous
+                      six hours, also known as moving average change. A data point is obtained during six one-hour periods
+                      in the following way: The percentage of price change during h1 and h2 is p1, the one during h2 and h3
+                      is p2, and so forth until the period between h6 and h7, which yields p6. The unweighted arithmetic average
+                      of these six readings is what the endpoint reports.'
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+  /v3/order_book:
+    get:
+      summary: List Order Book
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-order-book.md
+      x-public: true
+      parameters:
+      - name: aggregate
+        in: query
+        required: false
+        schema:
+          type: string
+          default: 'true'
+        description: Specifies whether the response should aggregate orders by price.
+      - name: book
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Specifies the book to use.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      asks:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            book:
+                              type: string
+                            price:
+                              type: string
+                            amount:
+                              type: string
+                        description: The list of open asks.
+                      bids:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            book:
+                              type: string
+                            price:
+                              type: string
+                            amount:
+                              type: string
+                        description: The list of open bids.
+                      updated_at:
+                        type: string
+                        description: The date and time when the service last updated the order.
+                      sequence:
+                        type: string
+                        description: An increasing integer value for each order book update.
+                      amount:
+                        type: string
+                        description: The major amount in the order.
+                      book:
+                        type: string
+                        description: The order book symbol.
+                      price:
+                        type: string
+                        description: The price per unit of major.
+                      oid:
+                        type: string
+                        description: The order's ID.
+              example:
+                success: true
+                payload:
+                  asks:
+                  - book: btc_mxn
+                    price: '5632.24'
+                    amount: '1.34491802'
+                  - book: btc_mxn
+                    price: '5633.44'
+                    amount: '0.4259'
+                  - book: btc_mxn
+                    price: '5642.14'
+                    amount: '1.21642'
+                  bids:
+                  - book: btc_mxn
+                    price: '6123.55'
+                    amount: '1.12560000'
+                  - book: btc_mxn
+                    price: '6121.55'
+                    amount: '2.23976'
+                  updated_at: '2016-04-08T17:52:31.000+00:00'
+                  sequence: '27214'
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+  /v3/trades:
+    get:
+      summary: List Trades
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-trades.md
+      x-public: true
+      parameters:
+      - name: book
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Specifies which book to use.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          default: '25'
+        description: Specifies the number of objects to return. Maximum is 100.
+      - name: marker
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies to return older or newer objects (depending on the value of the sort parameter) than the object
+          with the given ID.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: desc
+        description: 'Specifies the ordering direction of returned objects. Valid values: asc, desc.'
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        book:
+                          type: string
+                          description: The order book symbol.
+                        created_at:
+                          type: string
+                          description: The date and time when the service executed the trade.
+                        amount:
+                          type: string
+                          description: The major amount transacted.
+                        maker_side:
+                          type: string
+                          description: An indicator of the maker order side (maker order is the order that was opened in the
+                            order book).
+                        price:
+                          type: string
+                          description: The price per unit of major.
+                        tid:
+                          type: integer
+                          description: The trade's ID.
+              example:
+                success: true
+                payload:
+                - book: btc_mxn
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  amount: '0.02000000'
+                  maker_side: buy
+                  price: '5545.01'
+                  tid: 55845
+                - book: btc_mxn
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  amount: '0.33723939'
+                  maker_side: sell
+                  price: '5633.98'
+                  tid: 55844
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+  /v3/balance:
+    get:
+      summary: Get Account Balance
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/get-account-balance.md
+      x-public: false
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      balances:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            currency:
+                              type: string
+                            total:
+                              type: string
+                            locked:
+                              type: string
+                            available:
+                              type: string
+              example:
+                success: true
+                payload:
+                  balances:
+                  - currency: mxn
+                    total: '300.00'
+                    locked: '25.1234'
+                    available: '274.8766'
+                  - currency: btc
+                    total: '100.12345678'
+                    locked: '25.00000000'
+                    available: '75.12345678'
+                  - currency: eth
+                    total: '50.1234'
+                    locked: '40.1234'
+                    available: '10.0000'
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/account_status:
+    get:
+      summary: Get Account Status [WIP]
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/get-account-status.md
+      x-public: false
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/fees:
+    get:
+      summary: List Fees
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-fees.md
+      x-public: false
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      fees:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            book:
+                              type: string
+                            fee_percent:
+                              type: string
+                            fee_decimal:
+                              type: string
+                            taker_fee_percent:
+                              type: string
+                            taker_fee_decimal:
+                              type: string
+                            maker_fee_percent:
+                              type: string
+                            maker_fee_decimal:
+                              type: string
+                            volume_currency:
+                              type: string
+                            current_volume:
+                              type: string
+                            next_volume:
+                              type: string
+                            next_maker_fee_percent:
+                              type: string
+                            next_taker_fee_percent:
+                              type: string
+                            nextVolume:
+                              type: string
+                            nextFee:
+                              type: string
+                            nextTakerFee:
+                              type: string
+                      deposit_fees:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            currency:
+                              type: string
+                            method:
+                              type: string
+                            fee:
+                              type: string
+                            is_fixed:
+                              type: boolean
+                      withdrawal_fees:
+                        type: object
+                        additionalProperties: true
+                        properties:
+                          aave:
+                            type: string
+                          ada:
+                            type: string
+                          algo:
+                            type: string
+                      currency:
+                        type: string
+                        description: The ticker of the currency used in the deposit.
+                      method:
+                        type: string
+                        description: The method used to complete the deposit.
+                      fee:
+                        type: string
+                        description: The net fee amount charged for the deposit.
+                      is_fixed:
+                        type: boolean
+                        description: A flag to indicate whether the fee is predetermined.
+              example:
+                success: true
+                payload:
+                  fees:
+                  - book: btc_mxn
+                    fee_percent: '0.6500'
+                    fee_decimal: '0.00650000'
+                    taker_fee_percent: '0.6500'
+                    taker_fee_decimal: '0.00650000'
+                    maker_fee_percent: '0.5000'
+                    maker_fee_decimal: '0.00500000'
+                    volume_currency: mxn
+                    current_volume: '4375.99'
+                    next_volume: '1500000.00'
+                    next_maker_fee_percent: '0.490'
+                    next_taker_fee_percent: '0.637'
+                    nextVolume: '1500000.00'
+                    nextFee: '0.490'
+                    nextTakerFee: '0.637'
+                  - book: eth_btc
+                    fee_percent: '0.0980'
+                    fee_decimal: '0.00098000'
+                    taker_fee_percent: '0.0980'
+                    taker_fee_decimal: '0.00098000'
+                    maker_fee_percent: '0.0750'
+                    maker_fee_decimal: '0.00075000'
+                    volume_currency: btc
+                    current_volume: '0.00000000'
+                    next_volume: '8.00000000'
+                    next_maker_fee_percent: '0.072'
+                    next_taker_fee_percent: '0.094'
+                    nextVolume: '8.00000000'
+                    nextFee: '0.072'
+                    nextTakerFee: '0.094'
+                  deposit_fees:
+                  - currency: cop
+                    method: bdb
+                    fee: '0.00'
+                    is_fixed: false
+                  - currency: ars
+                    method: bind
+                    fee: '0.01'
+                    is_fixed: false
+                  withdrawal_fees:
+                    aave: '0.00100000'
+                    ada: '0.50000000'
+                    algo: '0.01000000'
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/open_orders:
+    get:
+      summary: List Open Orders
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-open-orders.md
+      x-public: false
+      parameters:
+      - name: book
+        in: query
+        required: false
+        schema:
+          type: string
+          default: all
+        description: Specifies the book to search.
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies the currency by which to filter the orders (minor or major).
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          default: '500'
+        description: Sets a limit to the amount of results obtained from the result set.
+      - name: source
+        in: query
+        required: false
+        schema:
+          type: string
+          default: all
+        description: 'Sets a filter on the type of orders returned. Valid values: alpha and all. If set to alpha, then it
+          excludes retail orders from the response.'
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        book:
+                          type: string
+                          description: The order book symbol
+                        original_amount:
+                          type: string
+                          description: The order's initial major currency amount.
+                        unfilled_amount:
+                          type: string
+                          description: The order's unfilled major currency amount.
+                        original_value:
+                          type: string
+                          description: The order's initial minor currency amount.
+                        created_at:
+                          type: string
+                          description: The date and time when the service executed the trade.
+                        updated_at:
+                          type: string
+                          description: The date and time when the service updated the trade. It might be "null".
+                        price:
+                          type: string
+                          description: The order's price.
+                        oid:
+                          type: string
+                          description: The order's ID.
+                        origin_id:
+                          type: string
+                          description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower
+                            and uppercase), 0 to 9, underscore, _, and dash, -. Maximum length = 40 characters. The service
+                            returns it when supplied, replacing the user ID.'
+                        side:
+                          type: string
+                          description: 'The order''s side. Possible values: buy and sell.'
+                        status:
+                          type: string
+                          description: 'The order''s status. Possible values: queued, open, and partially filled.'
+                        type:
+                          type: string
+                          description: The order's type. It always has the value limit for open orders. Market orders buy
+                            or sell an asset immediately, so they do not remain open.
+                        time_in_force:
+                          type: string
+                          description: 'The period a limit order remains active before it is executed or expires. Valid values:
+                            goodtillcancelled and postonly.'
+                        settle_major:
+                          type: string
+                          description: The major settlement currency, if one was specified when the order was placed.
+                        settle_minor:
+                          type: string
+                          description: The minor settlement currency, if one was specified when the order was placed.
+                        margin_order_type:
+                          type: string
+                          description: 'The margin order type. Only returned for margin orders. Possible values: CROSS_MARGIN.
+                            This field is omitted for regular spot orders.'
+              example:
+                success: true
+                payload:
+                - book: btc_mxn
+                  original_amount: '0.01000000'
+                  unfilled_amount: '0.00500000'
+                  original_value: '56.0'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:51.000+00:00'
+                  price: '5600.00'
+                  oid: 543cr2v32a1h68443
+                  origin_id: origin_id1
+                  side: buy
+                  status: partially filled
+                  type: limit
+                  time_in_force: goodtillcancelled
+                - book: btc_mxn
+                  original_amount: '0.12680000'
+                  unfilled_amount: '0.12680000'
+                  original_value: '507.2'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:41.000+00:00'
+                  price: '4000.00'
+                  oid: qlbga6b600n3xta7
+                  side: sell
+                  status: open
+                  type: limit
+                  time_in_force: goodtillcancelled
+                - book: btc_mxn
+                  original_amount: '1.12560000'
+                  unfilled_amount: '1.12560000'
+                  original_value: '6892.66788'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:41.000+00:00'
+                  price: '6123.55'
+                  oid: d71e3xy2lowndkfm
+                  side: sell
+                  status: open
+                  type: limit
+                  time_in_force: goodtillcancelled
+                - book: btc_mxn
+                  original_amount: '0.25000000'
+                  unfilled_amount: '0.25000000'
+                  original_value: '1500.00'
+                  created_at: '2024-03-20T10:05:00.000+00:00'
+                  updated_at: '2024-03-20T10:05:00.000+00:00'
+                  price: '6000.00'
+                  oid: k7m2nx9pqwlz4abc
+                  side: buy
+                  status: open
+                  type: limit
+                  time_in_force: goodtillcancelled
+                  margin_order_type: CROSS_MARGIN
+                  settle_minor: mxnb
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/orders:
+    post:
+      summary: Place an Order
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/place-an-order.md
+      x-public: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                book:
+                  type: string
+                  description: The book to use.
+                major:
+                  type: string
+                  description: The amount in the major currency for the order. * **Limit Orders:** Required. You must always
+                    specify the amount using major. * **Market Orders:**&#x4F;ptional. You may specify the amount using either
+                    major or minor, but not both. If both are provided, the request will be rejected.
+                minor:
+                  type: string
+                  description: The amount in the minor currency for the order. * **Limit Orders:** Not supported. Do not use
+                    minor when placing Limit Orders. * **Market Orders:** Optional. You may specify the amount using either
+                    major or minor, but not both.
+                origin_id:
+                  type: string
+                  description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower and uppercase),
+                    0 to 9, underscore, _, and dash, -. Maximum length = 40 characters. Use it as an idempotency key to avoid
+                    duplicate orders when retrying; see [Prevent Duplicate Orders and Retry Safely](#prevent-duplicate-orders-and-retry-safely).'
+                price:
+                  type: string
+                  description: The price per unit of major. Use this parameter only with Limit Orders. The rounding algorithm
+                    considers only eight decimal places, rounding up to the nearest price when selling and down when buying.
+                side:
+                  type: string
+                  description: 'The order''s side. Valid values: buy and sell.'
+                stop:
+                  type: string
+                  description: The price per unit of major at which to stop and place the order. Use this parameter only with
+                    Stop Orders.
+                stop_trigger:
+                  type: string
+                  description: 'The direction the market price must move in relative to stop to trigger the order. Valid values:
+                    above and below. Use this parameter only with Stop Orders. If omitted, defaults based on side: buy defaults
+                    to above, sell defaults to below.'
+                time_in_force:
+                  type: string
+                  description: 'The period a Limit Order remains active before it is executed or expires. Valid values: goodtillcancelled,
+                    fillorkill, immediateorcancel, and postonly.'
+                type:
+                  type: string
+                  description: 'The order''s type. Valid values: market and limit.'
+                slippage_tolerance:
+                  type: string
+                  description: The maximum acceptable slippage for **Market** or **Stop-Loss Orders**, expressed as a percentage
+                    in decimal form (e.g., 0.5 = 0.5%, 0 = no slippage allowed).\ Must be between zero and the maximum allowable
+                    tolerance for the order book. Only applicable to **Market** and **Stop-Loss Orders**; ignored for other
+                    order types.\ If omitted, the default slippage tolerance defined for the book is used. For stop-loss orders,
+                    a negative value can be set, to disable slippage protection.\ If not a number, request **fails** withincorrect_slippage
+                    (code 0418)
+                margin_order_type:
+                  type: string
+                  description: 'The margin order type. Margin trading is enabled only upon request. Contact markets@bitso.com
+                    for more information. Only valid for users with a margin account. Omit this parameter or send it as null
+                    for regular spot orders. Valid values: CROSS_MARGIN.'
+                settle_major:
+                  type: string
+                  description: The major currency to use for settlement, instead of the book's major currency. When used with
+                    a sell order, this currency will be locked instead of the book's major currency; when used with a buy
+                    order, your balance will be increased in this currency instead of the book's major currency, and your
+                    fee will be charged in this currency as well.
+                settle_minor:
+                  type: string
+                  description: The minor currency to use for settlement, instead of the book's minor currency. When used with
+                    a buy order, this currency will be locked instead of the book's minor currency; when used with a sell
+                    order, your balance will be increased in this currency instead of the book's minor currency, and your
+                    fee will be charged in this currency as well.
+              required:
+              - book
+              - side
+              - type
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      oid:
+                        type: string
+                        description: The order's unique ID.
+              example:
+                success: true
+                payload:
+                  oid: qlbga6b600n3xta7
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+    get:
+      summary: Look Up Orders
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/look-up-orders.md
+      x-public: false
+      parameters:
+      - name: oids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies the Bitso-supplied identifiers of the orders to retrieve.
+      - name: origin_ids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies by origin ID (client-supplied ID) the orders to retrieve.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        book:
+                          type: string
+                        original_amount:
+                          type: string
+                        unfilled_amount:
+                          type: string
+                        original_value:
+                          type: string
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                        price:
+                          type: string
+                        oid:
+                          type: string
+                        side:
+                          type: string
+                        status:
+                          type: string
+                        type:
+                          type: string
+                        settle_minor:
+                          type: string
+              example:
+                success: true
+                payload:
+                - book: btc_mxn
+                  original_amount: '0.01000000'
+                  unfilled_amount: '0.00500000'
+                  original_value: '56.0'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:51.000+00:00'
+                  price: '5600.00'
+                  oid: 543cr2v32a1h6844
+                  side: buy
+                  status: partially filled
+                  type: limit
+                  settle_minor: mxnb
+                - book: btc_mxn
+                  original_amount: '0.12680000'
+                  unfilled_amount: '0.12680000'
+                  original_value: '507.2'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:41.000+00:00'
+                  price: '4000.00'
+                  oid: qlbga6b600n3xta7a
+                  side: sell
+                  status: open
+                  type: limit
+                - book: btc_mxn
+                  original_amount: '0.25000000'
+                  unfilled_amount: '0.25000000'
+                  original_value: '1500.00'
+                  created_at: '2024-03-20T10:05:00.000+00:00'
+                  updated_at: '2024-03-20T10:05:00.000+00:00'
+                  price: '6000.00'
+                  oid: k7m2nx9pqwlz4abc
+                  side: buy
+                  status: open
+                  type: limit
+                  margin_order_type: CROSS_MARGIN
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+    delete:
+      summary: Cancel an Order
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/cancel-an-order.md
+      x-public: false
+      parameters:
+      - name: oids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which orders to cancel by order ID.
+      - name: origin_ids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which orders to cancel by origin ID.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: string
+              example:
+                success: true
+                payload:
+                - cME2F7uZKJcMKXqU
+                - FwllxXRKvcgJmyFy
+                - zhDI9iBRglW9s9Vu
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/orders/{oid}:
+    get:
+      summary: Look Up Orders
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/look-up-orders.md
+      x-public: false
+      parameters:
+      - name: oid
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Specifies the Bitso-supplied identifier of the order to retrieve.
+      - name: oids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies the Bitso-supplied identifiers of the orders to retrieve.
+      - name: origin_ids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies by origin ID (client-supplied ID) the orders to retrieve.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        book:
+                          type: string
+                        original_amount:
+                          type: string
+                        unfilled_amount:
+                          type: string
+                        original_value:
+                          type: string
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                        price:
+                          type: string
+                        oid:
+                          type: string
+                        side:
+                          type: string
+                        status:
+                          type: string
+                        type:
+                          type: string
+                        settle_minor:
+                          type: string
+              example:
+                success: true
+                payload:
+                - book: btc_mxn
+                  original_amount: '0.01000000'
+                  unfilled_amount: '0.00500000'
+                  original_value: '56.0'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:51.000+00:00'
+                  price: '5600.00'
+                  oid: 543cr2v32a1h6844
+                  side: buy
+                  status: partially filled
+                  type: limit
+                  settle_minor: mxnb
+                - book: btc_mxn
+                  original_amount: '0.12680000'
+                  unfilled_amount: '0.12680000'
+                  original_value: '507.2'
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  updated_at: '2016-04-08T17:52:41.000+00:00'
+                  price: '4000.00'
+                  oid: qlbga6b600n3xta7a
+                  side: sell
+                  status: open
+                  type: limit
+                - book: btc_mxn
+                  original_amount: '0.25000000'
+                  unfilled_amount: '0.25000000'
+                  original_value: '1500.00'
+                  created_at: '2024-03-20T10:05:00.000+00:00'
+                  updated_at: '2024-03-20T10:05:00.000+00:00'
+                  price: '6000.00'
+                  oid: k7m2nx9pqwlz4abc
+                  side: buy
+                  status: open
+                  type: limit
+                  margin_order_type: CROSS_MARGIN
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+    delete:
+      summary: Cancel an Order
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/cancel-an-order.md
+      x-public: false
+      parameters:
+      - name: oid
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Specifies the identifier of the order to cancel.
+      - name: oids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which orders to cancel by order ID.
+      - name: origin_ids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which orders to cancel by origin ID.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: string
+              example:
+                success: true
+                payload:
+                - cME2F7uZKJcMKXqU
+                - FwllxXRKvcgJmyFy
+                - zhDI9iBRglW9s9Vu
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+    patch:
+      summary: Replace an Order
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/replace-an-order.md
+      x-public: false
+      parameters:
+      - name: oid
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Specifies the Bitso-supplied identifier of the order to update.
+      - name: origin_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies by origin ID (client-supplied ID) the order to update.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                major:
+                  type: string
+                  description: The amount of the major currency to update.
+                minor:
+                  type: string
+                  description: The amount of the minor currency to update, the order's value. Use this parameter only with
+                    Stop-Loss Orders. You must specify an order in terms of either major or minor, never both.
+                origin_id:
+                  type: string
+                  description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower and uppercase),
+                    0 to 9, underscore, _, and dash, -. Maximum length = 40 characters.'
+                price:
+                  type: string
+                  description: The price in minor at which to buy or sell the amount, the rate of the major/minor combination.
+                stop:
+                  type: string
+                  description: The price per unit of major at which to stop and place the order. Use this parameter only with
+                    Stop Orders.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      oid:
+                        type: string
+                        description: The replacement order's unique ID.
+              example:
+                success: true
+                payload:
+                  oid: qlbga6b600n3xta7
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/orders/all:
+    delete:
+      summary: Cancel an Order
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/cancel-an-order.md
+      x-public: false
+      parameters:
+      - name: oids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which orders to cancel by order ID.
+      - name: origin_ids
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which orders to cancel by origin ID.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: string
+              example:
+                success: true
+                payload:
+                - cME2F7uZKJcMKXqU
+                - FwllxXRKvcgJmyFy
+                - zhDI9iBRglW9s9Vu
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v4/orders/{oid}:
+    patch:
+      summary: Modify an Order
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/modify-an-order.md
+      x-public: false
+      parameters:
+      - name: oid
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Specifies the Bitso-supplied identifier of the order to update.
+      - name: origin_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies by origin ID (client-supplied ID) the order to update.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                cancel:
+                  type: string
+                  description: A Boolean flag to indicate whether to cancel the order if it cannot be processed. Set it to"1"
+                    (true) to enable cancellation or "0" (false) to keep the order active. Default value "0".
+                major:
+                  type: string
+                  description: The amount of the major currency to update.
+                minor:
+                  type: string
+                  description: The amount of the minor currency to update, the order's value. You must specify an order in
+                    terms of either major or minor, never both.
+                price:
+                  type: string
+                  description: The price in minor at which to buy or sell the amount, the rate of the major/minor combination.
+                stop:
+                  type: string
+                  description: The price per unit of major at which to stop and place the order. Use this parameter only with
+                    Stop Orders.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      oid:
+                        type: string
+                        description: The order's unique ID.
+              example:
+                success: true
+                payload:
+                  oid: qlbga6b600n3xta7
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/user_trades:
+    get:
+      summary: List User Trades
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/user-trades.md
+      x-public: false
+      parameters:
+      - name: book
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which book to use.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          default: '25'
+        description: Specifies the number of objects to return. Maximum is 100.
+      - name: marker
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies to return older or newer objects (depending on the value of the sort parameter) than the object
+          with the given ID.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: desc
+        description: 'Specifies the ordering direction of returned objects. Valid values: asc and desc.'
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  book:
+                    type: string
+                    description: The order book symbol.
+                  created_at:
+                    type: string
+                    description: The date and time when the service executed the trade.
+                  fees_amount:
+                    type: string
+                    description: The amount charged as trade fee.
+                  fees_currency:
+                    type: string
+                    description: The currency in which the service charged the trade fee.
+                  major:
+                    type: string
+                    description: The major amount traded.
+                  major_currency:
+                    type: string
+                    description: The ticker of the major currency.
+                  maker_side:
+                    type: string
+                    description: The maker's side for this trade (buy or sell). If it matches with the field side, then you
+                      are a maker.
+                  margin_order_type:
+                    type: string
+                    description: 'The margin order type. Only returned for margin trades. Possible values: CROSS_MARGIN. The
+                      field is omitted for regular spot trades.'
+                  minor:
+                    type: string
+                    description: The minor amount traded.
+                  minor_currency:
+                    type: string
+                    description: The ticker of the minor currency.
+                  oid:
+                    type: string
+                    description: The user's order ID.
+                  origin_id:
+                    type: string
+                    description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower and
+                      uppercase), 0 to 9, underscore, _, and dash, -. Maximum length = 40 characters.'
+                  price:
+                    type: string
+                    description: The price per unit of major.
+                  side:
+                    type: string
+                    description: 'The user''s side for this trade. Possible values: buy and sell.'
+                  tid:
+                    type: string
+                    description: The trade's ID.
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/user_trades/{tid}:
+    get:
+      summary: List User Trades
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/user-trades.md
+      x-public: false
+      parameters:
+      - name: tid
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Specifies the trade's unique identifier. You can use several identifiers in your request. Separate each
+          with a dash.
+      - name: book
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies which book to use.
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          default: '25'
+        description: Specifies the number of objects to return. Maximum is 100.
+      - name: marker
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies to return older or newer objects (depending on the value of the sort parameter) than the object
+          with the given ID.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: desc
+        description: 'Specifies the ordering direction of returned objects. Valid values: asc and desc.'
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  book:
+                    type: string
+                    description: The order book symbol.
+                  created_at:
+                    type: string
+                    description: The date and time when the service executed the trade.
+                  fees_amount:
+                    type: string
+                    description: The amount charged as trade fee.
+                  fees_currency:
+                    type: string
+                    description: The currency in which the service charged the trade fee.
+                  major:
+                    type: string
+                    description: The major amount traded.
+                  major_currency:
+                    type: string
+                    description: The ticker of the major currency.
+                  maker_side:
+                    type: string
+                    description: The maker's side for this trade (buy or sell). If it matches with the field side, then you
+                      are a maker.
+                  margin_order_type:
+                    type: string
+                    description: 'The margin order type. Only returned for margin trades. Possible values: CROSS_MARGIN. The
+                      field is omitted for regular spot trades.'
+                  minor:
+                    type: string
+                    description: The minor amount traded.
+                  minor_currency:
+                    type: string
+                    description: The ticker of the minor currency.
+                  oid:
+                    type: string
+                    description: The user's order ID.
+                  origin_id:
+                    type: string
+                    description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower and
+                      uppercase), 0 to 9, underscore, _, and dash, -. Maximum length = 40 characters.'
+                  price:
+                    type: string
+                    description: The price per unit of major.
+                  side:
+                    type: string
+                    description: 'The user''s side for this trade. Possible values: buy and sell.'
+                  tid:
+                    type: string
+                    description: The trade's ID.
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/order_trades/{oid}:
+    get:
+      summary: List Order Trades
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-user-trades.md
+      x-public: false
+      parameters:
+      - name: oid
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Specifies the unique, Bitso-supplied identifier of the order for which to get corresponding trades.
+      - name: origin_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies by origin ID (client-supplied ID) the identifier of the order for which to get related trades.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        book:
+                          type: string
+                          description: The order book symbol
+                        major:
+                          type: string
+                          description: The major amount traded.
+                        major_currency:
+                          type: string
+                          description: The ticker of the major currency.
+                        created_at:
+                          type: string
+                          description: The date and time when the service executed the trade.
+                        minor:
+                          type: string
+                          description: The minor amount traded.
+                        minor_currency:
+                          type: string
+                          description: The ticker of the minor currency.
+                        fees_amount:
+                          type: string
+                          description: The amount charged as trade fee.
+                        fees_currency:
+                          type: string
+                          description: The currency in which the service charged the trade fee.
+                        price:
+                          type: string
+                          description: The price per unit of major.
+                        tid:
+                          type: string
+                          description: The trade's ID.
+                        oid:
+                          type: string
+                          description: The order ID.
+                        origin_id:
+                          type: string
+                          description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower
+                            and uppercase), 0 to 9, underscore, _, and dash, -. Maximum length = 40 characters.'
+                        side:
+                          type: string
+                          description: 'The user''s side for this trade. Possible values: buy and sell.'
+                        maker_side:
+                          type: string
+                          description: The maker's side for this trade (buy or sell). If it matches with the field side, then
+                            you are a maker.
+              example:
+                success: true
+                payload:
+                - book: btc_mxn
+                  major: '-0.25232073'
+                  major_currency: btc
+                  created_at: '2021-06-11T09:25:05.000+00:00'
+                  minor: '1013.540958479115'
+                  minor_currency: mxn
+                  fees_amount: '-10.237787459385'
+                  fees_currency: mxn
+                  price: '4057.45'
+                  tid: '51756'
+                  oid: Jvqrschkgdkc1go3
+                  origin_id: origin_id1
+                  side: sell
+                  maker_side: sell
+                - book: btc_mxn
+                  major: '-0.25'
+                  major_currency: btc
+                  created_at: '2021-06-11T09:25:05.000+00:00'
+                  minor: '513.540958479115'
+                  minor_currency: mxn
+                  fees_amount: '-10.237787459385'
+                  fees_currency: mxn
+                  price: '4057.45'
+                  tid: '51755'
+                  oid: Jvqrschkgdkc1go3
+                  origin_id: origin_id1
+                  side: sell
+                  maker_side: sell
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/order_trades:
+    get:
+      summary: List Order Trades
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-user-trades.md
+      x-public: false
+      parameters:
+      - name: origin_id
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies by origin ID (client-supplied ID) the identifier of the order for which to get related trades.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        book:
+                          type: string
+                          description: The order book symbol
+                        major:
+                          type: string
+                          description: The major amount traded.
+                        major_currency:
+                          type: string
+                          description: The ticker of the major currency.
+                        created_at:
+                          type: string
+                          description: The date and time when the service executed the trade.
+                        minor:
+                          type: string
+                          description: The minor amount traded.
+                        minor_currency:
+                          type: string
+                          description: The ticker of the minor currency.
+                        fees_amount:
+                          type: string
+                          description: The amount charged as trade fee.
+                        fees_currency:
+                          type: string
+                          description: The currency in which the service charged the trade fee.
+                        price:
+                          type: string
+                          description: The price per unit of major.
+                        tid:
+                          type: string
+                          description: The trade's ID.
+                        oid:
+                          type: string
+                          description: The order ID.
+                        origin_id:
+                          type: string
+                          description: 'The order''s client-supplied, unique ID (if any). Valid character set: a to z (lower
+                            and uppercase), 0 to 9, underscore, _, and dash, -. Maximum length = 40 characters.'
+                        side:
+                          type: string
+                          description: 'The user''s side for this trade. Possible values: buy and sell.'
+                        maker_side:
+                          type: string
+                          description: The maker's side for this trade (buy or sell). If it matches with the field side, then
+                            you are a maker.
+              example:
+                success: true
+                payload:
+                - book: btc_mxn
+                  major: '-0.25232073'
+                  major_currency: btc
+                  created_at: '2021-06-11T09:25:05.000+00:00'
+                  minor: '1013.540958479115'
+                  minor_currency: mxn
+                  fees_amount: '-10.237787459385'
+                  fees_currency: mxn
+                  price: '4057.45'
+                  tid: '51756'
+                  oid: Jvqrschkgdkc1go3
+                  origin_id: origin_id1
+                  side: sell
+                  maker_side: sell
+                - book: btc_mxn
+                  major: '-0.25'
+                  major_currency: btc
+                  created_at: '2021-06-11T09:25:05.000+00:00'
+                  minor: '513.540958479115'
+                  minor_currency: mxn
+                  fees_amount: '-10.237787459385'
+                  fees_currency: mxn
+                  price: '4057.45'
+                  tid: '51755'
+                  oid: Jvqrschkgdkc1go3
+                  origin_id: origin_id1
+                  side: sell
+                  maker_side: sell
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/ledger:
+    get:
+      summary: List Ledger
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-ledger.md
+      x-public: false
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies the number of objects to return. Maximum is 100.
+      - name: marker
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies to return older or newer objects (depending on the value of the 'sort' parameter) than the
+          object with the given ID.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Specifies the ordering direction of returned objects. Valid values: asc, desc.'
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        eid:
+                          type: string
+                        operation:
+                          type: string
+                        created_at:
+                          type: string
+                        balance_updates:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              currency:
+                                type: string
+                              amount:
+                                type: string
+                        details:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            tid:
+                              type: integer
+                            oid:
+                              type: string
+              example:
+                success: true
+                payload:
+                - eid: c4ca4238a0b923820dcc509a6f75849b
+                  operation: trade
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: btc
+                    amount: '-0.25232073'
+                  - currency: mxn
+                    amount: '1013.540958479115'
+                  details:
+                    tid: 51756
+                    oid: wri0yg8miihs80ngk
+                - eid: 6512bd43d9caa6e02c990b0a82652dca
+                  operation: fee
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: mxn
+                    amount: '-10.237787459385'
+                  details:
+                    tid: 51756
+                    oid: 19vaqiv72drbphig
+                - operation: trade
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: eth
+                    amount: '4.86859395'
+                  - currency: mxn
+                    amount: '-626.77'
+                  details:
+                    tid: 51757
+                    oid: 19vaqiv72drbphig
+                - eid: 698d51a19d8a121ce581499d7b701668
+                  operation: fee
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: eth
+                    amount: '0.04917771'
+                  details:
+                    tid: 51757
+                    oid: 19vaqiv72drbphig
+                - eid: b59c67bf196a4758191e42f76670ceba
+                  operation: funding
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: btc
+                    amount: '0.48650929'
+                  details:
+                    fid: fc23c28a23905d8614499816c3ade455
+                    method: btc
+                    funding_address: 18MsnATiNiKLqUHDTRKjurwMg7inCrdNEp
+                - eid: b0baee9d279d34fa1dfd71aadb908c3f
+                  operation: funding
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: mxn
+                    amount: '300.15'
+                  details:
+                    fid: 3ef729ccf0cc56079ca546d58083dc12
+                    method: sp
+                - eid: 96e79218965eb72c92a549dd5a330112
+                  operation: withdrawal
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: mxn
+                    amount: '-200.15'
+                  details:
+                    wid: c5b8d7f0768ee91d3b33bee648318688
+                    method: sp
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v3/ledger/{operation}:
+    get:
+      summary: List Ledger
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-ledger.md
+      x-public: false
+      parameters:
+      - name: operation
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies the number of objects to return. Maximum is 100.
+      - name: marker
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Specifies to return older or newer objects (depending on the value of the 'sort' parameter) than the
+          object with the given ID.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Specifies the ordering direction of returned objects. Valid values: asc, desc.'
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        eid:
+                          type: string
+                        operation:
+                          type: string
+                        created_at:
+                          type: string
+                        balance_updates:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: true
+                            properties:
+                              currency:
+                                type: string
+                              amount:
+                                type: string
+                        details:
+                          type: object
+                          additionalProperties: true
+                          properties:
+                            tid:
+                              type: integer
+                            oid:
+                              type: string
+              example:
+                success: true
+                payload:
+                - eid: c4ca4238a0b923820dcc509a6f75849b
+                  operation: trade
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: btc
+                    amount: '-0.25232073'
+                  - currency: mxn
+                    amount: '1013.540958479115'
+                  details:
+                    tid: 51756
+                    oid: wri0yg8miihs80ngk
+                - eid: 6512bd43d9caa6e02c990b0a82652dca
+                  operation: fee
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: mxn
+                    amount: '-10.237787459385'
+                  details:
+                    tid: 51756
+                    oid: 19vaqiv72drbphig
+                - operation: trade
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: eth
+                    amount: '4.86859395'
+                  - currency: mxn
+                    amount: '-626.77'
+                  details:
+                    tid: 51757
+                    oid: 19vaqiv72drbphig
+                - eid: 698d51a19d8a121ce581499d7b701668
+                  operation: fee
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: eth
+                    amount: '0.04917771'
+                  details:
+                    tid: 51757
+                    oid: 19vaqiv72drbphig
+                - eid: b59c67bf196a4758191e42f76670ceba
+                  operation: funding
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: btc
+                    amount: '0.48650929'
+                  details:
+                    fid: fc23c28a23905d8614499816c3ade455
+                    method: btc
+                    funding_address: 18MsnATiNiKLqUHDTRKjurwMg7inCrdNEp
+                - eid: b0baee9d279d34fa1dfd71aadb908c3f
+                  operation: funding
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: mxn
+                    amount: '300.15'
+                  details:
+                    fid: 3ef729ccf0cc56079ca546d58083dc12
+                    method: sp
+                - eid: 96e79218965eb72c92a549dd5a330112
+                  operation: withdrawal
+                  created_at: '2016-04-08T17:52:31.000+00:00'
+                  balance_updates:
+                  - currency: mxn
+                    amount: '-200.15'
+                  details:
+                    wid: c5b8d7f0768ee91d3b33bee648318688
+                    method: sp
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v4/currency_conversions:
+    post:
+      summary: Request a Conversion Quote
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/request-a-conversion-quote-1.md
+      x-public: false
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                from_currency:
+                  type: string
+                  description: The ticker of the source currency. For example, mxn.
+                to_currency:
+                  type: string
+                  description: The ticker of the target currency. For example, btc.
+                receive_amount:
+                  type: string
+                  description: The amount you expect to receive as a result of the conversion, specified in the target currency.
+                    This value should be a positive number.
+                spend_amount:
+                  type: string
+                  description: The amount you are willing to convert, specified in the source currency. This value should
+                    be a positive number.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  from_currency:
+                    type: string
+                    description: The ticker of the source currency.
+                  to_currency:
+                    type: string
+                    description: The ticker of the target currency.
+                  receive_amount:
+                    type: string
+                    description: The amount you expect to receive as a result of the conversion, specified in the target currency.
+                      This value should be a positive number.
+                  spend_amount:
+                    type: string
+                    description: The amount you are willing to convert, specified in the source currency. This value should
+                      be a positive number.
+                  book:
+                    type: string
+                    description: The book to use.
+                  created:
+                    type: number
+                    description: The quote's creation epoch in milliseconds.
+                  estimated_slippage:
+                    type: object
+                    description: An estimation of the difference between the expected execution rate and the actual execution
+                      rate.
+                  expires:
+                    type: number
+                    description: The quote's expiration epoch in milliseconds.
+                  from_amount:
+                    type: string
+                    description: The amount you are willing to convert specified in the source currency.
+                  id:
+                    type: string
+                    description: The quote's unique ID.
+                  next_recurrent_events:
+                    type: object
+                    description: Indicates when the next conversions are to take place in milliseconds. Used when conversions
+                      are programmed in the Bitso application to occur at specific periods.
+                  padding:
+                    type: string
+                    description: The fee users pay for the conversion.
+                  plain_rate:
+                    type: string
+                    description: The market's exchange rate without the spread value added to rate.
+                  rate:
+                    type: string
+                    description: The exchange rate Bitso offers users for the conversion.
+                  rate_currency:
+                    type: string
+                    description: The ticker of the currency in which the conversion rate is expressed.
+                  to_amount:
+                    type: string
+                    description: The amount you expect to receive as a product of the conversion specified in the target currency.
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v4/currency_conversions/{quote_id}:
+    put:
+      summary: Execute a Conversion Quote
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/execute-a-conversion-quote.md
+      x-public: false
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Identifies the quote you want to execute. The [request-quote call](https://docs.bitso.com/bitso-api/docs/request-a-conversion-quote-1)
+          returns it as id.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      oid:
+                        type: string
+                        description: The conversion's unique ID.
+              example:
+                success: true
+                payload:
+                  oid: '7316'
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /v4/currency_conversions/{conversion_id}:
+    get:
+      summary: Get a Conversion Status
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/get-a-conversion-status.md
+      x-public: false
+      parameters:
+      - name: conversion_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Identifies the conversion you want to retrieve. The [execute-a-conversion-quote call](https://docs.bitso.com/bitso-api/docs/execute-a-conversion-quote)
+          returns it as oid.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    properties:
+                      id:
+                        type: string
+                        description: The conversion's unique identifier.
+                      from_amount:
+                        type: string
+                        description: The amount converted specified in the source currency.
+                      from_currency:
+                        type: string
+                        description: The ticker of the source currency.
+                      to_amount:
+                        type: string
+                        description: The amount received as a product of the conversion specified in the target currency.
+                      to_currency:
+                        type: string
+                        description: The ticker of the target currency.
+                      created:
+                        type: integer
+                        description: The conversion's creation epoch in milliseconds.
+                      expires:
+                        type: integer
+                        description: The conversion's expiration epoch in milliseconds.
+                      rate:
+                        type: string
+                        description: The exchange rate Bitso offers users for the conversion.
+                      plain_rate:
+                        type: string
+                        description: The market's exchange rate without the spread value added to rate.
+                      rate_currency:
+                        type: string
+                        description: The ticker of the currency in which the conversion rate is expressed.
+                      book:
+                        type: string
+                        description: The book used.
+                      status:
+                        type: string
+                        description: 'The conversion''s state. Possible values: open, queued, completed, and failed.'
+              example:
+                success: true
+                payload:
+                  id: '7316'
+                  from_amount: '1854.21860516'
+                  from_currency: mxn
+                  to_amount: '100.00000000'
+                  to_currency: usd
+                  created: 1719862355209
+                  expires: 1719862385209
+                  rate: '18.54218605'
+                  plain_rate: '18.36'
+                  rate_currency: mxn
+                  book: xrp_mxn
+                  status: completed
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /rfq/v1/pairs:
+    get:
+      summary: List RFQ Pairs
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/list-pairs.md
+      x-public: false
+      parameters:
+      - name: source
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Allows you to filter pairs by the source currency or asset
+      - name: target
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Allows you to filter pairs by the target currency or asset
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  pairs:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        source:
+                          type: string
+                        target:
+                          type: string
+                        source_precision:
+                          type: string
+                        target_precision:
+                          type: string
+                  source:
+                    type: string
+                    description: Source currency or asset
+                  target:
+                    type: string
+                    description: Target currency or asset
+                  source_precision:
+                    type: string
+                    description: Max number of decimals for the source field
+                  target_precision:
+                    type: string
+                    description: Max number of decimals for the target field
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /rfq/v1/quotes:
+    post:
+      summary: Request an RFQ Quote
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/request-a-quote.md
+      x-public: false
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  source:
+                    type: string
+                    description: Source currency or asset of the Quote
+                  target:
+                    type: string
+                    description: Target currency or asset of the Quote
+                  source_amount:
+                    type: string
+                    description: The amount related to the source field
+                  target_amount:
+                    type: string
+                    description: The amount related to the target field
+                  id:
+                    type: string
+                    description: UUID that uniquely identify the Quote
+                  rate:
+                    type: string
+                    description: source:target Quote price
+                  status:
+                    type: string
+                    description: 'The status of the Quote: ACTIVE, EXPIRED, ACCEPTED, REJECTED'
+                  created_at:
+                    type: string
+                    description: The date when the Quote was created
+                  expires_at:
+                    type: string
+                    description: The date when the Quote will expire
+                  can_confirm:
+                    type: boolean
+                    description: Whether the quote can be confirmed. false when the requested trade size exceeds available
+                      capacity
+                  max_tradable_amount:
+                    type: object
+                    description: Only included in the response when can_confirm is false; omitted otherwise. Contains value
+                      (string) and currency (string) representing the maximum tradable amount
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /rfq/v1/quotes/{quote_id}:
+    get:
+      summary: Retrieve an RFQ Quote
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/retrieve-a-quote.md
+      x-public: false
+      parameters:
+      - name: quote_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: The Quote ID to be retrieved
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  id:
+                    type: string
+                    description: UUID that uniquely identify the Quote
+                  source:
+                    type: string
+                    description: Source currency or asset of the Quote
+                  target:
+                    type: string
+                    description: Target currency or asset of the Quote
+                  source_amount:
+                    type: string
+                    description: The amount related to the source field
+                  target_amount:
+                    type: string
+                    description: The amount related to the targetfield
+                  rate:
+                    type: string
+                    description: source:target Quote price
+                  status:
+                    type: string
+                    description: 'The status of the Quote: ACTIVE, EXPIRED, ACCEPTED, REJECTED'
+                  created_at:
+                    type: string
+                    description: The date when the Quote was created
+                  expires_at:
+                    type: string
+                    description: The date when the Quote will expire
+                  can_confirm:
+                    type: boolean
+                    description: Whether the quote can be confirmed. false when the requested trade size exceeds available
+                      capacity
+                  max_tradable_amount:
+                    type: object
+                    description: Only included in the response when can_confirm is false; omitted otherwise. Contains value
+                      (string) and currency (string) representing the maximum tradable amount
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /rfq/v1/conversions:
+    post:
+      summary: Convert an RFQ Quote
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/convert-a-quote.md
+      x-public: false
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  quote_id:
+                    type: string
+                    description: Original quote ID that was executed
+                  id:
+                    type: string
+                    description: '**Unique conversion transaction ID** for tracking'
+                  source:
+                    type: string
+                    description: Source currency (what you're selling)
+                  target:
+                    type: string
+                    description: Target currency (what you're buying)
+                  source_amount:
+                    type: string
+                    description: Amount of source currency converted
+                  target_amount:
+                    type: string
+                    description: Amount of target currency received
+                  rate:
+                    type: string
+                    description: Exchange rate applied (including fees)
+                  status:
+                    type: string
+                    description: 'Conversion status: PENDING, FAILED, COMPLETED. See [Get RFQ Conversion](https://docs.bitso.com/bitso-api/docs/get-rfq-conversion)
+                      for what each one means'
+                  quoted_at:
+                    type: string
+                    description: When the original quote was created (ISO 8601)
+                  created_at:
+                    type: string
+                    description: When the conversion was created (received for processing) (ISO 8601)
+                  updated_at:
+                    type: string
+                    description: Last update timestamp (ISO 8601)
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+    get:
+      summary: List RFQ Conversions
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/get-rfq-conversion-history.md
+      x-public: false
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+        description: 'Allows you to filter conversions by status. Valid values: PENDING, FAILED, COMPLETED'
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Allows you to define the maximum number of records returned by page
+      - name: page_token
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Encrypted value used to retrieve records from next page of the pagination. This value is returned by
+          the endpoint itself in case there are more records to be retrieved.
+      - name: created_at_gte
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Returns only conversions created at or after this moment (inclusive). ISO 8601 timestamp with a UTC offset,
+          for example 2026-01-01T00:00:00Z.
+      - name: created_at_lt
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Returns only conversions created before this moment (exclusive). ISO 8601 timestamp with a UTC offset,
+          for example 2026-02-01T00:00:00Z.
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  conversions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                      properties:
+                        id:
+                          type: string
+                        source:
+                          type: string
+                        target:
+                          type: string
+                        source_amount:
+                          type: string
+                        target_amount:
+                          type: string
+                        quote_id:
+                          type: string
+                        rate:
+                          type: string
+                        status:
+                          type: string
+                        quoted_at:
+                          type: string
+                        created_at:
+                          type: string
+                        updated_at:
+                          type: string
+                  next_page_token:
+                    type: string
+                  total_count:
+                    type: integer
+                  id:
+                    type: string
+                    description: Unique conversion transaction ID
+                  source:
+                    type: string
+                    description: Source currency (what was sold)
+                  target:
+                    type: string
+                    description: Target currency (what was bought)
+                  source_amount:
+                    type: string
+                    description: Amount of source currency converted
+                  target_amount:
+                    type: string
+                    description: Amount of target currency received
+                  quote_id:
+                    type: string
+                    description: Original quote ID that was executed
+                  rate:
+                    type: string
+                    description: Exchange rate applied (including fees)
+                  status:
+                    type: string
+                    description: 'Conversion status. Valid values: PENDING, FAILED, COMPLETED'
+                  quoted_at:
+                    type: string
+                    description: When the original quote was created
+                  created_at:
+                    type: string
+                    description: When the conversion was created (received for processing)
+                  updated_at:
+                    type: string
+                    description: Last update timestamp
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /rfq/v1/conversions/{conversion_id}:
+    get:
+      summary: Get RFQ Conversion
+      description: Authored from official guide; production URL pattern per vendor testing guide (stage/sandbox word removed).
+        Query/body parameter types are string unless vendor states otherwise (Bitso returns decimals as strings).
+      x-source: https://docs.bitso.com/bitso-api/docs/get-rfq-conversion.md
+      x-public: false
+      parameters:
+      - name: conversion_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: string
+      responses:
+        '200':
+          description: 'Success: {success,payload} envelope per vendor'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  id:
+                    type: string
+                    description: Unique conversion transaction ID
+                  source:
+                    type: string
+                    description: Source currency (what was sold)
+                  target:
+                    type: string
+                    description: Target currency (what was bought)
+                  source_amount:
+                    type: string
+                    description: Amount of source currency converted
+                  target_amount:
+                    type: string
+                    description: Amount of target currency received
+                  quote_id:
+                    type: string
+                    description: Original quote ID that was executed
+                  rate:
+                    type: string
+                    description: Exchange rate applied (including fees)
+                  status:
+                    type: string
+                    description: 'Conversion status. Valid values: PENDING, FAILED, COMPLETED'
+                  quoted_at:
+                    type: string
+                    description: When the original quote was created
+                  created_at:
+                    type: string
+                    description: When the conversion was created (received for processing)
+                  updated_at:
+                    type: string
+                    description: Last update timestamp
+                  conversion_id:
+                    type: string
+                    description: The unique identifier of the RFQ conversion
+        default:
+          description: 'Error: {success:false,error:{code,message}} per vendor general concepts'
+      security:
+      - bitsoAuth: []
+  /margin_trading/v2/account:
+    post:
+      description: 'Creates a new margin account for the authenticated user if one does
+
+        not already exist. User must meet eligibility criteria to create a
+
+        margin account. The margin account will be used to hold balances and
+
+        positions specifically dedicated for margin trading. Returns the
+
+        account summary with per-currency total, unrealized, and available
+
+        amounts.'
+      operationId: createAccountV2
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginAccountSummaryV2Response'
+          description: Margin account created successfully
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/NotEligibleUserResponse'
+                - $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Bad Request - user not eligible to create a margin account (`not_eligible_user`), or the request is
+            otherwise invalid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+        '503':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/ServiceUnavailableResponse'
+                - $ref: '#/components/schemas/MarginFiguresUnavailableResponse'
+          description: "Service unavailable. Safe to retry after the interval given in `Retry-After`.\n\n- `service_unavailable`:\
+            \ margin trading is temporarily unavailable for planned\n  database maintenance. The account was not created.\
+            \ `Retry-After` is 60.\n- `margin_figures_unavailable`: the account exists, but its margin figures\n  cannot be\
+            \ calculated right now, for example because an exchange rate is\n  unavailable. Once the figures can be calculated,\
+            \ a retry returns the account\n  summary; until then it returns another `503`. `Retry-After` is 10."
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds after which the client should retry the request (60 for `service_unavailable`, 10 for `margin_figures_unavailable`).
+              schema:
+                type: integer
+              example: 60
+      summary: Create margin account
+      tags:
+      - Margin Account
+      x-source: https://docs.bitso.com/bitso-api/reference/createaccountv2.md
+      x-vendor-openapi-fragment: true
+    get:
+      description: Returns the authenticated user's margin account summary including margin status, risk metrics, and a per-currency
+        balance list with realized total, unrealized, and available amounts.
+      operationId: getAccountSummaryV2
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginAccountSummaryV2Response'
+          description: Successfully retrieved margin account summary
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginFiguresUnavailableResponse'
+          description: Service unavailable - the account's margin figures (margin level, total assets, total liabilities and
+            trading power) cannot be calculated right now, for example because an exchange rate is unavailable (`margin_figures_unavailable`).
+            Balances are unaffected; safe to retry after the interval given in `Retry-After`.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds after which the client should retry the request.
+              schema:
+                type: integer
+              example: 10
+      summary: Get margin account summary
+      tags:
+      - Margin Account
+      x-source: https://docs.bitso.com/bitso-api/reference/getaccountsummaryv2.md
+      x-vendor-openapi-fragment: true
+  /margin_trading/v2alpha/account:
+    post:
+      deprecated: true
+      description: 'Deprecated. This endpoint is kept available for backward compatibility;
+
+        use [Create margin account](https://docs.bitso.com/bitso-api/reference/createaccountv2)
+
+        at `/margin_trading/v2/account` instead. Creates a new margin account for
+
+        the authenticated user if one does not already exist. User must meet
+
+        eligibility criteria to create a margin account. The margin account will
+
+        be used to hold balances and positions specifically dedicated for margin
+
+        trading. Returns the account summary with per-currency total, unrealized,
+
+        and available amounts.'
+      operationId: createAccountV2alpha
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginAccountSummaryV2Response'
+          description: Margin account created successfully
+        '400':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/NotEligibleUserResponse'
+                - $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Bad Request - user not eligible to create a margin account (`not_eligible_user`), or the request is
+            otherwise invalid.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+        '503':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/ServiceUnavailableResponse'
+                - $ref: '#/components/schemas/MarginFiguresUnavailableResponse'
+          description: "Service unavailable. Safe to retry after the interval given in `Retry-After`.\n\n- `service_unavailable`:\
+            \ margin trading is temporarily unavailable for planned\n  database maintenance. The account was not created.\
+            \ `Retry-After` is 60.\n- `margin_figures_unavailable`: the account exists, but its margin figures\n  cannot be\
+            \ calculated right now, for example because an exchange rate is\n  unavailable. Once the figures can be calculated,\
+            \ a retry returns the account\n  summary; until then it returns another `503`. `Retry-After` is 10."
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds after which the client should retry the request (60 for `service_unavailable`, 10 for `margin_figures_unavailable`).
+              schema:
+                type: integer
+              example: 60
+      summary: Create margin account (deprecated)
+      tags:
+      - Margin Account
+      x-source: https://docs.bitso.com/bitso-api/reference/createaccountv2alpha.md
+      x-vendor-openapi-fragment: true
+    get:
+      deprecated: true
+      description: Deprecated. This endpoint is kept available for backward compatibility; use [Get margin account summary](https://docs.bitso.com/bitso-api/reference/getaccountsummaryv2)
+        at `/margin_trading/v2/account` instead. Returns the authenticated user's margin account summary including margin
+        status, risk metrics, and a per-currency balance list with realized total, unrealized, and available amounts.
+      operationId: getAccountSummaryV2alpha
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginAccountSummaryV2Response'
+          description: Successfully retrieved margin account summary
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginFiguresUnavailableResponse'
+          description: Service unavailable - the account's margin figures (margin level, total assets, total liabilities and
+            trading power) cannot be calculated right now, for example because an exchange rate is unavailable (`margin_figures_unavailable`).
+            Balances are unaffected; safe to retry after the interval given in `Retry-After`.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds after which the client should retry the request.
+              schema:
+                type: integer
+              example: 10
+      summary: Get margin account summary (deprecated)
+      tags:
+      - Margin Account
+      x-source: https://docs.bitso.com/bitso-api/reference/getaccountsummaryv2alpha.md
+      x-vendor-openapi-fragment: true
+  /margin_trading/v1/currencies:
+    get:
+      description: Returns a list of all currencies available for margin trading with their interest rates and discount factors
+      operationId: getMarginCurrencies
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginCurrenciesResponse'
+          description: Successfully retrieved available currencies
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+      summary: Get margin available currencies
+      tags:
+      - Margin Trading
+      x-source: https://docs.bitso.com/bitso-api/reference/getmargincurrencies.md
+      x-vendor-openapi-fragment: true
+  /margin_trading/v1/movements/{movement_id}:
+    get:
+      description: Get operation, returns the details of a previously processed margin movement by its ID
+      operationId: getMovement
+      parameters:
+      - in: path
+        name: movement_id
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginMovementResponse'
+          description: Movement retrieved successfully
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+      summary: Get margin movement
+      tags:
+      - Margin Funds
+      x-source: https://docs.bitso.com/bitso-api/reference/getmovement.md
+      x-vendor-openapi-fragment: true
+  /margin_trading/v1/loans:
+    get:
+      description: 'Returns a paginated list of loans for the authenticated user''s margin account.
+
+        Each loan shows principal, current interest rate, and accrued interest as of the current time.
+
+        Interest is charged once per hour; for precise interest charges, see the margin movements API.
+
+        Only negative loan balances are included.
+
+        '
+      operationId: listLoans
+      parameters:
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: page_token
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginAccountLoansResponse'
+          description: Successfully retrieved list of loans
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Internal error
+      summary: List margin loans
+      tags:
+      - Margin Loans
+      x-source: https://docs.bitso.com/bitso-api/reference/listmarginaccountloans.md
+      x-vendor-openapi-fragment: true
+  /margin_trading/v1/movements:
+    get:
+      description: Get a paginated list of margin movements for the authenticated user
+      operationId: listMovements
+      parameters:
+      - in: query
+        name: page_size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+      - in: query
+        name: page_token
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginMovementListResponse'
+          description: Movements retrieved successfully
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Container error schema for not found errors.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+      summary: List margin movements
+      tags:
+      - Margin Funds
+      x-source: https://docs.bitso.com/bitso-api/reference/listmovements.md
+      x-vendor-openapi-fragment: true
+    post:
+      description: "    Processes a deposit or withdrawal between main balances and margin account balances.\n    Requires\
+        \ an idempotency key to prevent duplicate operations.\n    User must have sufficient balance in the source account\
+        \ (main for deposits, margin for withdrawals).\n\n    Account Status: Margin account must have INACTIVE or ACTIVE\
+        \ status. BLOCKED, LIQUIDATING, ONBOARDING, or ONBOARDED accounts cannot process movements. Users in `ONBOARDED` status\
+        \ must first create the account via `POST /margin_trading/v2/account` to reach `INACTIVE` before depositing.\n\n \
+        \   Currency Availability: Only currencies available for margin trading can be deposited.\n\n    Amount: Must not\
+        \ exceed 8 decimal places after stripping trailing zeros.\n\n    Withdrawal Requirements: Withdrawals are only allowed\
+        \ when the margin level remains above the safe threshold after the operation.\n"
+      operationId: processMovement
+      parameters:
+      - in: header
+        name: X-Idempotency-Key
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarginMovementRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarginMovementResponse'
+          description: Movement processed successfully
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestErrorResponse'
+          description: Container error schema for bad request errors.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedErrorResponse'
+          description: Container error schema for authorization errors.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenErrorResponse'
+          description: Container error schema for forbidden errors.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundErrorResponse'
+          description: Not found - margin account does not exist for the authenticated user
+        '409':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/ConcurrentRequestResponse'
+                - $ref: '#/components/schemas/InvalidAccountStatusResponse'
+          description: 'Conflict. Possible causes:
+
+            - a movement with the same idempotency key is already in progress (`concurrent_request`). Retries after the original
+            request completes return the same successful response within the idempotency key lifetime.
+
+            - the margin account status does not allow deposits/withdrawals, i.e. it is not `ACTIVE` or `INACTIVE` (`invalid_account_status`)'
+        '422':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/NotEnoughBalanceResponse'
+                - $ref: '#/components/schemas/CurrencyNotEnabledResponse'
+                - $ref: '#/components/schemas/WithdrawalRejectedResponse'
+          description: 'Unprocessable entity. Possible causes:
+
+            - insufficient balance for the requested deposit or withdrawal (`not_enough_balance`)
+
+            - currency is not enabled for margin trading or is not listed on a live order book (`currency_not_enabled`)
+
+            - withdrawal rejected because margin level would fall below the safe threshold (`withdrawal_rejected`)'
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsErrorResponse'
+          description: Container error schema for rate-limiting errors.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalErrorResponse'
+          description: Container error schema for internal errors.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceUnavailableResponse'
+          description: Service unavailable - margin trading is temporarily unavailable for planned database maintenance (`service_unavailable`).
+            The movement was not applied; safe to retry after the interval given in `Retry-After`.
+          headers:
+            Retry-After:
+              required: true
+              description: Seconds after which the client should retry the request.
+              schema:
+                type: integer
+              example: 60
+      summary: Process margin funds movement
+      tags:
+      - Margin Funds
+      x-source: https://docs.bitso.com/bitso-api/reference/processmovement.md
+      x-vendor-openapi-fragment: true
+components:
+  schemas:
+    ApiKeyDisabledError:
+      description: Disabled API key error schema. Indicates the API key used to sign the request is disabled.
+      properties:
+        code:
+          type: string
+          default: api_key_disabled
+          description: Error code.
+          example: api_key_disabled
+        message:
+          type: string
+          default: The API key used to sign the request is disabled.
+          description: Error message.
+          example: The API key used to sign the request is disabled.
+    ApiKeyInvalidFormatError:
+      description: Invalid API format key error schema. Indicates the API key used to sign the request has an invalid format.
+      properties:
+        code:
+          type: string
+          default: api_key_invalid_format
+          description: Error code.
+          example: api_key_invalid_format
+        message:
+          type: string
+          default: The API key used to sign the request has an invalid format. The API key should contain only letters and
+            numbers, and its length must be 10.
+          description: Error message.
+          example: The API key used to sign the request has an invalid format. The API key should contain only letters and
+            numbers, and its length must be 10.
+    ApiKeyNotFoundError:
+      description: Invalid API key not found error schema. Indicates the API key used to sign the request was not found.
+      properties:
+        code:
+          type: string
+          default: api_key_not_found
+          description: Error code.
+          example: api_key_not_found
+        message:
+          type: string
+          default: The API key used to sign the request was not found.
+          description: Error message.
+          example: The API key used to sign the request was not found.
+    BadRequestErrorResponse:
+      description: Container error schema for bad request errors.
+      properties:
+        errors:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/InvalidFieldError'
+            - $ref: '#/components/schemas/UnparseableInputError'
+            - $ref: '#/components/schemas/MissingParameterError'
+            description: Bad request error schema.
+          minItems: 1
+          uniqueItems: true
+    ErrorDefinition:
+      allOf:
+      - $ref: '#/components/schemas/InternalError'
+      - type: object
+        properties:
+          code:
+            type: string
+          message:
+            type: string
+      description: Internal error schema.
+    ForbiddenErrorResponse:
+      description: Container error schema for forbidden errors.
+      example:
+        errors:
+        - code: forbidden_request
+          message: Permission denied. You do not have the required authorization to access this resource or perform this action.
+      properties:
+        errors:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/ForbiddenRequestError'
+            - $ref: '#/components/schemas/IpAddressNotAllowedError'
+            - $ref: '#/components/schemas/SuspendedAccountError'
+            description: Forbidden error schema.
+          minItems: 1
+          uniqueItems: true
+    ForbiddenRequestError:
+      description: Authorization error schema. Indicates the authenticated user lacks necessary permissions.
+      properties:
+        code:
+          type: string
+          default: forbidden_request
+          description: Error code.
+          example: forbidden_request
+        message:
+          type: string
+          default: Permission denied. You do not have the required authorization to access this resource or perform this action.
+          description: Error message.
+          example: Permission denied. You do not have the required authorization to access this resource or perform this action.
+    InternalError:
+      description: Internal error schema. Indicates the system encountered an internal error.
+      properties:
+        code:
+          type: string
+          default: internal_error
+          description: Error code.
+          example: internal_error
+        message:
+          type: string
+          default: Internal error.
+          description: Error message.
+          example: Internal error.
+    InternalErrorResponse:
+      description: Container error schema for internal errors.
+      example:
+        errors:
+        - code: internal_error
+          message: Internal error.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDefinition'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    InvalidFieldError:
+      description: Invalid field error schema. Indicates the provided request has an invalid field.
+      properties:
+        code:
+          type: string
+          default: invalid_field
+          description: Error code.
+          example: invalid_field
+        message:
+          type: string
+          description: Error message.
+    IpAddressNotAllowedError:
+      description: Invalid IP error schema. Indicates the IP address to access the resource is not allowed.
+      properties:
+        code:
+          type: string
+          default: ip_address_not_allowed
+          description: Error code.
+          example: ip_address_not_allowed
+        message:
+          type: string
+          default: IP address is not allowed to access the resource.
+          description: Error message.
+          example: IP address is not allowed to access the resource.
+    MarginAccountStatus:
+      type: string
+      enum:
+      - ACTIVE
+      - INACTIVE
+      - BLOCKED
+      - LIQUIDATING
+      - ONBOARDING
+      - ONBOARDED
+    MarginAccountSummaryV2Response:
+      type: object
+      description: Complete summary of a margin account including per-currency total, unrealized, and available balances and
+        risk metrics
+      example:
+        status: ACTIVE
+        margin_level:
+          current: '2.5'
+          initial: '1.25'
+          safe: '1.3'
+          maintenance: '1.1'
+        margin_figure:
+          currency: usd
+          total_assets_amount: '10000.00'
+          gross_assets_amount: '10500.00'
+          total_liabilities_amount: '4000.00'
+          trading_power_amount: '5000.00'
+        balances:
+        - currency: btc
+          total_amount: '0.50000000'
+          unrealized_amount: '0.45000000'
+          available_amount: '0.30000000'
+        - currency: usd
+          total_amount: '-1000.00'
+          unrealized_amount: '-1050.00'
+          available_amount: '-1000.00'
+      properties:
+        balances:
+          type: array
+          description: List of currency balances held by the margin account with per-currency total, unrealized, and available
+            amounts
+          items:
+            $ref: '#/components/schemas/MarginBalanceV2'
+        margin_figure:
+          $ref: '#/components/schemas/MarginFigureV2'
+          description: Margin account financial figures including total assets, total liabilities and trading power
+        margin_level:
+          $ref: '#/components/schemas/MarginLevels'
+          description: Margin level thresholds and current level
+        status:
+          $ref: '#/components/schemas/MarginAccountStatus'
+          description: Current status of the margin account. `ONBOARDING` indicates the user is undergoing suitability assessment.
+            `ONBOARDED` indicates the user has passed the suitability assessment but the margin account has not yet been created;
+            the user must call `POST /margin_trading/v2/account` to create the account and transition to `INACTIVE`. While  in
+            status `ONBOARDED`, no operations (deposits, withdrawals, or trading) are available. `INACTIVE` indicates the
+            account has been created but holds zero balances. The status changes from `INACTIVE` to `ACTIVE` on deposit, to
+            `LIQUIDATING` when the account is being liquidated, and back to `INACTIVE` when liquidation has ended or the user
+            withdraws everything. Status `BLOCKED` is set when trading is not allowed for the given account.
+          example: ACTIVE
+    MarginBalanceV2:
+      type: object
+      description: Balance entry for a specific currency with realized, unrealized, and available amounts
+      properties:
+        currency:
+          type: string
+          description: Currency code
+          example: btc
+        total_amount:
+          type: string
+          description: 'Total / realized balance amount: settled balance, not adjusted for open orders. Positive values represent
+            net asset positions, negative values represent net liability positions.'
+          example: '0.50000000'
+        unrealized_amount:
+          type: string
+          description: 'Unrealized balance amount: realized total combined with open-order aggregates. Reflects the simulated
+            post-fill position for the currency.'
+          example: '0.45000000'
+        available_amount:
+          type: string
+          description: 'Available / loan balance amount: realized total combined with loan aggregates. Represents the amount
+            the account can currently spend or withdraw for this currency.'
+          example: '0.30000000'
+    MarginFigureV2:
+      type: object
+      description: Margin account financial figures including assets, liabilities and trading power
+      properties:
+        currency:
+          type: string
+          description: Currency in which the figures are expressed
+          example: usd
+        total_assets_amount:
+          type: string
+          description: Sum of all assets converted to the specified currency (with discount applied)
+          example: 10000
+        gross_assets_amount:
+          type: string
+          description: Sum of all assets converted to the specified currency (without discount applied)
+          example: 10500
+        total_liabilities_amount:
+          type: string
+          description: Sum of all liabilities converted to the specified currency
+          example: 4000
+        trading_power_amount:
+          type: string
+          description: Available trading power in the specified currency. This is the maximum amount that can be used to place
+            orders while borrowing funds
+          example: 5000
+    MarginFiguresUnavailableError:
+      type: object
+      description: This indicates that the account's margin figures (margin level, total assets, total liabilities and trading
+        power) cannot be calculated right now, for example because an exchange rate is unavailable. Balances are unaffected.
+        The request is safe to retry.
+      required:
+      - code
+      - message
+      example:
+        code: margin_figures_unavailable
+        message: Margin figures are temporarily unavailable. Please retry shortly.
+      properties:
+        code:
+          type: string
+          enum:
+          - margin_figures_unavailable
+          description: Error code.
+          example: margin_figures_unavailable
+        message:
+          type: string
+          default: Margin figures are temporarily unavailable. Please retry shortly.
+          description: Error message.
+          example: Margin figures are temporarily unavailable. Please retry shortly.
+    MarginFiguresUnavailableResponse:
+      type: object
+      description: Container error schema for margin figures that are temporarily unavailable. The request is safe to retry.
+      required:
+      - errors
+      example:
+        errors:
+        - code: margin_figures_unavailable
+          message: Margin figures are temporarily unavailable. Please retry shortly.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarginFiguresUnavailableError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    MarginLevels:
+      type: object
+      description: Margin level thresholds information and current level
+      properties:
+        current:
+          type: string
+          format: decimal
+          description: Operational margin level ratio of the account. When dual-view figures are available this is the min
+            of the realized and unrealized views (total assets / total liabilities in each view).
+          example: 1.8
+        initial:
+          type: string
+          format: decimal
+          description: Initial margin threshold for the account — same ratio used with margin figures for trading power (see
+            trading power documentation)
+          example: 1.25
+        maintenance:
+          type: string
+          format: decimal
+          description: Maintenance margin level threshold for the account, liquidation is executed when current is below this
+            level
+          example: 1.1
+        safe:
+          type: string
+          format: decimal
+          description: Safe margin level threshold for the account, orders can be created when current is above this level
+          example: 1.3
+        realized:
+          type: string
+          format: decimal
+          description: Margin level computed over wallet balances only (realized view)
+          example: 1.8
+        unrealized:
+          type: string
+          format: decimal
+          description: Margin level computed over wallet plus unrealized aggregates (unrealized view)
+          example: 2.5
+    MissingParameterError:
+      description: Missing parameter error schema. Indicates the provided request is missing a required parameter.
+      properties:
+        code:
+          type: string
+          default: missing_parameter
+          description: Error code.
+          example: missing_parameter
+        message:
+          type: string
+          description: Error message.
+          example: sender_id parameter is missing.
+    NotEligibleUserError:
+      description: This indicates that the user is not eligible to create a margin account.
+      properties:
+        code:
+          type: string
+          default: not_eligible_user
+          description: Error code.
+          example: not_eligible_user
+        message:
+          type: string
+          default: User is not eligible to create a margin account.
+          description: Error message.
+          example: User is not eligible to create a margin account.
+    NotEligibleUserResponse:
+      type: object
+      description: Bad Request response when the authenticated user is not eligible to create a margin account. Inspect `errors[].code`
+        (`not_eligible_user`) and `errors[].message` for details.
+      example:
+        errors:
+        - code: not_eligible_user
+          message: User is not eligible to create a margin account.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotEligibleUserError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    NotFoundErrorResponse:
+      description: Container error schema for not found errors.
+      required:
+      - errors
+      example:
+        errors:
+        - code: resource_not_found
+          message: Resource not found.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDefinition'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    RequestNonceAlreadyInUseError:
+      description: Request nonce already in use error schema. Indicates the provided request nonce was already used.
+      properties:
+        code:
+          type: string
+          default: request_nonce_already_in_use
+          description: Error code.
+          example: request_nonce_already_in_use
+        message:
+          type: string
+          default: The provided request nonce was already used.
+          description: Error message.
+          example: The provided request nonce was already used.
+    RequestNonceDatetimeError:
+      description: Request nonce date-time error schema. Indicates the provided request nonce has a invalid date-time range.
+      properties:
+        code:
+          type: string
+          default: request_nonce_date_time_error
+          description: Error code.
+          example: request_nonce_date_time_error
+        message:
+          type: string
+          default: The request nonce date-time must be in the past and is valid only for 30 seconds.
+          description: Error message.
+          example: The request nonce date-time must be in the past and is valid only for 30 seconds.
+    RequestNonceNegativeError:
+      description: Request nonce negative error schema. Indicates the nonce provided for the request is negative value.
+      properties:
+        code:
+          type: string
+          default: request_nonce_negative
+          description: Error code.
+          example: request_nonce_negative
+        message:
+          type: string
+          default: The request nonce must be a positive number.
+          description: Error message.
+          example: The request nonce must be a positive number.
+    RequestSignatureInvalidError:
+      description: Request signature invalid error schema. Indicates the request signature is invalid.
+      properties:
+        code:
+          type: string
+          default: request_signature_invalid
+          description: Error code.
+          example: request_signature_invalid
+        message:
+          type: string
+          default: The request signature used for the request is invalid.
+          description: Error message.
+          example: The request signature used for the request is invalid.
+    ServiceUnavailableError:
+      type: object
+      description: This indicates that margin trading is temporarily unavailable because of planned maintenance. The request
+        was not applied and is safe to retry.
+      required:
+      - code
+      - message
+      example:
+        code: service_unavailable
+        message: Margin trading is temporarily unavailable for planned maintenance. Please retry shortly.
+      properties:
+        code:
+          type: string
+          enum:
+          - service_unavailable
+          description: Error code.
+          example: service_unavailable
+        message:
+          type: string
+          default: Margin trading is temporarily unavailable for planned maintenance. Please retry shortly.
+          description: Error message.
+          example: Margin trading is temporarily unavailable for planned maintenance. Please retry shortly.
+    ServiceUnavailableResponse:
+      type: object
+      description: Container error schema for temporary service unavailability during planned database maintenance. The request
+        was not applied and is safe to retry.
+      required:
+      - errors
+      example:
+        errors:
+        - code: service_unavailable
+          message: Margin trading is temporarily unavailable for planned maintenance. Please retry shortly.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceUnavailableError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    SuspendedAccountError:
+      description: Suspended account error schema. Indicates the user's account is suspended.
+      properties:
+        code:
+          type: string
+          default: suspended_account
+          description: Error code.
+          example: suspended_account
+        message:
+          type: string
+          default: Account is currently suspended. Please, contact customer support for additional information.
+          description: Error message.
+          example: Account is currently suspended. Please, contact customer support for additional information.
+    TooManyRequestsErrorResponse:
+      description: Container error schema for rate-limiting errors.
+      example:
+        errors:
+        - code: too_many_requests
+          message: Too many requests were made in the current time period.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDefinition'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    UnauthorizedError:
+      description: Authentication error schema. Indicates missing or invalid authentication credentials.
+      properties:
+        code:
+          type: string
+          default: unauthorized_request
+          description: Error code.
+        message:
+          type: string
+          default: Authentication required. Valid credentials must be provided to access this resource.
+          description: Error message.
+    UnauthorizedErrorResponse:
+      description: Container error schema for authorization errors.
+      properties:
+        errors:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/UnauthorizedError'
+            - $ref: '#/components/schemas/ApiKeyInvalidFormatError'
+            - $ref: '#/components/schemas/ApiKeyNotFoundError'
+            - $ref: '#/components/schemas/ApiKeyDisabledError'
+            - $ref: '#/components/schemas/RequestSignatureInvalidError'
+            - $ref: '#/components/schemas/RequestNonceNegativeError'
+            - $ref: '#/components/schemas/RequestNonceDatetimeError'
+            - $ref: '#/components/schemas/RequestNonceAlreadyInUseError'
+            description: Authorization error schema.
+          minItems: 1
+          uniqueItems: true
+    UnparseableInputError:
+      description: Unparseable input error schema. Indicates the provided request is unparseable.
+      properties:
+        code:
+          type: string
+          default: unparseable_input
+          description: Error code.
+          example: unparseable_input
+        message:
+          type: string
+          default: The provided input is unparseable.
+          description: Error message.
+          example: The provided input is unparseable.
+    MarginCurrenciesResponse:
+      type: object
+      description: List of currencies available for margin trading with their interest rates and discount factors
+      example:
+        currencies:
+        - currency_code: btc
+          interest_rate: '0.0001'
+          interest_rate_apy: '1.40117'
+          discount_factor: '0.9'
+          lending_pool_size: '50.00000000'
+        - currency_code: eth
+          interest_rate: '0.00012'
+          interest_rate_apy: '1.86090'
+          discount_factor: '0.85'
+          lending_pool_size: '500.00000000'
+        - currency_code: usd
+          interest_rate: '0.00008'
+          interest_rate_apy: '1.01531'
+          discount_factor: '1.0'
+          lending_pool_size: '1000000.00'
+      properties:
+        currencies:
+          type: array
+          description: List of available currencies for margin trading
+          items:
+            $ref: '#/components/schemas/MarginCurrency'
+    MarginCurrency:
+      type: object
+      description: Currency available for margin trading with its configuration
+      properties:
+        currency_code:
+          type: string
+          description: Currency code
+          example: btc
+        discount_factor:
+          type: string
+          format: decimal
+          description: Discount factor used for collateral valuation
+          example: 0.9
+        interest_rate:
+          type: string
+          format: decimal
+          description: Hourly interest rate applied to borrowed amounts, expressed as a percentage
+          example: 0.001
+        interest_rate_apy:
+          type: string
+          format: decimal
+          description: Annualized interest rate (APY) derived from the hourly rate, expressed as a percentage
+          example: 9.155
+        lending_pool_size:
+          type: string
+          format: decimal
+          description: Total amount of funds available in the lending pool for this currency, representing the maximum borrowable
+            supply
+          example: 50
+    MarginMovementResponse:
+      type: object
+      description: Response for a processed margin funds movement
+      example:
+        id: 22c19e48-280d-4775-a9d9-b971f83cd09d
+        type: DEPOSIT
+        amount: '1000.50'
+        currency: btc
+        created_at: '2025-12-03T10:15:30Z'
+      properties:
+        amount:
+          type: string
+          description: Amount moved
+          example: 1000.5
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the movement was created
+          example: '2025-12-03T10:15:30Z'
+        currency:
+          type: string
+          description: Currency code
+          example: btc
+        id:
+          type: string
+          description: Unique identifier for the movement
+          example: 22c19e48-280d-4775-a9d9-b971f83cd09d
+        type:
+          $ref: '#/components/schemas/MovementType'
+          description: Type of movement
+          example: DEPOSIT
+    MovementType:
+      type: string
+      enum:
+      - DEPOSIT
+      - WITHDRAWAL
+      - LIQUIDATION_TRANSFER
+      - LIQUIDATION_DEBT_TRANSFER
+      - LIQUIDATION_REFUND
+      - INTEREST_CHARGE
+      - LENDING_POOL
+    MarginAccountLoanResponse:
+      type: object
+      description: 'A loan entry: borrowed amount (principal) with interest rate, accrued interest, and accrual timing.'
+      example:
+        currency: usd
+        principal: '5000.00'
+        interest_rate: '0.0001'
+        interest_rate_apy: '1.40117'
+        accrued_interest: '1.25'
+        last_accrual_at: '2025-02-27T10:00:00Z'
+        next_accrual_after: '2025-02-27T11:00:00Z'
+      properties:
+        accrued_interest:
+          type: string
+          description: 'Accrued unpaid interest since last charge. Formula: principal × interest_rate × elapsed_hours. elapsed_hours
+            is the time in hours since last_accrual_at, i.e. seconds from last_accrual_at to now divided by 3600. Result is
+            rounded to 8 decimal places.'
+          example: 1.25
+        currency:
+          type: string
+          description: Currency code of the loan
+          example: usd
+        interest_rate:
+          type: string
+          description: Current hourly interest rate for this currency
+          example: 0.0001
+        interest_rate_apy:
+          type: string
+          description: Annual percentage yield for this currency
+          example: 1.40117
+        last_accrual_at:
+          type: string
+          format: date-time
+          description: Last time interest was charged for this wallet. Null if never charged.
+          example: '2025-02-27T10:00:00Z'
+        next_accrual_after:
+          type: string
+          format: date-time
+          description: Next interest charge due, 60 minutes after last_accrual_at. Null if never charged.
+          example: '2025-02-27T11:00:00Z'
+        principal:
+          type: string
+          description: Loan amount (principal). Positive number derived from the negative loan balance of the wallet.
+          example: 5000
+    MarginAccountLoansResponse:
+      type: object
+      description: Paginated list of loans (borrowed amounts) for the margin account with interest and accrual details.
+      example:
+        loans:
+        - currency: usd
+          principal: '5000.00'
+          interest_rate: '0.0001'
+          interest_rate_apy: '1.40117'
+          accrued_interest: '1.25'
+          last_accrual_at: '2025-02-27T10:00:00Z'
+          next_accrual_after: '2025-02-27T11:00:00Z'
+        next_page_token: eyJpZCI6IjMzZDI5ZjU5LTM5MWUtNTg4Ni1iYTBhLWMwODJnOTRkZTBlIiwib2Zmc2V0IjoxNX0=
+      properties:
+        loans:
+          type: array
+          description: List of loans. One per currency with negative loan balance.
+          items:
+            $ref: '#/components/schemas/MarginAccountLoanResponse'
+        next_page_token:
+          type: string
+          description: Token for the next page of results. Omitted when there are no more pages.
+          example: eyJpZCI6IjMzZDI5ZjU5LTM5MWUtNTg4Ni1iYTBhLWMwODJnOTRkZTBlIiwib2Zmc2V0IjoxNX0=
+    MarginMovementListResponse:
+      type: object
+      description: Paginated list of margin movements
+      example:
+        movements:
+        - id: 22c19e48-280d-4775-a9d9-b971f83cd09d
+          type: DEPOSIT
+          amount: '1000.50'
+          currency: btc
+          created_at: '2025-12-03T10:15:30Z'
+        - id: 33d29f59-391e-5886-ba0a-c082g94de0e
+          type: WITHDRAWAL
+          amount: '500.25'
+          currency: btc
+          created_at: '2025-12-02T08:20:15Z'
+        next_page_token: eyJpZCI6IjMzZDI5ZjU5LTM5MWUtNTg4Ni1iYTBhLWMwODJnOTRkZTBlIiwib2Zmc2V0IjoxNX0=
+      properties:
+        movements:
+          type: array
+          description: List of margin movements
+          items:
+            $ref: '#/components/schemas/MarginMovementResponse'
+        next_page_token:
+          type: string
+          description: Token for fetching the next page of results, null if no more pages
+          example: eyJpZCI6IjMzZDI5ZjU5LTM5MWUtNTg4Ni1iYTBhLWMwODJnOTRkZTBlIiwib2Zmc2V0IjoxNX0=
+    ConcurrentRequestError:
+      type: object
+      description: This indicates that a movement with the same idempotency key is already in progress.
+      required:
+      - code
+      - message
+      example:
+        code: concurrent_request
+        message: A movement with the same idempotency key is already in progress.
+      properties:
+        code:
+          type: string
+          enum:
+          - concurrent_request
+          description: Error code.
+          example: concurrent_request
+        message:
+          type: string
+          default: A movement with the same idempotency key is already in progress.
+          description: Error message.
+          example: A movement with the same idempotency key is already in progress.
+    ConcurrentRequestResponse:
+      type: object
+      description: Container error schema for concurrent movement request errors.
+      required:
+      - errors
+      example:
+        errors:
+        - code: concurrent_request
+          message: A movement with the same idempotency key is already in progress.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConcurrentRequestError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    CurrencyNotEnabledError:
+      type: object
+      description: This indicates that the currency is not enabled for margin trading operations.
+      required:
+      - code
+      - message
+      example:
+        code: currency_not_enabled
+        message: The requested currency is not enabled for margin trading.
+      properties:
+        code:
+          type: string
+          enum:
+          - currency_not_enabled
+          description: Error code.
+          example: currency_not_enabled
+        message:
+          type: string
+          default: The requested currency is not enabled for margin trading.
+          description: Error message.
+          example: The requested currency is not enabled for margin trading.
+    CurrencyNotEnabledResponse:
+      type: object
+      description: Container error schema for currency not enabled errors.
+      required:
+      - errors
+      example:
+        errors:
+        - code: currency_not_enabled
+          message: The requested currency is not enabled for margin trading.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrencyNotEnabledError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    InvalidAccountStatusError:
+      type: object
+      description: This indicates that the deposit or withdrawal was rejected because the margin account status does not allow
+        it (the account must be ACTIVE or INACTIVE, e.g. it is LIQUIDATING, BLOCKED, ONBOARDING, or ONBOARDED).
+      required:
+      - code
+      - message
+      example:
+        code: invalid_account_status
+        message: We cannot proceed with the deposit/withdrawal because the account status does not allow it (must be ACTIVE
+          or INACTIVE).
+      properties:
+        code:
+          type: string
+          enum:
+          - invalid_account_status
+          description: Error code.
+          example: invalid_account_status
+        message:
+          type: string
+          default: We cannot proceed with the deposit/withdrawal because the account status does not allow it (must be ACTIVE
+            or INACTIVE).
+          description: Error message.
+          example: We cannot proceed with the deposit/withdrawal because the account status does not allow it (must be ACTIVE
+            or INACTIVE).
+    InvalidAccountStatusResponse:
+      type: object
+      description: Container error schema for deposits/withdrawals rejected because the margin account status does not allow
+        it (must be ACTIVE or INACTIVE).
+      required:
+      - errors
+      example:
+        errors:
+        - code: invalid_account_status
+          message: We cannot proceed with the deposit/withdrawal because the account status does not allow it (must be ACTIVE
+            or INACTIVE).
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvalidAccountStatusError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    MarginMovementRequest:
+      type: object
+      description: Request to move funds between main balances and margin account balances
+      properties:
+        amount:
+          type: string
+          description: 'Amount to move from main balance to margin (for deposits) or from
+
+            margin to main balance (for withdrawals). Must be a positive
+
+            decimal with at most 8 fractional digits after stripping trailing
+
+            zeros (same rule as consumer wallet).'
+          example: 1000.5
+          minLength: 1
+          pattern: ^(?=.*[1-9])\d+(?:\.\d{1,8}0*)?$
+        currency:
+          type: string
+          description: Currency code
+          example: btc
+          minLength: 1
+        type:
+          $ref: '#/components/schemas/MovementType'
+          description: "    Type of movement.\n    Deposits are a transfer to margin account balances from main balances and\
+            \ increase total assets and margin level.\n    Withdrawals are a transfer to main balances from margin account\
+            \ balances and reduce total assets and margin level.\n"
+          enum:
+          - DEPOSIT
+          - WITHDRAWAL
+          example: DEPOSIT
+      required:
+      - amount
+      - currency
+      - type
+    NotEnoughBalanceError:
+      type: object
+      description: This indicates that the user doesn't have enough balance to perform the requested operation.
+      required:
+      - code
+      - message
+      example:
+        code: not_enough_balance
+        message: User doesn't have enough balance to perform the requested operation.
+      properties:
+        code:
+          type: string
+          enum:
+          - not_enough_balance
+          description: Error code.
+          example: not_enough_balance
+        message:
+          type: string
+          default: User doesn't have enough balance to perform the requested operation.
+          description: Error message.
+          example: User doesn't have enough balance to perform the requested operation.
+    NotEnoughBalanceResponse:
+      type: object
+      description: Container error schema for not enough balance errors.
+      required:
+      - errors
+      example:
+        errors:
+        - code: not_enough_balance
+          message: User doesn't have enough balance to perform the requested operation.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotEnoughBalanceError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+    WithdrawalRejectedError:
+      type: object
+      description: This indicates that the withdrawal was rejected because the margin level would fall below the safe threshold.
+      required:
+      - code
+      - message
+      example:
+        code: withdrawal_rejected
+        message: Withdrawal rejected because the margin level would fall below the safe threshold.
+      properties:
+        code:
+          type: string
+          enum:
+          - withdrawal_rejected
+          description: Error code.
+          example: withdrawal_rejected
+        message:
+          type: string
+          default: Withdrawal rejected because the margin level would fall below the safe threshold.
+          description: Error message.
+          example: Withdrawal rejected because the margin level would fall below the safe threshold.
+    WithdrawalRejectedResponse:
+      type: object
+      description: Container error schema for withdrawal rejected due to margin level errors.
+      required:
+      - errors
+      example:
+        errors:
+        - code: withdrawal_rejected
+          message: Withdrawal rejected because the margin level would fall below the safe threshold.
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/WithdrawalRejectedError'
+          maxItems: 1
+          minItems: 1
+          uniqueItems: true
+  securitySchemes:
+    bitsoAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Bitso <key>:<nonce>:<HMAC-SHA256 signature>

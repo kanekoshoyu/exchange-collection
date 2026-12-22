@@ -1,0 +1,174 @@
+asyncapi: 3.0.0
+info:
+  title: MEXC Futures WebSocket API (contract, protobuf)
+  version: '2026-12-22'
+  description: 'Hand-maintained; NO official AsyncAPI. Host wss://contract.mexc.com/edge; protobuf mode wss://contract.mexc.com/edge?Trans-Protocol=Protobuf
+    (uplink JSON subscribe/ping, downlink raw protobuf). JSON market-data migration deadline 2026-12-01 10:00 UTC
+    per MEXC announcement — treat JSON downlink as dead. Private stream: login method with apiKey/signature/reqTime
+    (filter subscription for personal data); exact private channel set NOT field-verified here — gap. Connection/subscription
+    limits not found on official pages read — gap, do not assume spot limits.'
+  x-source: hand-maintained from official docs
+  x-audited: '2026-12-22'
+  x-official-docs: https://www.mexc.com/api-docs/futures/websocket-api
+  x-wire-format: protobuf (data) + JSON (control)
+defaultContentType: application/octet-stream
+servers:
+  production:
+    host: contract.mexc.com
+    pathname: /edge
+    protocol: wss
+    description: Add ?Trans-Protocol=Protobuf for protobuf downlink
+channels:
+  ticker:
+    address: sub.ticker
+    description: Single-symbol ticker, push.ticker Subscribe JSON {"method":"sub.ticker","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: Ticker
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  tickers:
+    address: sub.tickers
+    description: All tickers, push.tickers Subscribe JSON {"method":"sub.tickers","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: Tickers (unverified proto name)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  depth:
+    address: sub.depth
+    description: Depth increments, push.depth Subscribe JSON {"method":"sub.depth","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: Depth (unverified proto name)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  kline:
+    address: sub.kline
+    description: Kline, push.kline (param interval) Subscribe JSON {"method":"sub.kline","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: Kline (unverified proto name)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  deal:
+    address: sub.deal
+    description: Recent deals, push.deal Subscribe JSON {"method":"sub.deal","param":{"symbol":"BTC_USDT"}}; unsubscribe
+      unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: Deal (unverified proto name)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  indexPrice:
+    address: sub.index.price
+    description: Index price (method spelling unverified) Subscribe JSON {"method":"sub.index.price","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: IndexPrice (unverified)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  fairPrice:
+    address: sub.fair.price
+    description: Fair price (method spelling unverified) Subscribe JSON {"method":"sub.fair.price","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: FairPrice (unverified)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  fundingRate:
+    address: sub.funding.rate
+    description: Funding rate (method spelling unverified) Subscribe JSON {"method":"sub.funding.rate","param":{"symbol":"BTC_USDT"}};
+      unsubscribe unsub.* .
+    messages:
+      push:
+        contentType: application/octet-stream
+        x-protobuf-message: FundingRate (unverified)
+        x-protobuf-source: github.com/mexcdevelop/websocket-future-proto
+        payload:
+          type: object
+          description: Protobuf binary after 2026-12-01 migration; JSON shape pre-migration only
+          additionalProperties: true
+  privatePersonal:
+    address: push.personal.*
+    description: Private account/order/position pushes after login+filter subscription; exact sub-channels unverified
+      — GAP
+    messages:
+      push:
+        contentType: application/octet-stream
+        payload:
+          type: object
+          additionalProperties: true
+operations:
+  ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+  tickers:
+    action: receive
+    channel:
+      $ref: '#/channels/tickers'
+  depth:
+    action: receive
+    channel:
+      $ref: '#/channels/depth'
+  kline:
+    action: receive
+    channel:
+      $ref: '#/channels/kline'
+  deal:
+    action: receive
+    channel:
+      $ref: '#/channels/deal'
+  indexPrice:
+    action: receive
+    channel:
+      $ref: '#/channels/indexPrice'
+  fairPrice:
+    action: receive
+    channel:
+      $ref: '#/channels/fairPrice'
+  fundingRate:
+    action: receive
+    channel:
+      $ref: '#/channels/fundingRate'
+  privatePersonal:
+    action: receive
+    channel:
+      $ref: '#/channels/privatePersonal'
+components:
+  schemas: {}

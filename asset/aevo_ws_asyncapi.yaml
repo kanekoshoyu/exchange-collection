@@ -1,0 +1,198 @@
+# Aevo WS AsyncAPI — authored from official docs at api-docs.aevo.xyz, 2026-12-23. See ../README.md
+asyncapi: 3.0.0
+info:
+  title: Aevo WebSocket API (authored)
+  version: authored-2026-12-23
+  description: Authored 2026-12-23 from official WS docs at api-docs.aevo.xyz (no official AsyncAPI found). Subscribe/unsubscribe
+    via {"op":"subscribe"|"unsubscribe","data":[channel]}. Private channels need auth (see control channel). Cancel-on-disconnect
+    is an account REST setting (POST /account/cancel-on-disconnect), not a channel. Payload data not fully typed; see x-source
+    per channel.
+servers:
+  mainnet:
+    host: ws.aevo.xyz
+    protocol: wss
+  testnet:
+    host: ws-testnet.aevo.xyz
+    protocol: wss
+channels:
+  orderbook:
+    address: orderbook-{interval}:{instrument}
+    description: Orderbook snapshot then diffs, throttled 100ms or 500ms (orderbook-100ms:SYMBOL / orderbook-500ms:SYMBOL).
+    x-source: https://api-docs.aevo.xyz/reference/subscribe-orderbook-throttled.md
+    messages:
+      OrderbookMessage:
+        $ref: '#/components/messages/OrderbookMessage'
+  book-ticker:
+    address: book-ticker:{assetOrInstrument}
+    description: 'Best bid/ask ticker: book-ticker:ASSET:INSTRUMENT_TYPE or book-ticker:INSTRUMENT_NAME.'
+    x-source: https://api-docs.aevo.xyz/reference/subcribe-book-ticker.md
+    messages:
+      BookTickerMessage:
+        $ref: '#/components/messages/BookTickerMessage'
+  ticker:
+    address: ticker-500ms:{assetOrInstrument}
+    description: 'Instrument ticker throttled 500ms: ticker-500ms:ASSET:INSTRUMENT_TYPE or ticker-500ms:INSTRUMENT_NAME.'
+    x-source: https://api-docs.aevo.xyz/reference/subscribe-ticker-throttled.md
+    messages:
+      TickerMessage:
+        $ref: '#/components/messages/TickerMessage'
+  index:
+    address: index:{asset}
+    description: Index price for asset, e.g. index:ETH.
+    x-source: https://api-docs.aevo.xyz/reference/subcribe-index.md
+    messages:
+      IndexMessage:
+        $ref: '#/components/messages/IndexMessage'
+  trades:
+    address: trades:{assetOrInstrument}
+    description: 'Matched trades: trades:ASSET or trades:INSTRUMENT_NAME.'
+    x-source: https://api-docs.aevo.xyz/reference/subcribe-trades.md
+    messages:
+      TradesMessage:
+        $ref: '#/components/messages/TradesMessage'
+  orders:
+    address: orders
+    description: 'Private: authenticated account order updates. Subscribe data ["orders"] after auth.'
+    x-source: https://api-docs.aevo.xyz/reference/subcribe-orders.md
+    messages:
+      OrdersMessage:
+        $ref: '#/components/messages/OrdersMessage'
+  fills:
+    address: fills
+    description: 'Private: authenticated account fills. Subscribe data ["fills"] after auth.'
+    x-source: https://api-docs.aevo.xyz/reference/subcribe-fills.md
+    messages:
+      FillsMessage:
+        $ref: '#/components/messages/FillsMessage'
+  control:
+    address: /
+    description: 'Control/auth messages on same connection: {"op":"auth","data":{key,secret}} per-connection, or per-message
+      auth {timestamp(ns),signature(HMAC-SHA256 of "<key>,<timestamp>,ws,<op>,<body>"),key}; {"op":"status"}; subscribe/unsubscribe
+      {"op":"subscribe","data":[channel,...]}.'
+    x-source: https://api-docs.aevo.xyz/reference/websocket-authentication.md
+    messages:
+      ControlMessage:
+        $ref: '#/components/messages/ControlMessage'
+operations:
+  receiveorderbook:
+    action: receive
+    channel:
+      $ref: '#/channels/orderbook'
+  receivebook-ticker:
+    action: receive
+    channel:
+      $ref: '#/channels/book-ticker'
+  receiveticker:
+    action: receive
+    channel:
+      $ref: '#/channels/ticker'
+  receiveindex:
+    action: receive
+    channel:
+      $ref: '#/channels/index'
+  receivetrades:
+    action: receive
+    channel:
+      $ref: '#/channels/trades'
+  receiveorders:
+    action: receive
+    channel:
+      $ref: '#/channels/orders'
+  receivefills:
+    action: receive
+    channel:
+      $ref: '#/channels/fills'
+  receivecontrol:
+    action: receive
+    channel:
+      $ref: '#/channels/control'
+components:
+  messages:
+    OrderbookMessage:
+      name: OrderbookMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    BookTickerMessage:
+      name: BookTickerMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    TickerMessage:
+      name: TickerMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    IndexMessage:
+      name: IndexMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    TradesMessage:
+      name: TradesMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    OrdersMessage:
+      name: OrdersMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    FillsMessage:
+      name: FillsMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true
+    ControlMessage:
+      name: ControlMessage
+      payload:
+        type: object
+        description: Envelope {channel,data}; data fields per x-source page on channel. Not fully typed in authored spec.
+        properties:
+          channel:
+            type: string
+          data:
+            type: object
+            additionalProperties: true

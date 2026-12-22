@@ -1,0 +1,4616 @@
+openapi: 3.0.0
+info:
+  title: GMX API
+  version: 1.0.0
+  description: 'Official GMX API v1 OpenAPI spec (markets, prices, positions, orders, trades, rates, stats, pairs, relay, notifications). Served per chain on two independent peer base URLs (.io/.ai); neither is primary. Exceptions: /relay/* is served only on .io base URLs and /pairs/solana only on Arbitrum base URLs (encoded as per-operation servers). /stats/* is protocol-wide and some base URLs answer with a redirect: follow redirects. Order-transaction, subaccount and GMX Account routes are not here; they are under /v2 (gmxv2_rest_openapi.yaml). COVERAGE BOUNDARY: REST/WS cover only the off-chain GMX API. On-chain contract surface is NOT covered: direct ExchangeRouter/Reader/GlvReader/DataStore calls (create/update/cancel order, GM/GLV deposits/withdrawals, keeper execution, liquidations/ADL, approvals, execution-fee multicall) via chain RPC + contract ABIs. Also not in this spec: legacy Oracle API (gmxinfra.io, manual docs), GraphQL/Envio indexer, WebSocket stream (gmx_ws_asyncapi.yaml, authored from official docs, Arbitrum only). Auth: no API key/HMAC; public reads unauthenticated; writes carry wallet signatures in body (EIP-712 relay / EIP-191, prepare->sign->submit).'
+  license:
+    name: Copyright
+  x-official-spec: true
+  x-source-url: https://arbitrum.gmxapi.io/swagger.json
+  x-docs-url: https://docs.gmx.io/docs/api/gmx-api/gmx-io-gmx-public-api/
+  x-fetched-at: '2026-12-22'
+  x-verified-at: '2026-12-22'
+  x-ws-spec: 'gmx_ws_asyncapi.yaml (authored from official docs; no official AsyncAPI)'
+  x-onchain-not-covered: true
+  x-upstream-title: '@gmx-io/gmx-public-api'
+  x-upstream-sha256: ff9f75936813d938dd63744a87a00912b75e1fdbad74fa82efb1a8ad69aa959f
+servers:
+- url: https://arbitrum.gmxapi.io/v1
+  description: Arbitrum peer (.io), GMX API v1
+- url: https://arbitrum.gmxapi.ai/v1
+  description: Arbitrum peer (.ai), GMX API v1
+- url: https://avalanche.gmxapi.io/v1
+  description: Avalanche peer (.io), GMX API v1
+- url: https://avalanche.gmxapi.ai/v1
+  description: Avalanche peer (.ai), GMX API v1
+- url: https://megaeth.gmxapi.io/v1
+  description: MegaETH peer (.io), GMX API v1
+- url: https://megaeth.gmxapi.ai/v1
+  description: MegaETH peer (.ai), GMX API v1
+tags:
+- name: Allowances
+- name: APY
+- name: Balances
+- name: Buyback
+- name: Incentives
+- name: JIT
+- name: Markets
+- name: Notifications
+- name: Orders
+- name: Pairs
+- name: Paxos Transit
+- name: Performance
+- name: Positions
+- name: Prices
+- name: Rates
+- name: Relay
+- name: Risk Oracle
+- name: Staking
+- name: Stats
+- name: Tokens
+- name: Trades
+- name: Whitelists
+- name: Yield
+paths:
+  /allowances:
+    get:
+      operationId: GetAllowances
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TokenAllowance'
+                type: array
+        '400':
+          description: Bad Request - Invalid address or spender
+        '500':
+          description: Internal Server Error
+      tags:
+      - Allowances
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: spender
+        required: true
+        schema:
+          type: string
+  /apy:
+    get:
+      operationId: GetApy
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApyResponse'
+        '400':
+          description: Invalid period
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - APY
+      security: []
+      parameters:
+      - in: query
+        name: period
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+  /balances/wallet:
+    get:
+      operationId: GetWalletBalances
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WalletBalance'
+                type: array
+        '400':
+          description: Bad Request - Invalid address
+        '500':
+          description: Internal Server Error
+      tags:
+      - Balances
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: true
+        schema:
+          type: string
+  /buyback/weekly-stats:
+    get:
+      operationId: GetWeeklyStats
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuybackWeeklyStatsResponse'
+        '500':
+          description: Internal Server Error
+      tags:
+      - Buyback
+      security: []
+      parameters: []
+  /incentives/usdg/boost-apr:
+    get:
+      operationId: GetUsdgBoostApr
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoostAprResponse'
+        '502':
+          description: Bad Gateway
+      tags:
+      - Incentives
+      security: []
+      parameters: []
+  /incentives/usdg/merkl-apr:
+    get:
+      operationId: GetUsdgMerklApr
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MerklNativeAprEntry'
+                type: array
+      tags:
+      - Incentives
+      security: []
+      parameters: []
+  /jit/liquidity_history:
+    get:
+      operationId: GetLiquidityHistory
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JitLiquidityHistoryResponse'
+        '400':
+          description: Bad Request - Invalid period
+        '500':
+          description: Internal Server Error
+      tags:
+      - JIT
+      security: []
+      parameters:
+      - in: query
+        name: period
+        required: true
+        schema:
+          $ref: '#/components/schemas/JitLiquidityHistoryPeriod'
+      - in: query
+        name: from
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: to
+        required: false
+        schema:
+          format: double
+          type: number
+  /jit/liquidity_info:
+    get:
+      operationId: GetLiquidityInfo
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JitLiquidityInfoResponse'
+        '500':
+          description: Internal Server Error
+      tags:
+      - JIT
+      security: []
+      parameters: []
+  /markets:
+    get:
+      operationId: GetMarkets
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketWithTiersResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+      tags:
+      - Markets
+      security: []
+      parameters: []
+  /markets/book:
+    get:
+      operationId: GetMarketBook
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketBookResponse'
+        '400':
+          description: Bad Request - Invalid market address or depth
+        '404':
+          description: Market not found
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Order book is not available on this deployment or market data is stale
+      description: 'The order book the `book:<market>` WebSocket channel streams: levels from the market''s price impact curve, from the
+
+        minimum position size up to its available liquidity. Fees are not in the levels.'
+      tags:
+      - Markets
+      security: []
+      parameters:
+      - description: Market token address
+        in: query
+        name: market
+        required: true
+        schema:
+          type: string
+      - description: Levels per side, every level when omitted
+        in: query
+        name: depth
+        required: false
+        schema:
+          format: double
+          type: number
+  /markets/candles:
+    get:
+      operationId: GetMarketCandles
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketCandleResponse'
+                type: array
+        '400':
+          description: Bad Request - Invalid market address, period, limit or to
+        '404':
+          description: Market not found
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Market candles are not available on this deployment
+      description: 'Hourly or daily candles of a market with the volume GMX counts. OHLC are the oracle candles of the index token (the
+
+        pools of one coin share them); `volume` is the USD position size the bar''s fills changed and `trades` their count,
+
+        from the indexer. Bars ascend by open time; the newest one may still be forming.'
+      tags:
+      - Markets
+      security: []
+      parameters:
+      - description: Market token address
+        in: query
+        name: market
+        required: true
+        schema:
+          type: string
+      - description: '`1h` or `1d`'
+        in: query
+        name: period
+        required: true
+        schema:
+          type: string
+      - description: Bars, 1 to 1000, default 500
+        in: query
+        name: limit
+        required: false
+        schema:
+          format: double
+          type: number
+      - description: 'Unix milliseconds: bars opening at or before it, default now'
+        in: query
+        name: to
+        required: false
+        schema:
+          format: double
+          type: number
+  /markets/config:
+    get:
+      operationId: GetMarketsConfig
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketConfigResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+      tags:
+      - Markets
+      security: []
+      parameters: []
+  /markets/info:
+    get:
+      operationId: GetMarketsInfo
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketInfoResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+      tags:
+      - Markets
+      security: []
+      parameters: []
+  /markets/tickers:
+    get:
+      operationId: GetMarketsTickers
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketTickerResponse'
+                type: array
+        '400':
+          description: Bad Request - Invalid market addresses or symbols
+        '500':
+          description: Internal Server Error
+      tags:
+      - Markets
+      security: []
+      parameters:
+      - in: query
+        name: addresses
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: symbols
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+  /markets/trading-capacity:
+    get:
+      operationId: GetTradingCapacity
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradingCapacityResponse'
+        '400':
+          description: Bad Request - Invalid market symbol or direction
+        '404':
+          description: Market not found
+        '500':
+          description: Internal Server Error
+      tags:
+      - Markets
+      security: []
+      parameters:
+      - in: query
+        name: symbol
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: direction
+        required: true
+        schema:
+          type: string
+          enum:
+          - long
+          - short
+  /markets/values:
+    get:
+      operationId: GetMarketsValues
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MarketValuesResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+      tags:
+      - Markets
+      security: []
+      parameters: []
+  /notifications/config:
+    get:
+      operationId: Config
+      responses:
+        '200':
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationsConfigResponse'
+        '404':
+          description: Notifications are not served on this host
+        '429':
+          description: Too many requests
+        '503':
+          description: Notifications are temporarily unavailable
+      tags:
+      - Notifications
+      security: []
+      parameters: []
+  /notifications/register:
+    post:
+      operationId: Register
+      responses:
+        '204':
+          description: Registration saved
+        '400':
+          description: Invalid account, subscription or signature format
+        '401':
+          description: The registration signature has expired or does not match the account
+        '404':
+          description: Notifications are not served on this host
+        '409':
+          description: 'REGISTRATION_LIMIT_REACHED: sign the registration to add this device'
+        '429':
+          description: Too many requests or wallet signature checks
+        '503':
+          description: Notifications are temporarily unavailable
+        '504':
+          description: The wallet signature check did not answer in time; please try again
+      tags:
+      - Notifications
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterNotificationRequest'
+  /notifications/test:
+    post:
+      operationId: Test
+      responses:
+        '204':
+          description: Test sent
+        '400':
+          description: Invalid endpoint
+        '404':
+          description: The registration was not found, or notifications are not served on this host
+        '410':
+          description: The registration is no longer available
+        '422':
+          description: The push service rejected this registration; subscribe again
+        '429':
+          description: Too many test sends
+        '503':
+          description: Notifications are temporarily unavailable
+        '504':
+          description: The push service did not take the test notification in time; please try again
+      tags:
+      - Notifications
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationEndpointRequest'
+  /notifications/unregister:
+    post:
+      operationId: Unregister
+      responses:
+        '204':
+          description: Registration removed
+        '400':
+          description: Invalid endpoint
+        '404':
+          description: Notifications are not served on this host
+        '429':
+          description: Too many requests
+        '503':
+          description: Notifications are temporarily unavailable
+      tags:
+      - Notifications
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationEndpointRequest'
+  /orders:
+    get:
+      operationId: GetOrdersByAddress
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/OrderResponse'
+                type: array
+        '400':
+          description: Bad Request - Invalid address
+        '500':
+          description: Internal Server Error
+      tags:
+      - Orders
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: true
+        schema:
+          type: string
+  /orders/{key}:
+    get:
+      operationId: GetOrderByKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Bad Request - Invalid key
+        '404':
+          description: Order not found
+        '500':
+          description: Internal Server Error
+      tags:
+      - Orders
+      security: []
+      parameters:
+      - in: path
+        name: key
+        required: true
+        schema:
+          type: string
+  /pairs:
+    get:
+      operationId: GetPairs
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PairResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - Pairs
+      security: []
+      parameters: []
+  /pairs/solana:
+    get:
+      operationId: GetSolanaPairs
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PairResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Solana pairs are not available on this deployment or not ready
+      description: 'Perpetual pairs of GMX on Solana, in the same format as /pairs. Funding is the paying side''s rate in percent per
+
+        hour, positive when longs pay. Served by the deployment that computes the protocol stats.'
+      tags:
+      - Pairs
+      security: []
+      parameters: []
+      servers:
+      - url: https://arbitrum.gmxapi.io/v1
+        description: Arbitrum peer (.io), GMX API v1
+      - url: https://arbitrum.gmxapi.ai/v1
+        description: Arbitrum peer (.ai), GMX API v1
+  /paxos/transit/authorization:
+    get:
+      operationId: GetAuthorization
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaxosResponseBody'
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+        '502':
+          description: Bad Gateway - Paxos request failed
+      description: Whether the offer token needs a permit signature or an approval before the quote.
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: query
+        name: userAddress
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: tokenAddress
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: spenderAddress
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: amount
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: chainId
+        required: true
+        schema:
+          format: double
+          type: number
+  /paxos/transit/fee-tier:
+    get:
+      operationId: GetFeeTier
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransitFeeTierResponse'
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+      description: 'zeroFee for whitelisted addresses, standardFee for everyone else.
+
+        isZeroFeeAvailable: whether Paxos fills zero fee now.
+
+        zeroFeeCapacity: max USDC to USDG zero fee amount (USDG base units); 0 when zero fee is not available.
+
+        zeroFeeClosesAt: the next scheduled zero fee closure, if known.
+
+        zeroFeeExpectedReopenAt: when zero fee is expected back, if known.'
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: query
+        name: userAddress
+        required: true
+        schema:
+          type: string
+  /paxos/transit/orders:
+    get:
+      operationId: GetOrders
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaxosResponseBody'
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+        '502':
+          description: Bad Gateway - Paxos request failed
+      description: Paxos Transit order history of a user.
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: query
+        name: userAddress
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: pageToken
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: filter
+        required: false
+        schema:
+          type: string
+  /paxos/transit/orders/price:
+    get:
+      operationId: GetPrice
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaxosResponseBody'
+        '400':
+          description: Bad Request - zero fee is not available for this route
+        '403':
+          description: Forbidden - userAddress is not whitelisted for zero fee
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+        '409':
+          description: Conflict - zero fee is not available now
+        '502':
+          description: Bad Gateway - Paxos request failed
+      description: 'Fees and amount out that a quote for the same order would carry now, without the transaction.
+
+        A price opens no quote, so poll it while the user fills the form and request orders/quote only on submit.
+
+        feeTier=zeroFee runs the same checks as the quote.'
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: query
+        name: userAddress
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: offerAsset
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: wantAsset
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: offerAmount
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: sourceChainId
+        required: true
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: destinationChainId
+        required: true
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: feeTier
+        required: false
+        schema:
+          $ref: '#/components/schemas/TransitFeeTier'
+  /paxos/transit/orders/quote:
+    get:
+      operationId: GetQuote
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaxosResponseBody'
+        '400':
+          description: Bad Request - zero fee is not available for this route
+        '403':
+          description: Forbidden - userAddress is not whitelisted for zero fee
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+        '409':
+          description: Conflict - zero fee is not available now
+        '429':
+          description: Too Many Requests - userAddress has too many open quotes, try again in a few minutes
+        '502':
+          description: Bad Gateway - Paxos request failed
+      description: 'Signed submitOrder calldata. feeTier=zeroFee needs a whitelisted address, USDC to USDG on this chain and available zero fee capacity.
+
+        A quote stays open until its order is submitted or its deadline passes, and Paxos limits open quotes per address.'
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: query
+        name: userAddress
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: offerAsset
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: wantAsset
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: offerAmount
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: sourceChainId
+        required: true
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: destinationChainId
+        required: true
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: permitSignature
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: permitDeadline
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: responseFormat
+        required: false
+        schema:
+          $ref: '#/components/schemas/TransitResponseFormat'
+      - in: query
+        name: feeTier
+        required: false
+        schema:
+          $ref: '#/components/schemas/TransitFeeTier'
+  /paxos/transit/orders/{orderId}:
+    get:
+      operationId: GetOrder
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaxosResponseBody'
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+        '502':
+          description: Bad Gateway - Paxos request failed
+      description: Status of one Paxos Transit order.
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: path
+        name: orderId
+        required: true
+        schema:
+          type: string
+  /paxos/transit/routes:
+    get:
+      operationId: GetRoutes
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaxosResponseBody'
+        '404':
+          description: Not Found - Paxos Transit is not enabled on this chain
+        '502':
+          description: Bad Gateway - Paxos request failed
+      description: 'Conversion routes available in Paxos Transit.
+
+        minOrderSize differs per fee tier, pass feeTier=zeroFee for the zero fee minimums.'
+      tags:
+      - Paxos Transit
+      security: []
+      parameters:
+      - in: query
+        name: filter
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: feeTier
+        required: false
+        schema:
+          $ref: '#/components/schemas/TransitFeeTier'
+  /performance/annualized:
+    get:
+      operationId: GetAnnualized
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  properties:
+                    entity:
+                      type: string
+                    performance:
+                      type: string
+                    address:
+                      type: string
+                  required:
+                  - entity
+                  - address
+                  type: object
+                type: array
+        '400':
+          description: Invalid period or address
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - Performance
+      security: []
+      parameters:
+      - in: query
+        name: period
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+      - in: query
+        name: address
+        required: false
+        schema:
+          type: string
+  /performance/snapshots:
+    get:
+      operationId: GetSnapshots
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  properties:
+                    snapshots:
+                      items:
+                        properties:
+                          performance:
+                            type: string
+                          snapshotTimestamp:
+                            type: number
+                            format: double
+                        required:
+                        - snapshotTimestamp
+                        type: object
+                      type: array
+                    entity:
+                      type: string
+                    address:
+                      type: string
+                  required:
+                  - snapshots
+                  - entity
+                  - address
+                  type: object
+                type: array
+        '400':
+          description: Invalid period or address
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - Performance
+      security: []
+      parameters:
+      - in: query
+        name: period
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+      - in: query
+        name: address
+        required: false
+        schema:
+          type: string
+  /positions:
+    get:
+      operationId: GetPositionsInfo
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PositionResponse'
+                type: array
+        '400':
+          description: Bad Request - Invalid address
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - Positions
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: includeRelatedOrders
+        required: false
+        schema:
+          type: boolean
+  /positions/{key}:
+    get:
+      operationId: GetPositionByKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionResponse'
+        '400':
+          description: Bad Request - Invalid key
+        '404':
+          description: Position not found
+        '500':
+          description: Internal Server Error
+        '503':
+          description: 'CHAIN_READ_UNAVAILABLE: an on-chain read failed, retry the request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChainReadUnavailableResponse'
+      tags:
+      - Positions
+      security: []
+      parameters:
+      - in: path
+        name: key
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: includeRelatedOrders
+        required: false
+        schema:
+          type: boolean
+  /prices/ohlcv:
+    get:
+      operationId: GetOhlcv
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/OhlcvCandle'
+                type: array
+        '400':
+          description: Bad Request - Invalid parameters
+        '500':
+          description: Internal Server Error
+      tags:
+      - Prices
+      security: []
+      parameters:
+      - in: query
+        name: symbol
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: timeframe
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          format: double
+          type: number
+      - description: Unix timestamp in milliseconds
+        in: query
+        name: since
+        required: false
+        schema:
+          format: double
+          type: number
+  /prices/tickers:
+    get:
+      operationId: GetTickers
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPricesResponse'
+        '500':
+          description: Internal Server Error
+      description: 'The snapshot the `prices` WebSocket channel streams. Prices are USD with 30 decimals per whole token, keyed by
+
+        token address; the keeper''s own /prices/tickers quotes per-unit contract prices instead.'
+      tags:
+      - Prices
+      security: []
+      parameters: []
+  /rates:
+    get:
+      operationId: GetRates
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatesResponse'
+        '400':
+          description: Invalid period, averageBy or address
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - Rates
+      security: []
+      parameters:
+      - in: query
+        name: period
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+      - in: query
+        name: averageBy
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+      - in: query
+        name: address
+        required: false
+        schema:
+          type: string
+  /relay/status:
+    post:
+      operationId: Status
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelayStatusResponse'
+        '400':
+          description: Bad Request
+        '404':
+          description: Not Found
+        '429':
+          description: Too Many Requests
+        '503':
+          description: Relay Unavailable
+      tags:
+      - Relay
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelayStatusRequest'
+      servers:
+      - url: https://arbitrum.gmxapi.io/v1
+        description: Arbitrum peer (.io), GMX API v1
+      - url: https://avalanche.gmxapi.io/v1
+        description: Avalanche peer (.io), GMX API v1
+      - url: https://megaeth.gmxapi.io/v1
+        description: MegaETH peer (.io), GMX API v1
+  /relay/submit:
+    post:
+      operationId: Submit
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelaySubmitResponse'
+        '400':
+          description: Bad Request
+        '429':
+          description: Too Many Requests
+        '503':
+          description: Relay Unavailable
+      tags:
+      - Relay
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelaySubmitRequest'
+      servers:
+      - url: https://arbitrum.gmxapi.io/v1
+        description: Arbitrum peer (.io), GMX API v1
+      - url: https://avalanche.gmxapi.io/v1
+        description: Avalanche peer (.io), GMX API v1
+      - url: https://megaeth.gmxapi.io/v1
+        description: MegaETH peer (.io), GMX API v1
+  /risk-oracle/markets:
+    get:
+      operationId: GetRiskOracleMarkets
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RiskOracleMarketResponse'
+                type: array
+        '502':
+          description: Bad Gateway - risk oracle request failed
+        '503':
+          description: Service Unavailable - risk oracle not configured for this chain
+      description: 'Active GMX markets for this deployment''s chain, proxied from the risk-oracle.
+
+        Each entry is the config display name and the onchain market token it resolved to.'
+      tags:
+      - Risk Oracle
+      security: []
+      parameters: []
+      x-original-operation-id: GetMarkets
+  /staking/power:
+    get:
+      operationId: GetStakingPower
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StakingPowerResponse'
+        '400':
+          description: Bad Request - Invalid address
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - Staking
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: true
+        schema:
+          type: string
+  /stats/sources:
+    get:
+      operationId: GetSources
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SourceStatusResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Protocol stats are not available on this deployment
+      tags:
+      - Stats
+      security: []
+      parameters: []
+  /stats/summary:
+    get:
+      operationId: GetSummary
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryResponse'
+        '400':
+          description: Unknown network or version
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Protocol stats are not available on this deployment
+      tags:
+      - Stats
+      security: []
+      parameters:
+      - in: query
+        name: networks
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Network'
+      - in: query
+        name: versions
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Version'
+  /stats/timeseries:
+    get:
+      operationId: GetTimeseries
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeseriesResponse'
+        '400':
+          description: Unknown metric, network, version or timestamp
+        '500':
+          description: Internal Server Error
+        '503':
+          description: Protocol stats are not available on this deployment
+      tags:
+      - Stats
+      security: []
+      parameters:
+      - in: query
+        name: metric
+        required: true
+        schema:
+          $ref: '#/components/schemas/TimeseriesMetric'
+      - in: query
+        name: groupBy
+        required: false
+        schema:
+          $ref: '#/components/schemas/TimeseriesGroupBy'
+      - in: query
+        name: networks
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Network'
+      - in: query
+        name: versions
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Version'
+      - in: query
+        name: from
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: to
+        required: false
+        schema:
+          format: double
+          type: number
+  /tokens:
+    get:
+      operationId: GetTokens
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TokenResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+      tags:
+      - Tokens
+      security: []
+      parameters: []
+  /tokens/info:
+    get:
+      operationId: GetTokensInfo
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/TokenInfoResponse'
+                type: array
+        '500':
+          description: Internal Server Error
+      tags:
+      - Tokens
+      security: []
+      parameters: []
+  /trades:
+    get:
+      operationId: GetTrades
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradesListResponse'
+        '400':
+          description: Bad Request
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      tags:
+      - Trades
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: symbol
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: marketAddress
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: since
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: until
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: actions
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: limit
+        required: false
+        schema:
+          format: double
+          type: number
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: string
+  /trades/search:
+    post:
+      operationId: SearchTrades
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TradesListResponse'
+        '400':
+          description: Bad Request
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      description: 'Trade history search supporting the same filters used by the GMX UI:
+
+        marketsDirections (per-tuple market+direction+collateral) and
+
+        orderEventCombinations (orderType+eventName+isDepositOrWithdraw+isTwap).'
+      tags:
+      - Trades
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TradesSearchRequest'
+  /whitelists:
+    get:
+      operationId: GetWhitelists
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountWhitelistsResponse'
+        '400':
+          description: Bad Request - Invalid address
+        '429':
+          description: Too Many Requests
+        '500':
+          description: Internal Server Error
+      description: 'Whitelists of an address, read from the keeper and refreshed every minute.
+
+        deposit.markets has only the markets whose direct deposits are whitelist-only: true when the address may deposit.
+
+        deposit.glvs has only the GLVs whose deposits are whitelist-only: true when the address may deposit.'
+      tags:
+      - Whitelists
+      security: []
+      parameters:
+      - in: query
+        name: address
+        required: true
+        schema:
+          type: string
+  /yield/gm-pools:
+    get:
+      operationId: GetGmPoolsYieldPnl
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GmPoolsYieldPnlResponse'
+        '400':
+          description: Invalid pool address
+        '500':
+          description: Internal Server Error
+        '504':
+          description: Upstream timeout
+      description: 'Fee-only APY plus trader PnL for GM pools, one row per GM market token.
+
+        Metrics are null when the pool has no indexed data for the window; young pools are annualized over their listed window; unknown pool addresses in the pools filter are ignored.
+
+        Window timestamps are hour-aligned to the indexer''s snapshots; responses are served from a cached snapshot — window.endTimestamp reports its freshness.'
+      tags:
+      - Yield
+      security: []
+      parameters:
+      - in: query
+        name: period
+        required: false
+        schema:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+      - in: query
+        name: pools
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - in: query
+        name: includeComponents
+        required: false
+        schema:
+          default: false
+          type: boolean
+  /yield/gm-user-earnings:
+    get:
+      operationId: GetGmUserEarnings
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GmUserEarningsResponse'
+        '400':
+          description: Invalid account address
+        '503':
+          description: Earnings data is not available or still warming up
+      description: 'Lifetime and last-7-day LP fee earnings of one wallet, one row per GM market token it has ever held; pools that were delisted since are included.
+
+        USD values are 30-decimal fixed-point integers encoded as strings. Fees are attributed to GM held in the wallet on this chain; GM in a GMX Account or bridged to another chain is not attributed.'
+      tags:
+      - Yield
+      security: []
+      parameters:
+      - in: query
+        name: account
+        required: true
+        schema:
+          type: string
+components:
+  schemas:
+    ApiParameterPeriod:
+      enum:
+      - 1d
+      - 7d
+      - 30d
+      - 90d
+      - 180d
+      - 1y
+      - total
+      type: string
+    GmPoolYieldPnlWindow:
+      properties:
+        endTimestamp:
+          type: number
+          format: double
+          description: Unix seconds.
+        startTimestamp:
+          type: number
+          format: double
+          description: Unix seconds; clamped to the pool's configured listing date when the pool is younger than the period.
+        period:
+          $ref: '#/components/schemas/ApiParameterPeriod'
+      required:
+      - endTimestamp
+      - startTimestamp
+      - period
+      type: object
+    GmPoolYieldPnlComponents:
+      properties:
+        unrealizedPnlShortUsd:
+          type: number
+          format: double
+        unrealizedPnlLongUsd:
+          type: number
+          format: double
+        realizedPnlShortUsd:
+          type: number
+          format: double
+        realizedPnlLongUsd:
+          type: number
+          format: double
+      required:
+      - unrealizedPnlShortUsd
+      - unrealizedPnlLongUsd
+      - realizedPnlShortUsd
+      - realizedPnlLongUsd
+      type: object
+    GmPoolYieldPnlEntry:
+      properties:
+        components:
+          $ref: '#/components/schemas/GmPoolYieldPnlComponents'
+          description: Trader PnL breakdown; present only when includeComponents=true and the pool has indexed data.
+        window:
+          $ref: '#/components/schemas/GmPoolYieldPnlWindow'
+        timeWeightedPoolValue:
+          type: number
+          format: double
+          nullable: true
+          description: USD.
+        tradersPnlApr:
+          type: number
+          format: double
+          nullable: true
+          description: Annualized trader PnL over time-weighted pool value; same sign as `tradersPnlUsd`. Negate for the pool's yield impact.
+        tradersPnlUsd:
+          type: number
+          format: double
+          nullable: true
+          description: 'Trader PnL in USD over the window, trader-perspective: positive means traders gained against the pool, negative means traders lost to the pool.'
+        feeApy:
+          type: number
+          format: double
+          nullable: true
+          description: 'Fee-only APY over the window; fee composition matches `baseApy` of `/apy`: trading, swap, liquidation, and borrowing fees, compounded; excludes incentives, trader PnL, and backing-token price changes.'
+        marketToken:
+          type: string
+      required:
+      - window
+      - timeWeightedPoolValue
+      - tradersPnlApr
+      - tradersPnlUsd
+      - feeApy
+      - marketToken
+      type: object
+    GmPoolsYieldPnlResponse:
+      properties:
+        pools:
+          items:
+            $ref: '#/components/schemas/GmPoolYieldPnlEntry'
+          type: array
+      required:
+      - pools
+      type: object
+    BigIntToString_GmUserEarningsData_:
+      properties:
+        pools:
+          items:
+            properties:
+              marketToken:
+                type: string
+              recent7dFeeUsd:
+                type: string
+              lifetimeFeeUsd:
+                type: string
+            required:
+            - marketToken
+            - recent7dFeeUsd
+            - lifetimeFeeUsd
+            type: object
+          type: array
+        window:
+          properties:
+            endTimestamp:
+              type: number
+              format: double
+            startTimestamp:
+              type: number
+              format: double
+            days:
+              type: number
+              format: double
+          required:
+          - endTimestamp
+          - startTimestamp
+          - days
+          type: object
+        account:
+          type: string
+      required:
+      - pools
+      - window
+      - account
+      type: object
+      description: 'Recursively converts bigint types to string types in a type definition.
+
+        Handles primitives, objects, arrays, and nested structures.
+
+        Preserves Date type as-is.'
+    GmUserEarningsResponse:
+      $ref: '#/components/schemas/BigIntToString_GmUserEarningsData_'
+    Record_string.boolean_:
+      properties: {}
+      additionalProperties:
+        type: boolean
+      type: object
+      description: Construct a type with a set of properties K of type T
+    AccountWhitelistsResponse:
+      properties:
+        deposit:
+          properties:
+            glvs:
+              $ref: '#/components/schemas/Record_string.boolean_'
+            markets:
+              $ref: '#/components/schemas/Record_string.boolean_'
+          required:
+          - glvs
+          - markets
+          type: object
+      required:
+      - deposit
+      type: object
+    TradeActionResponse:
+      properties:
+        reasonBytes:
+          type: string
+        reason:
+          type: string
+        numberOfParts:
+          type: number
+          format: double
+        twapGroupId:
+          type: string
+        srcChainId:
+          type: number
+          format: double
+        decreasePositionSwapType:
+          type: string
+        proportionalPendingImpactUsd:
+          type: string
+        collateralTotalCostAmount:
+          type: string
+        swapImpactUsd:
+          type: string
+        executionAmountOut:
+          type: string
+        totalImpactUsd:
+          type: string
+        liquidationFeeAmount:
+          type: string
+        swapFeeUsd:
+          type: string
+        fundingFeeAmount:
+          type: string
+        borrowingFeeAmount:
+          type: string
+        traderDiscountAmount:
+          type: string
+        positionFeeAmount:
+          type: string
+        priceImpactDiffUsd:
+          type: string
+        priceImpactUsd:
+          type: string
+        basePnlUsd:
+          type: string
+        pnlUsd:
+          type: string
+        minOutputAmount:
+          type: string
+        collateralTokenPriceMax:
+          type: string
+        collateralTokenPriceMin:
+          type: string
+        indexTokenPriceMax:
+          type: string
+        indexTokenPriceMin:
+          type: string
+        executionPrice:
+          type: string
+        triggerPrice:
+          type: string
+        acceptablePrice:
+          type: string
+        sizeDeltaInTokens:
+          type: string
+        sizeDeltaUsd:
+          type: string
+        isLong:
+          type: boolean
+        marketAddress:
+          type: string
+        shouldUnwrapNativeToken:
+          type: boolean
+        initialCollateralDeltaAmount:
+          type: string
+        initialCollateralTokenAddress:
+          type: string
+        swapPath:
+          items:
+            type: string
+          type: array
+        transactionHash:
+          type: string
+        timestamp:
+          type: number
+          format: double
+        orderKey:
+          type: string
+        orderType:
+          type: number
+          format: double
+        account:
+          type: string
+        eventName:
+          type: string
+        id:
+          type: string
+      required:
+      - initialCollateralDeltaAmount
+      - initialCollateralTokenAddress
+      - swapPath
+      - transactionHash
+      - timestamp
+      - orderKey
+      - orderType
+      - account
+      - eventName
+      - id
+      type: object
+    TradeResponse:
+      $ref: '#/components/schemas/TradeActionResponse'
+    TradesListResponse:
+      properties:
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: string
+          nullable: true
+        trades:
+          items:
+            $ref: '#/components/schemas/TradeResponse'
+          type: array
+      required:
+      - hasMore
+      - nextCursor
+      - trades
+      type: object
+    TradeDirection:
+      type: string
+      enum:
+      - long
+      - short
+      - swap
+      - any
+    MarketDirectionFilter:
+      properties:
+        collateralAddress:
+          type: string
+        direction:
+          $ref: '#/components/schemas/TradeDirection'
+        marketAddress:
+          type: string
+      required:
+      - direction
+      - marketAddress
+      type: object
+    OrderEventCombination:
+      properties:
+        isTwap:
+          type: boolean
+        isDepositOrWithdraw:
+          type: boolean
+        orderType:
+          type: number
+          format: double
+        eventName:
+          type: string
+      type: object
+    TradesSearchRequest:
+      properties:
+        cursor:
+          type: string
+          description: Opaque pagination cursor returned by previous response.
+        limit:
+          type: number
+          format: double
+          description: Page size, 1..1000. Defaults to 100.
+        showDebugValues:
+          type: boolean
+          description: When false (default), excludes MarketIncrease/Decrease/Swap OrderCreated debug events.
+        orderEventCombinations:
+          items:
+            $ref: '#/components/schemas/OrderEventCombination'
+          type: array
+        marketsDirections:
+          items:
+            $ref: '#/components/schemas/MarketDirectionFilter'
+          type: array
+        toTimestamp:
+          type: number
+          format: double
+          description: Inclusive upper-bound timestamp filter. Accepts seconds or milliseconds.
+        fromTimestamp:
+          type: number
+          format: double
+          description: Inclusive lower-bound timestamp filter. Accepts seconds or milliseconds.
+        forAllAccounts:
+          type: boolean
+          description: When true, returns trades for all accounts.
+        address:
+          type: string
+          description: Trader address. Required unless `forAllAccounts` is true.
+      type: object
+    TokenResponse:
+      properties:
+        searchAliases:
+          items:
+            type: string
+          type: array
+        isPlatformTradingToken:
+          type: boolean
+        isPlatformToken:
+          type: boolean
+        isV1Available:
+          type: boolean
+        isChartDisabled:
+          type: boolean
+        isTempHidden:
+          type: boolean
+        isSynthetic:
+          type: boolean
+        isStable:
+          type: boolean
+        isShortable:
+          type: boolean
+        isWrapped:
+          type: boolean
+        isNative:
+          type: boolean
+        isUsdg:
+          type: boolean
+        contractVersion:
+          type: string
+        isPermitDisabled:
+          type: boolean
+        isPermitSupported:
+          type: boolean
+        categories:
+          items:
+            type: string
+          type: array
+        imageUrl:
+          type: string
+        reservesUrl:
+          type: string
+        explorerUrl:
+          type: string
+        explorerSymbol:
+          type: string
+        metamaskSymbol:
+          type: string
+        wrappedAddress:
+          type: string
+        visualPrefix:
+          type: string
+        visualMultiplier:
+          type: number
+          format: double
+        address:
+          type: string
+        decimals:
+          type: number
+          format: double
+        tracksPriceOf:
+          type: string
+        baseSymbol:
+          type: string
+        assetSymbol:
+          type: string
+        symbol:
+          type: string
+        name:
+          type: string
+      required:
+      - address
+      - decimals
+      - symbol
+      - name
+      type: object
+    TokenInfoResponse:
+      properties:
+        hasPriceFeedProvider:
+          type: boolean
+        totalSupply:
+          type: string
+        balance:
+          type: string
+        balanceType:
+          type: number
+          format: double
+        sourceChainBalance:
+          type: string
+        gmxAccountBalance:
+          type: string
+        walletBalance:
+          type: string
+        prices:
+          properties:
+            maxPrice:
+              type: string
+            minPrice:
+              type: string
+          required:
+          - maxPrice
+          - minPrice
+          type: object
+        searchAliases:
+          items:
+            type: string
+          type: array
+        isPlatformTradingToken:
+          type: boolean
+        isPlatformToken:
+          type: boolean
+        isV1Available:
+          type: boolean
+        isChartDisabled:
+          type: boolean
+        isTempHidden:
+          type: boolean
+        isSynthetic:
+          type: boolean
+        isStable:
+          type: boolean
+        isShortable:
+          type: boolean
+        isWrapped:
+          type: boolean
+        isNative:
+          type: boolean
+        isUsdg:
+          type: boolean
+        contractVersion:
+          type: string
+        isPermitDisabled:
+          type: boolean
+        isPermitSupported:
+          type: boolean
+        categories:
+          items:
+            type: string
+          type: array
+        imageUrl:
+          type: string
+        reservesUrl:
+          type: string
+        explorerUrl:
+          type: string
+        explorerSymbol:
+          type: string
+        metamaskSymbol:
+          type: string
+        wrappedAddress:
+          type: string
+        visualPrefix:
+          type: string
+        visualMultiplier:
+          type: number
+          format: double
+        address:
+          type: string
+        decimals:
+          type: number
+          format: double
+        tracksPriceOf:
+          type: string
+        baseSymbol:
+          type: string
+        assetSymbol:
+          type: string
+        symbol:
+          type: string
+        name:
+          type: string
+      required:
+      - prices
+      - address
+      - decimals
+      - symbol
+      - name
+      type: object
+    Completeness:
+      type: string
+      enum:
+      - complete
+      - partial
+    Network:
+      type: string
+      enum:
+      - arbitrum
+      - avalanche
+      - megaeth
+      - solana
+    Version:
+      type: string
+      enum:
+      - v1
+      - v2
+    MetricGroup:
+      type: string
+      enum:
+      - volume
+      - volume24h
+      - openInterest
+      - fees
+      - fees24h
+      - revenue
+      - tvl
+      - users
+      - trades
+    SourceHealth:
+      type: string
+      enum:
+      - fresh
+      - stale
+      - missing
+    SourceStatus:
+      properties:
+        lastError:
+          type: string
+          nullable: true
+        lagSeconds:
+          type: number
+          format: double
+          nullable: true
+        health:
+          $ref: '#/components/schemas/SourceHealth'
+        fetchedAt:
+          type: number
+          format: double
+          nullable: true
+        asOf:
+          type: number
+          format: double
+          nullable: true
+        metrics:
+          items:
+            $ref: '#/components/schemas/MetricGroup'
+          type: array
+        version:
+          $ref: '#/components/schemas/Version'
+        network:
+          $ref: '#/components/schemas/Network'
+        id:
+          type: string
+      required:
+      - lastError
+      - lagSeconds
+      - health
+      - fetchedAt
+      - asOf
+      - metrics
+      - version
+      - network
+      - id
+      type: object
+    SourceStatusResponse:
+      $ref: '#/components/schemas/SourceStatus'
+    SummaryMetaResponse:
+      properties:
+        schemaVersion:
+          type: string
+        sources:
+          items:
+            $ref: '#/components/schemas/SourceStatusResponse'
+          type: array
+        completeness:
+          $ref: '#/components/schemas/Completeness'
+        asOf:
+          type: number
+          format: double
+      required:
+      - schemaVersion
+      - sources
+      - completeness
+      - asOf
+      type: object
+    Usd:
+      type: string
+    VolumeResponse:
+      properties:
+        lpFlows:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+        total:
+          $ref: '#/components/schemas/Usd'
+        swaps:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+        perps:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+      required:
+      - lpFlows
+      - total
+      - swaps
+      - perps
+      type: object
+    OpenInterestResponse:
+      properties:
+        total:
+          $ref: '#/components/schemas/Usd'
+        short:
+          $ref: '#/components/schemas/Usd'
+        long:
+          $ref: '#/components/schemas/Usd'
+      required:
+      - total
+      - short
+      - long
+      type: object
+    FeesResponse:
+      properties:
+        total:
+          $ref: '#/components/schemas/Usd'
+        swap:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+        trading:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+      required:
+      - total
+      - swap
+      - trading
+      type: object
+    BuybackToken:
+      type: string
+      enum:
+      - GMX
+      - GT
+    RevenueResponse:
+      properties:
+        treasury:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+        protocol:
+          $ref: '#/components/schemas/Usd'
+        buybackToken:
+          allOf:
+          - $ref: '#/components/schemas/BuybackToken'
+          nullable: true
+        buyback:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+        lp:
+          $ref: '#/components/schemas/Usd'
+      required:
+      - treasury
+      - protocol
+      - buybackToken
+      - buyback
+      - lp
+      type: object
+    TvlResponse:
+      properties:
+        valuedAt:
+          type: number
+          format: double
+          nullable: true
+        poolsValuedAt:
+          type: number
+          format: double
+          nullable: true
+        total:
+          $ref: '#/components/schemas/Usd'
+        store:
+          allOf:
+          - $ref: '#/components/schemas/Usd'
+          nullable: true
+        glv:
+          $ref: '#/components/schemas/Usd'
+        pools:
+          $ref: '#/components/schemas/Usd'
+      required:
+      - valuedAt
+      - poolsValuedAt
+      - total
+      - store
+      - glv
+      - pools
+      type: object
+    UsersResponse:
+      properties:
+        distinctness:
+          type: string
+          enum:
+          - source
+          nullable: false
+          description: 'Sum of per-source counts: a wallet counts once per source it is active on, so once per version and network.'
+        all:
+          type: number
+          format: double
+          nullable: true
+        lps:
+          type: number
+          format: double
+          nullable: true
+        traders:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - distinctness
+      - all
+      - lps
+      - traders
+      type: object
+    TradesResponse:
+      properties:
+        total:
+          type: number
+          format: double
+          nullable: true
+        swaps:
+          type: number
+          format: double
+          nullable: true
+        perps:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - total
+      - swaps
+      - perps
+      type: object
+    MetricSetResponse:
+      properties:
+        trades:
+          $ref: '#/components/schemas/TradesResponse'
+        users:
+          $ref: '#/components/schemas/UsersResponse'
+        tvl:
+          allOf:
+          - $ref: '#/components/schemas/TvlResponse'
+          nullable: true
+        revenue:
+          allOf:
+          - $ref: '#/components/schemas/RevenueResponse'
+          nullable: true
+        fees24h:
+          allOf:
+          - $ref: '#/components/schemas/FeesResponse'
+          nullable: true
+        fees:
+          $ref: '#/components/schemas/FeesResponse'
+        openInterest:
+          allOf:
+          - $ref: '#/components/schemas/OpenInterestResponse'
+          nullable: true
+        volume24h:
+          allOf:
+          - $ref: '#/components/schemas/VolumeResponse'
+          nullable: true
+        volume:
+          $ref: '#/components/schemas/VolumeResponse'
+      required:
+      - trades
+      - users
+      - tvl
+      - revenue
+      - fees24h
+      - fees
+      - openInterest
+      - volume24h
+      - volume
+      type: object
+    Partial_Record_Network.MetricSetResponse__:
+      properties:
+        arbitrum:
+          $ref: '#/components/schemas/MetricSetResponse'
+        avalanche:
+          $ref: '#/components/schemas/MetricSetResponse'
+        megaeth:
+          $ref: '#/components/schemas/MetricSetResponse'
+        solana:
+          $ref: '#/components/schemas/MetricSetResponse'
+      type: object
+      description: Make all properties in T optional
+    Partial_Record_Version.MetricSetResponse__:
+      properties:
+        v1:
+          $ref: '#/components/schemas/MetricSetResponse'
+        v2:
+          $ref: '#/components/schemas/MetricSetResponse'
+      type: object
+      description: Make all properties in T optional
+    SummaryResponse:
+      properties:
+        byVersion:
+          $ref: '#/components/schemas/Partial_Record_Version.MetricSetResponse__'
+        byNetwork:
+          $ref: '#/components/schemas/Partial_Record_Network.MetricSetResponse__'
+        totals:
+          $ref: '#/components/schemas/MetricSetResponse'
+        meta:
+          $ref: '#/components/schemas/SummaryMetaResponse'
+      required:
+      - byVersion
+      - byNetwork
+      - totals
+      - meta
+      type: object
+    TimeseriesMetric:
+      type: string
+      enum:
+      - volume.perps
+      - volume.swaps
+      - volume.total
+      - fees.trading
+      - fees.swap
+      - fees.total
+      - revenue.protocol
+      - revenue.lp
+      - revenue.buyback
+      - revenue.treasury
+      - trades.perps
+      - trades.swaps
+      - users.active
+    TimeseriesGroupBy:
+      type: string
+      enum:
+      - network
+      - version
+      - none
+    TimeseriesPointResponse:
+      properties:
+        provisional:
+          type: boolean
+        value:
+          anyOf:
+          - type: string
+          - type: number
+            format: double
+          nullable: true
+        day:
+          type: number
+          format: double
+      required:
+      - provisional
+      - value
+      - day
+      type: object
+    TimeseriesGroupResponse:
+      properties:
+        points:
+          items:
+            $ref: '#/components/schemas/TimeseriesPointResponse'
+          type: array
+        key:
+          type: string
+      required:
+      - points
+      - key
+      type: object
+    TimeseriesResponse:
+      properties:
+        groups:
+          items:
+            $ref: '#/components/schemas/TimeseriesGroupResponse'
+          type: array
+        groupBy:
+          $ref: '#/components/schemas/TimeseriesGroupBy'
+        interval:
+          type: string
+          enum:
+          - 1d
+          nullable: false
+        metric:
+          $ref: '#/components/schemas/TimeseriesMetric'
+        meta:
+          $ref: '#/components/schemas/SummaryMetaResponse'
+      required:
+      - groups
+      - groupBy
+      - interval
+      - metric
+      - meta
+      type: object
+    BigIntToString_StakingPowerData_:
+      properties:
+        loyaltyTrackingStart:
+          type: number
+          format: double
+        powerAccrualStart:
+          type: number
+          format: double
+        treasuryGmxBalance:
+          type: string
+        projectedRewardShare:
+          type: string
+        powerResetCount:
+          type: number
+          format: double
+        lastPowerResetAt:
+          type: number
+          format: double
+        loyaltyRatio:
+          type: number
+          format: double
+        currentStaked:
+          type: string
+        historicalMaxStaked:
+          type: string
+        userSharePercent:
+          type: number
+          format: double
+        totalNetworkPower:
+          type: string
+        cumulativePower:
+          type: string
+      required:
+      - loyaltyTrackingStart
+      - powerAccrualStart
+      - treasuryGmxBalance
+      - projectedRewardShare
+      - powerResetCount
+      - lastPowerResetAt
+      - loyaltyRatio
+      - currentStaked
+      - historicalMaxStaked
+      - userSharePercent
+      - totalNetworkPower
+      - cumulativePower
+      type: object
+      description: 'Recursively converts bigint types to string types in a type definition.
+
+        Handles primitives, objects, arrays, and nested structures.
+
+        Preserves Date type as-is.'
+    StakingPowerResponse:
+      $ref: '#/components/schemas/BigIntToString_StakingPowerData_'
+    RiskOracleMarketResponse:
+      properties:
+        market_token:
+          type: string
+        name:
+          type: string
+      required:
+      - market_token
+      - name
+      type: object
+    RelayStatus:
+      type: string
+      enum:
+      - pending
+      - executed
+      - reverted
+      - failed
+      - unknown
+      description: Lifecycle of a relay operation as reported by GMX Relay.
+    RelaySubmitResponse:
+      properties:
+        status:
+          $ref: '#/components/schemas/RelayStatus'
+        taskId:
+          type: string
+      required:
+      - status
+      - taskId
+      type: object
+    RelaySubmitRequest:
+      properties:
+        data:
+          type: string
+          description: Bare relay-router calldata, including the user's EIP-712 signature, with nothing appended.
+        to:
+          type: string
+      required:
+      - data
+      - to
+      type: object
+    RelayDebugResponse:
+      properties:
+        tenderlyUrl:
+          type: string
+        calldata:
+          type: string
+        errorData:
+          type: string
+          nullable: true
+        errorCode:
+          type: string
+          nullable: true
+        blockNumber:
+          type: number
+          format: double
+          nullable: true
+        account:
+          type: string
+        operationType:
+          type: string
+        to:
+          type: string
+        from:
+          type: string
+          nullable: true
+        chainId:
+          type: number
+          format: double
+      type: object
+    RelayStatusResponse:
+      properties:
+        debug:
+          $ref: '#/components/schemas/RelayDebugResponse'
+          description: 'The keeper''s reproduction data, tenderly link included. A taskId is an unguessable capability:
+
+            whoever holds it may read the operation it names.'
+        revertData:
+          type: string
+          description: Raw revert bytes when the chain produced any — public on-chain data the client can decode.
+        reason:
+          type: string
+          description: Failure detail when the relay has one; absent while the operation is in flight.
+        txHash:
+          type: string
+        status:
+          $ref: '#/components/schemas/RelayStatus'
+        taskId:
+          type: string
+      required:
+      - status
+      - taskId
+      type: object
+    RelayStatusRequest:
+      properties:
+        taskId:
+          type: string
+      required:
+      - taskId
+      type: object
+    RatesSnapshotResponse:
+      properties:
+        timestamp:
+          type: number
+          format: double
+        borrowingRateShort:
+          type: string
+        borrowingRateLong:
+          type: string
+        fundingRateShort:
+          type: string
+        fundingRateLong:
+          type: string
+        netRateShort:
+          type: string
+        netRateLong:
+          type: string
+      required:
+      - timestamp
+      - borrowingRateShort
+      - borrowingRateLong
+      - fundingRateShort
+      - fundingRateLong
+      - netRateShort
+      - netRateLong
+      type: object
+    MarketRatesResponse:
+      properties:
+        ratesSnapshots:
+          items:
+            $ref: '#/components/schemas/RatesSnapshotResponse'
+          type: array
+        marketAddress:
+          type: string
+      required:
+      - ratesSnapshots
+      - marketAddress
+      type: object
+    RatesResponse:
+      items:
+        $ref: '#/components/schemas/MarketRatesResponse'
+      type: array
+    OhlcvCandle:
+      properties:
+        close:
+          type: string
+        low:
+          type: string
+        high:
+          type: string
+        open:
+          type: string
+        timestamp:
+          type: number
+          format: double
+      required:
+      - close
+      - low
+      - high
+      - open
+      - timestamp
+      type: object
+    Record_string._minPrice-string--maxPrice-string__:
+      properties: {}
+      additionalProperties:
+        properties:
+          maxPrice:
+            type: string
+          minPrice:
+            type: string
+        required:
+        - maxPrice
+        - minPrice
+        type: object
+      type: object
+      description: Construct a type with a set of properties K of type T
+    TokenPricesResponse:
+      properties:
+        originTs:
+          type: number
+          format: double
+          description: Observation time of the oldest price in the snapshot, unix milliseconds.
+        prices:
+          $ref: '#/components/schemas/Record_string._minPrice-string--maxPrice-string__'
+      required:
+      - originTs
+      - prices
+      type: object
+    OrderResponse:
+      properties:
+        pendingUpdate:
+          properties:
+            decreasePositionSwapType:
+              type: number
+              format: double
+            validFromTime:
+              type: string
+            minOutputAmount:
+              type: string
+            triggerPrice:
+              type: string
+            acceptablePrice:
+              type: string
+            sizeDeltaUsd:
+              type: string
+          required:
+          - decreasePositionSwapType
+          - validFromTime
+          - minOutputAmount
+          - triggerPrice
+          - acceptablePrice
+          - sizeDeltaUsd
+          type: object
+          description: The values a pending update sets on the order once it completes. Not served on Solana yet
+        pendingEffectiveAt:
+          type: string
+          description: Unix seconds when the pending change takes effect, "0" without one
+        pendingChange:
+          type: number
+          format: double
+          description: 'The delayed cancel (1) or update (2) the account requested while the order change delay is above 0
+
+            (ORDER_CHANGE_DELAY of contracts 2.2.2, the store''s request_change_delay on Solana), 0 for none. Any other value
+
+            is a change kind this API doesn''t know yet, still pending. The order keeps executing with its current values
+
+            until the change completes.'
+        requestId:
+          type: string
+          nullable: true
+        dataList:
+          items:
+            type: string
+          type: array
+        autoCancel:
+          type: boolean
+        isFrozen:
+          type: boolean
+        shouldUnwrapNativeToken:
+          type: boolean
+        isLong:
+          type: boolean
+        srcChainId:
+          type: string
+        validFromTime:
+          type: string
+        updatedAtTime:
+          type: string
+        uiFeeFactor:
+          type: string
+          nullable: true
+        minOutputAmount:
+          type: string
+        callbackGasLimit:
+          type: string
+        executionFee:
+          type: string
+        acceptablePrice:
+          type: string
+        triggerPrice:
+          type: string
+        initialCollateralDeltaAmount:
+          type: string
+        sizeDeltaUsd:
+          type: string
+        decreasePositionSwapType:
+          type: number
+          format: double
+        orderType:
+          type: number
+          format: double
+        swapPath:
+          items:
+            type: string
+          type: array
+        initialCollateralTokenAddress:
+          type: string
+        marketAddress:
+          type: string
+        uiFeeReceiver:
+          type: string
+        callbackContract:
+          type: string
+        cancellationReceiver:
+          type: string
+        receiver:
+          type: string
+        account:
+          type: string
+        key:
+          type: string
+      required:
+      - pendingEffectiveAt
+      - pendingChange
+      - requestId
+      - dataList
+      - autoCancel
+      - isFrozen
+      - shouldUnwrapNativeToken
+      - isLong
+      - srcChainId
+      - validFromTime
+      - updatedAtTime
+      - uiFeeFactor
+      - minOutputAmount
+      - callbackGasLimit
+      - executionFee
+      - acceptablePrice
+      - triggerPrice
+      - initialCollateralDeltaAmount
+      - sizeDeltaUsd
+      - decreasePositionSwapType
+      - orderType
+      - swapPath
+      - initialCollateralTokenAddress
+      - marketAddress
+      - uiFeeReceiver
+      - callbackContract
+      - cancellationReceiver
+      - receiver
+      - account
+      - key
+      type: object
+    PositionResponse:
+      properties:
+        relatedOrders:
+          items:
+            $ref: '#/components/schemas/OrderResponse'
+          type: array
+        fundingSettlement:
+          type: string
+          enum:
+          - nextOrder
+          nullable: false
+        pendingClaimableFundingFeesUsd:
+          type: string
+        pendingFundingFeesUsd:
+          type: string
+        uiFeeUsd:
+          type: string
+        closingFeeUsd:
+          type: string
+          description: Position fee to close the whole position in USD, after `traderDiscountAmount` (net); no pro-trader discount
+        netValue:
+          type: string
+        leverageWithoutPnl:
+          type: string
+        leverageWithPnl:
+          type: string
+        leverage:
+          type: string
+        closePriceImpactDeltaUsd:
+          type: string
+        pendingImpactUsd:
+          type: string
+        priceImpactDiffUsd:
+          type: string
+        netPriceImapctDeltaUsd:
+          type: string
+        pnlAfterAllFeesPercentage:
+          type: string
+        pnlAfterAllFees:
+          type: string
+        netValueAfterAllFees:
+          type: string
+        pnlAfterFeesPercentage:
+          type: string
+        pnlAfterFees:
+          type: string
+        pnlPercentage:
+          type: string
+        hasLowCollateral:
+          type: boolean
+        remainingCollateralAmount:
+          type: string
+        remainingCollateralUsd:
+          type: string
+        collateralUsd:
+          type: string
+        liquidationPrice:
+          type: string
+        entryPrice:
+          type: string
+        markPrice:
+          type: string
+        poolName:
+          type: string
+        indexName:
+          type: string
+        cappedPnlAllowancePerPrice:
+          type: string
+        cappedPnlPoolTokenAmount:
+          type: string
+        realizedPnlUsd:
+          type: string
+        realizedUncappedPnlUsd:
+          type: string
+          description: 'Contracts 2.2.1: the capped-pnl history of earlier partial closes, which caps `pnl` and `liquidationPrice`.
+
+            Pass them back to the SDK''s position math to get the same values.'
+        data:
+          type: string
+        pendingImpactAmount:
+          type: string
+        positionValueInUsd:
+          type: string
+        uiFeeAmount:
+          type: string
+        traderDiscountAmount:
+          type: string
+          description: 'Fee discount on `positionFeeAmount`, in collateral token units: the referral discount on EVM chains, the GT rank
+
+            and referral discount on GMX Solana'
+        positionFeeAmount:
+          type: string
+          description: Position fee to close the whole position, in collateral token units, before `traderDiscountAmount` (gross)
+        pnl:
+          type: string
+        isOpening:
+          type: boolean
+        claimableShortTokenAmount:
+          type: string
+        claimableLongTokenAmount:
+          type: string
+        fundingFeeAmount:
+          type: string
+        isLong:
+          type: boolean
+        decreasedAtTime:
+          type: string
+        increasedAtTime:
+          type: string
+        pendingBorrowingFeesUsd:
+          type: string
+        collateralAmount:
+          type: string
+        sizeInTokens:
+          type: string
+        sizeInUsd:
+          type: string
+        collateralTokenAddress:
+          type: string
+        marketAddress:
+          type: string
+        account:
+          type: string
+        contractKey:
+          type: string
+        key:
+          type: string
+      required:
+      - pendingClaimableFundingFeesUsd
+      - pendingFundingFeesUsd
+      - uiFeeUsd
+      - closingFeeUsd
+      - netValue
+      - closePriceImpactDeltaUsd
+      - pendingImpactUsd
+      - priceImpactDiffUsd
+      - netPriceImapctDeltaUsd
+      - pnlAfterAllFeesPercentage
+      - pnlAfterAllFees
+      - netValueAfterAllFees
+      - pnlAfterFeesPercentage
+      - pnlAfterFees
+      - pnlPercentage
+      - hasLowCollateral
+      - remainingCollateralAmount
+      - remainingCollateralUsd
+      - collateralUsd
+      - markPrice
+      - poolName
+      - indexName
+      - data
+      - pendingImpactAmount
+      - positionValueInUsd
+      - uiFeeAmount
+      - traderDiscountAmount
+      - positionFeeAmount
+      - pnl
+      - claimableShortTokenAmount
+      - claimableLongTokenAmount
+      - fundingFeeAmount
+      - isLong
+      - decreasedAtTime
+      - increasedAtTime
+      - pendingBorrowingFeesUsd
+      - collateralAmount
+      - sizeInTokens
+      - sizeInUsd
+      - collateralTokenAddress
+      - marketAddress
+      - account
+      - contractKey
+      - key
+      type: object
+    ChainReadUnavailableResponse:
+      properties:
+        code:
+          type: string
+          enum:
+          - CHAIN_READ_UNAVAILABLE
+          nullable: false
+        message:
+          type: string
+      required:
+      - code
+      - message
+      type: object
+      description: The body of a 503 for an on-chain read that failed; the same request can succeed after `Retry-After`
+    Record_string.unknown_:
+      properties: {}
+      additionalProperties: {}
+      type: object
+      description: Construct a type with a set of properties K of type T
+    PaxosResponseBody:
+      $ref: '#/components/schemas/Record_string.unknown_'
+    TransitFeeTier:
+      type: string
+      enum:
+      - zeroFee
+      - standardFee
+    TransitFeeTierResponse:
+      properties:
+        zeroFeeExpectedReopenAt:
+          type: string
+        zeroFeeClosesAt:
+          type: string
+        isZeroFeeAvailable:
+          type: boolean
+        zeroFeeCapacity:
+          type: string
+        feeTier:
+          $ref: '#/components/schemas/TransitFeeTier'
+      required:
+      - isZeroFeeAvailable
+      - zeroFeeCapacity
+      - feeTier
+      type: object
+    TransitResponseFormat:
+      type: string
+      enum:
+      - encoded
+      - full
+      - structured
+    PairResponse:
+      properties:
+        liquidity_in_usd:
+          type: number
+          format: double
+        pool_id:
+          type: string
+        volume_usd:
+          type: number
+          format: double
+        funding_interval_minutes:
+          type: number
+          format: double
+        next_funding_rate_timestamp:
+          type: number
+          format: double
+        next_funding_rate:
+          type: number
+          format: double
+        funding_rate:
+          type: number
+          format: double
+        short_open_interest:
+          type: number
+          format: double
+        long_open_interest:
+          type: number
+          format: double
+        open_interest:
+          type: number
+          format: double
+        low:
+          type: number
+          format: double
+        high:
+          type: number
+          format: double
+        last_price:
+          type: number
+          format: double
+        product_type:
+          type: string
+        target_volume:
+          type: number
+          format: double
+        base_volume:
+          type: number
+          format: double
+        target_currency:
+          type: string
+        base_currency:
+          type: string
+        ticker_id:
+          type: string
+      required:
+      - pool_id
+      - last_price
+      - product_type
+      - target_volume
+      - base_volume
+      - target_currency
+      - base_currency
+      - ticker_id
+      type: object
+    NotificationType:
+      type: string
+      enum:
+      - order.executed
+      - position.liquidated
+    NotificationsConfigResponse:
+      properties:
+        types:
+          items:
+            properties:
+              defaultOn:
+                type: boolean
+                enum:
+                - true
+                nullable: false
+              safety:
+                type: boolean
+              id:
+                $ref: '#/components/schemas/NotificationType'
+            required:
+            - defaultOn
+            - safety
+            - id
+            type: object
+          type: array
+        vapidPublicKey:
+          type: string
+      required:
+      - types
+      - vapidPublicKey
+      type: object
+    PushSubscription:
+      properties:
+        expirationTime:
+          type: number
+          format: double
+          nullable: true
+        keys:
+          properties:
+            auth:
+              type: string
+            p256dh:
+              type: string
+          required:
+          - auth
+          - p256dh
+          type: object
+        endpoint:
+          type: string
+      required:
+      - keys
+      - endpoint
+      type: object
+    RegisterNotificationRequest:
+      properties:
+        signature:
+          type: string
+          description: 'EIP-191 signature of the account owner, ERC-1271 or ERC-6492 for contract wallets. Needed only to add a device
+
+            once the account has 10 (`409 REGISTRATION_LIMIT_REACHED`); at 100 a signed device replaces another. Signs, joined with "\n":
+
+            `GMX Notifications Device`, `account: <checksummed account>`, `chainId: <chain id>`, `timestamp: <timestamp>`,
+
+            `endpointHash: <SHA-256 of the UTF-8 bytes of subscription.endpoint, 64 lower-case hex characters, no 0x prefix>`.'
+        timestamp:
+          type: number
+          format: double
+          description: Unix seconds the owner signed at; required with `signature`.
+        oldEndpoint:
+          type: string
+        subscription:
+          $ref: '#/components/schemas/PushSubscription'
+        account:
+          type: string
+      required:
+      - subscription
+      - account
+      type: object
+    NotificationEndpointRequest:
+      properties:
+        endpoint:
+          type: string
+      required:
+      - endpoint
+      type: object
+    LeverageTierResponse:
+      properties:
+        maxPositionSize:
+          type: string
+        minCollateralFactor:
+          type: string
+        maxLeverage:
+          type: string
+      required:
+      - minCollateralFactor
+      - maxLeverage
+      type: object
+    MarketWithTiersResponse:
+      properties:
+        minCollateralUsd:
+          type: string
+        minPositionSizeUsd:
+          type: string
+        leverageTiers:
+          items:
+            $ref: '#/components/schemas/LeverageTierResponse'
+          type: array
+        isSpotOnly:
+          type: boolean
+        listingDate:
+          type: number
+          format: double
+        isListed:
+          type: boolean
+        shortTokenAddress:
+          type: string
+        longTokenAddress:
+          type: string
+        indexTokenAddress:
+          type: string
+        marketTokenAddress:
+          type: string
+        symbol:
+          type: string
+      required:
+      - minCollateralUsd
+      - minPositionSizeUsd
+      - leverageTiers
+      - isSpotOnly
+      - isListed
+      - shortTokenAddress
+      - longTokenAddress
+      - indexTokenAddress
+      - marketTokenAddress
+      - symbol
+      type: object
+    TradingCapacityLimitingFactor:
+      type: string
+      enum:
+      - reserve
+      - openInterest
+      - both
+      - notApplicable
+    JitDataStatus:
+      type: string
+      enum:
+      - available
+      - stale
+      - unavailable
+    MarketDataStatus:
+      type: string
+      enum:
+      - fresh
+      - stale
+    TradingCapacityResponse:
+      properties:
+        marketDataStatus:
+          $ref: '#/components/schemas/MarketDataStatus'
+        jitDataStatus:
+          $ref: '#/components/schemas/JitDataStatus'
+        limitingFactor:
+          $ref: '#/components/schemas/TradingCapacityLimitingFactor'
+        jitAvailableLiquidity:
+          type: string
+        baseAvailableLiquidity:
+          type: string
+        availableLiquidity:
+          type: string
+      required:
+      - marketDataStatus
+      - jitDataStatus
+      - limitingFactor
+      - jitAvailableLiquidity
+      - baseAvailableLiquidity
+      - availableLiquidity
+      type: object
+    MarketTickerResponse:
+      properties:
+        capacityShort:
+          $ref: '#/components/schemas/TradingCapacityResponse'
+        capacityLong:
+          $ref: '#/components/schemas/TradingCapacityResponse'
+        netRateShort:
+          type: string
+        netRateLong:
+          type: string
+        borrowingRateShort:
+          type: string
+        borrowingRateLong:
+          type: string
+        fundingRateShort:
+          type: string
+        fundingRateLong:
+          type: string
+        poolAmountShortUsd:
+          type: string
+        poolAmountLongUsd:
+          type: string
+        availableLiquidityShort:
+          type: string
+        availableLiquidityLong:
+          type: string
+        shortInterestUsdMark:
+          type: string
+        longInterestUsdMark:
+          type: string
+        shortInterestUsd:
+          type: string
+        longInterestUsd:
+          type: string
+        shortInterestInTokens:
+          type: string
+        longInterestInTokens:
+          type: string
+        priceChangePercent24hBps:
+          type: string
+        priceChange24h:
+          type: string
+        close24h:
+          type: string
+        open24h:
+          type: string
+        low24h:
+          type: string
+        high24h:
+          type: string
+        markPrice:
+          type: string
+        maxPrice:
+          type: string
+        minPrice:
+          type: string
+        marketTokenAddress:
+          type: string
+        symbol:
+          type: string
+      required:
+      - capacityShort
+      - capacityLong
+      - netRateShort
+      - netRateLong
+      - borrowingRateShort
+      - borrowingRateLong
+      - fundingRateShort
+      - fundingRateLong
+      - poolAmountShortUsd
+      - poolAmountLongUsd
+      - availableLiquidityShort
+      - availableLiquidityLong
+      - shortInterestUsdMark
+      - longInterestUsdMark
+      - shortInterestUsd
+      - longInterestUsd
+      - shortInterestInTokens
+      - longInterestInTokens
+      - priceChangePercent24hBps
+      - priceChange24h
+      - close24h
+      - open24h
+      - low24h
+      - high24h
+      - markPrice
+      - maxPrice
+      - minPrice
+      - marketTokenAddress
+      - symbol
+      type: object
+    MarketInfoResponse:
+      properties:
+        borrowingFactorPerSecondForShorts:
+          type: string
+        borrowingFactorPerSecondForLongs:
+          type: string
+        fundingFactorPerSecond:
+          type: string
+        totalBorrowingFees:
+          type: string
+        virtualInventoryForPositionsInTokens:
+          type: string
+        virtualInventoryForPositions:
+          type: string
+        virtualPoolAmountForShortToken:
+          type: string
+        virtualPoolAmountForLongToken:
+          type: string
+        longsPayShorts:
+          type: boolean
+        shortInterestInTokensUsingShortToken:
+          type: string
+        shortInterestInTokensUsingLongToken:
+          type: string
+        longInterestInTokensUsingShortToken:
+          type: string
+        longInterestInTokensUsingLongToken:
+          type: string
+        shortInterestUsdUsingShortToken:
+          type: string
+        shortInterestUsdUsingLongToken:
+          type: string
+        longInterestUsdUsingShortToken:
+          type: string
+        longInterestUsdUsingLongToken:
+          type: string
+        shortInterestInTokens:
+          type: string
+        longInterestInTokens:
+          type: string
+        shortInterestUsd:
+          type: string
+        longInterestUsd:
+          type: string
+        positionImpactPoolAmount:
+          type: string
+        poolValueMin:
+          type: string
+        poolValueMax:
+          type: string
+        shortPoolAmount:
+          type: string
+        longPoolAmount:
+          type: string
+        virtualShortTokenId:
+          type: string
+        virtualLongTokenId:
+          type: string
+        virtualIndexTokenId:
+          type: string
+        virtualMarketId:
+          type: string
+        maxShortPoolUsdForDeposit:
+          type: string
+        maxLongPoolUsdForDeposit:
+          type: string
+        maxShortPoolAmount:
+          type: string
+        maxLongPoolAmount:
+          type: string
+        depositFeeFactorBalanceWasNotImproved:
+          type: string
+        depositFeeFactorBalanceWasImproved:
+          type: string
+        withdrawalFeeFactorBalanceWasNotImproved:
+          type: string
+        withdrawalFeeFactorBalanceWasImproved:
+          type: string
+        swapImpactExponentFactor:
+          type: string
+        swapImpactFactorNegative:
+          type: string
+        swapImpactFactorPositive:
+          type: string
+        atomicSwapFeeFactor:
+          type: string
+        swapFeeFactorForBalanceWasNotImproved:
+          type: string
+        swapFeeFactorForBalanceWasImproved:
+          type: string
+        useOpenInterestInTokensForBalance:
+          type: boolean
+        positionImpactExponentFactorNegative:
+          type: string
+        positionImpactExponentFactorPositive:
+          type: string
+        lentPositionImpactPoolAmount:
+          type: string
+        maxLendableImpactUsd:
+          type: string
+        maxLendableImpactFactorForWithdrawals:
+          type: string
+        maxLendableImpactFactor:
+          type: string
+        maxFundingFactorPerSecondShort:
+          type: string
+        maxFundingFactorPerSecondLong:
+          type: string
+        minFundingFactorPerSecondShort:
+          type: string
+        minFundingFactorPerSecondLong:
+          type: string
+        thresholdForDecreaseFunding:
+          type: string
+        thresholdForStableFunding:
+          type: string
+        fundingDecreaseFactorPerSecond:
+          type: string
+        minFundingIncreaseRatePerSecond:
+          type: string
+        fundingIncreaseFactorPerSecond:
+          type: string
+        fundingExponentFactor:
+          type: string
+        fundingFactor:
+          type: string
+        borrowingExponentFactorShort:
+          type: string
+        borrowingExponentFactorLong:
+          type: string
+        borrowingFactorShort:
+          type: string
+        borrowingFactorLong:
+          type: string
+        maxPositionImpactFactorForLiquidations:
+          type: string
+        maxPositionImpactFactorNegative:
+          type: string
+        maxPositionImpactFactorPositive:
+          type: string
+        positionImpactFactorNegative:
+          type: string
+        positionImpactFactorPositive:
+          type: string
+        positionFeeFactorForBalanceWasNotImproved:
+          type: string
+        positionFeeFactorForBalanceWasImproved:
+          type: string
+        maxPnlFactorForWithdrawalsShort:
+          type: string
+        maxPnlFactorForWithdrawalsLong:
+          type: string
+        maxPnlFactorForDepositsShort:
+          type: string
+        maxPnlFactorForDepositsLong:
+          type: string
+        maxPnlFactorForTradersShort:
+          type: string
+        maxPnlFactorForTradersLong:
+          type: string
+        minCollateralFactorForOpenInterestShort:
+          type: string
+        minCollateralFactorForOpenInterestLong:
+          type: string
+        minCollateralFactorForLiquidation:
+          type: string
+        minCollateralFactor:
+          type: string
+        swapImpactPoolAmountShort:
+          type: string
+        swapImpactPoolAmountLong:
+          type: string
+        positionImpactPoolDistributionRate:
+          type: string
+        minPositionImpactPoolAmount:
+          type: string
+        maxCollateralSumShortTokenShort:
+          type: string
+        maxCollateralSumShortTokenLong:
+          type: string
+        maxCollateralSumLongTokenShort:
+          type: string
+        maxCollateralSumLongTokenLong:
+          type: string
+        maxOpenInterestShort:
+          type: string
+        maxOpenInterestLong:
+          type: string
+        openInterestReserveFactorShort:
+          type: string
+        openInterestReserveFactorLong:
+          type: string
+        reserveFactorShort:
+          type: string
+        reserveFactorLong:
+          type: string
+        data:
+          type: string
+        isDisabled:
+          type: boolean
+        isSpotOnly:
+          type: boolean
+        isSameCollaterals:
+          type: boolean
+        shortTokenAddress:
+          type: string
+        longTokenAddress:
+          type: string
+        indexTokenAddress:
+          type: string
+        marketTokenAddress:
+          type: string
+        name:
+          type: string
+        minPositionSizeUsd:
+          type: string
+        minCollateralUsd:
+          type: string
+        tradeMath:
+          type: string
+          enum:
+          - gmsol
+          nullable: false
+      required:
+      - borrowingFactorPerSecondForShorts
+      - borrowingFactorPerSecondForLongs
+      - fundingFactorPerSecond
+      - totalBorrowingFees
+      - virtualInventoryForPositionsInTokens
+      - virtualInventoryForPositions
+      - virtualPoolAmountForShortToken
+      - virtualPoolAmountForLongToken
+      - longsPayShorts
+      - shortInterestInTokens
+      - longInterestInTokens
+      - shortInterestUsd
+      - longInterestUsd
+      - positionImpactPoolAmount
+      - poolValueMin
+      - poolValueMax
+      - shortPoolAmount
+      - longPoolAmount
+      - virtualShortTokenId
+      - virtualLongTokenId
+      - virtualIndexTokenId
+      - virtualMarketId
+      - maxShortPoolUsdForDeposit
+      - maxLongPoolUsdForDeposit
+      - maxShortPoolAmount
+      - maxLongPoolAmount
+      - swapImpactExponentFactor
+      - swapImpactFactorNegative
+      - swapImpactFactorPositive
+      - atomicSwapFeeFactor
+      - swapFeeFactorForBalanceWasNotImproved
+      - swapFeeFactorForBalanceWasImproved
+      - useOpenInterestInTokensForBalance
+      - positionImpactExponentFactorNegative
+      - positionImpactExponentFactorPositive
+      - lentPositionImpactPoolAmount
+      - maxLendableImpactUsd
+      - maxLendableImpactFactorForWithdrawals
+      - maxLendableImpactFactor
+      - maxFundingFactorPerSecondShort
+      - maxFundingFactorPerSecondLong
+      - minFundingFactorPerSecondShort
+      - minFundingFactorPerSecondLong
+      - thresholdForDecreaseFunding
+      - thresholdForStableFunding
+      - fundingDecreaseFactorPerSecond
+      - minFundingIncreaseRatePerSecond
+      - fundingIncreaseFactorPerSecond
+      - fundingExponentFactor
+      - fundingFactor
+      - borrowingExponentFactorShort
+      - borrowingExponentFactorLong
+      - borrowingFactorShort
+      - borrowingFactorLong
+      - maxPositionImpactFactorForLiquidations
+      - maxPositionImpactFactorNegative
+      - maxPositionImpactFactorPositive
+      - positionImpactFactorNegative
+      - positionImpactFactorPositive
+      - positionFeeFactorForBalanceWasNotImproved
+      - positionFeeFactorForBalanceWasImproved
+      - maxPnlFactorForTradersShort
+      - maxPnlFactorForTradersLong
+      - minCollateralFactorForOpenInterestShort
+      - minCollateralFactorForOpenInterestLong
+      - minCollateralFactorForLiquidation
+      - minCollateralFactor
+      - swapImpactPoolAmountShort
+      - swapImpactPoolAmountLong
+      - positionImpactPoolDistributionRate
+      - minPositionImpactPoolAmount
+      - maxCollateralSumShortTokenShort
+      - maxCollateralSumShortTokenLong
+      - maxCollateralSumLongTokenShort
+      - maxCollateralSumLongTokenLong
+      - maxOpenInterestShort
+      - maxOpenInterestLong
+      - openInterestReserveFactorShort
+      - openInterestReserveFactorLong
+      - reserveFactorShort
+      - reserveFactorLong
+      - data
+      - isDisabled
+      - isSpotOnly
+      - isSameCollaterals
+      - shortTokenAddress
+      - longTokenAddress
+      - indexTokenAddress
+      - marketTokenAddress
+      - name
+      type: object
+    Pick_MarketInfoResponse.Exclude_keyofMarketInfoResponse.Exclude_MarketValuesFieldKey.marketTokenAddress___:
+      properties:
+        tradeMath:
+          type: string
+          enum:
+          - gmsol
+          nullable: false
+        minCollateralUsd:
+          type: string
+        minPositionSizeUsd:
+          type: string
+        marketTokenAddress:
+          type: string
+        indexTokenAddress:
+          type: string
+        longTokenAddress:
+          type: string
+        shortTokenAddress:
+          type: string
+        isSameCollaterals:
+          type: boolean
+        isSpotOnly:
+          type: boolean
+        name:
+          type: string
+        data:
+          type: string
+        isDisabled:
+          type: boolean
+        maxLongPoolAmount:
+          type: string
+        maxShortPoolAmount:
+          type: string
+        maxLongPoolUsdForDeposit:
+          type: string
+        maxShortPoolUsdForDeposit:
+          type: string
+        reserveFactorLong:
+          type: string
+        reserveFactorShort:
+          type: string
+        openInterestReserveFactorLong:
+          type: string
+        openInterestReserveFactorShort:
+          type: string
+        maxOpenInterestLong:
+          type: string
+        maxOpenInterestShort:
+          type: string
+        maxCollateralSumLongTokenLong:
+          type: string
+        maxCollateralSumLongTokenShort:
+          type: string
+        maxCollateralSumShortTokenLong:
+          type: string
+        maxCollateralSumShortTokenShort:
+          type: string
+        borrowingFactorLong:
+          type: string
+        borrowingFactorShort:
+          type: string
+        borrowingExponentFactorLong:
+          type: string
+        borrowingExponentFactorShort:
+          type: string
+        fundingFactor:
+          type: string
+        fundingExponentFactor:
+          type: string
+        fundingIncreaseFactorPerSecond:
+          type: string
+        minFundingIncreaseRatePerSecond:
+          type: string
+        fundingDecreaseFactorPerSecond:
+          type: string
+        thresholdForStableFunding:
+          type: string
+        thresholdForDecreaseFunding:
+          type: string
+        minFundingFactorPerSecondLong:
+          type: string
+        minFundingFactorPerSecondShort:
+          type: string
+        maxFundingFactorPerSecondLong:
+          type: string
+        maxFundingFactorPerSecondShort:
+          type: string
+        minPositionImpactPoolAmount:
+          type: string
+        positionImpactPoolDistributionRate:
+          type: string
+        minCollateralFactor:
+          type: string
+        minCollateralFactorForLiquidation:
+          type: string
+        minCollateralFactorForOpenInterestLong:
+          type: string
+        minCollateralFactorForOpenInterestShort:
+          type: string
+        maxPnlFactorForTradersLong:
+          type: string
+        maxPnlFactorForTradersShort:
+          type: string
+        maxPnlFactorForDepositsLong:
+          type: string
+        maxPnlFactorForDepositsShort:
+          type: string
+        maxPnlFactorForWithdrawalsLong:
+          type: string
+        maxPnlFactorForWithdrawalsShort:
+          type: string
+        positionFeeFactorForBalanceWasImproved:
+          type: string
+        positionFeeFactorForBalanceWasNotImproved:
+          type: string
+        positionImpactFactorPositive:
+          type: string
+        positionImpactFactorNegative:
+          type: string
+        maxPositionImpactFactorPositive:
+          type: string
+        maxPositionImpactFactorNegative:
+          type: string
+        maxPositionImpactFactorForLiquidations:
+          type: string
+        maxLendableImpactFactor:
+          type: string
+        maxLendableImpactFactorForWithdrawals:
+          type: string
+        maxLendableImpactUsd:
+          type: string
+        lentPositionImpactPoolAmount:
+          type: string
+        positionImpactExponentFactorPositive:
+          type: string
+        positionImpactExponentFactorNegative:
+          type: string
+        useOpenInterestInTokensForBalance:
+          type: boolean
+        swapFeeFactorForBalanceWasImproved:
+          type: string
+        swapFeeFactorForBalanceWasNotImproved:
+          type: string
+        atomicSwapFeeFactor:
+          type: string
+        swapImpactFactorPositive:
+          type: string
+        swapImpactFactorNegative:
+          type: string
+        swapImpactExponentFactor:
+          type: string
+        withdrawalFeeFactorBalanceWasImproved:
+          type: string
+        withdrawalFeeFactorBalanceWasNotImproved:
+          type: string
+        depositFeeFactorBalanceWasImproved:
+          type: string
+        depositFeeFactorBalanceWasNotImproved:
+          type: string
+        virtualMarketId:
+          type: string
+        virtualIndexTokenId:
+          type: string
+        virtualLongTokenId:
+          type: string
+        virtualShortTokenId:
+          type: string
+      required:
+      - marketTokenAddress
+      - indexTokenAddress
+      - longTokenAddress
+      - shortTokenAddress
+      - isSameCollaterals
+      - isSpotOnly
+      - name
+      - data
+      - isDisabled
+      - maxLongPoolAmount
+      - maxShortPoolAmount
+      - maxLongPoolUsdForDeposit
+      - maxShortPoolUsdForDeposit
+      - reserveFactorLong
+      - reserveFactorShort
+      - openInterestReserveFactorLong
+      - openInterestReserveFactorShort
+      - maxOpenInterestLong
+      - maxOpenInterestShort
+      - maxCollateralSumLongTokenLong
+      - maxCollateralSumLongTokenShort
+      - maxCollateralSumShortTokenLong
+      - maxCollateralSumShortTokenShort
+      - borrowingFactorLong
+      - borrowingFactorShort
+      - borrowingExponentFactorLong
+      - borrowingExponentFactorShort
+      - fundingFactor
+      - fundingExponentFactor
+      - fundingIncreaseFactorPerSecond
+      - minFundingIncreaseRatePerSecond
+      - fundingDecreaseFactorPerSecond
+      - thresholdForStableFunding
+      - thresholdForDecreaseFunding
+      - minFundingFactorPerSecondLong
+      - minFundingFactorPerSecondShort
+      - maxFundingFactorPerSecondLong
+      - maxFundingFactorPerSecondShort
+      - minPositionImpactPoolAmount
+      - positionImpactPoolDistributionRate
+      - minCollateralFactor
+      - minCollateralFactorForLiquidation
+      - minCollateralFactorForOpenInterestLong
+      - minCollateralFactorForOpenInterestShort
+      - maxPnlFactorForTradersLong
+      - maxPnlFactorForTradersShort
+      - positionFeeFactorForBalanceWasImproved
+      - positionFeeFactorForBalanceWasNotImproved
+      - positionImpactFactorPositive
+      - positionImpactFactorNegative
+      - maxPositionImpactFactorPositive
+      - maxPositionImpactFactorNegative
+      - maxPositionImpactFactorForLiquidations
+      - maxLendableImpactFactor
+      - maxLendableImpactFactorForWithdrawals
+      - maxLendableImpactUsd
+      - lentPositionImpactPoolAmount
+      - positionImpactExponentFactorPositive
+      - positionImpactExponentFactorNegative
+      - useOpenInterestInTokensForBalance
+      - swapFeeFactorForBalanceWasImproved
+      - swapFeeFactorForBalanceWasNotImproved
+      - atomicSwapFeeFactor
+      - swapImpactFactorPositive
+      - swapImpactFactorNegative
+      - swapImpactExponentFactor
+      - virtualMarketId
+      - virtualIndexTokenId
+      - virtualLongTokenId
+      - virtualShortTokenId
+      type: object
+      description: From T, pick a set of properties whose keys are in the union K
+    Omit_MarketInfoResponse.Exclude_MarketValuesFieldKey.marketTokenAddress__:
+      $ref: '#/components/schemas/Pick_MarketInfoResponse.Exclude_keyofMarketInfoResponse.Exclude_MarketValuesFieldKey.marketTokenAddress___'
+      description: Construct a type with the properties of T except for those in type K.
+    MarketConfigResponse:
+      $ref: '#/components/schemas/Omit_MarketInfoResponse.Exclude_MarketValuesFieldKey.marketTokenAddress__'
+    Pick_MarketInfoResponse.MarketValuesFieldKey_:
+      properties:
+        marketTokenAddress:
+          type: string
+        longPoolAmount:
+          type: string
+        shortPoolAmount:
+          type: string
+        poolValueMax:
+          type: string
+        poolValueMin:
+          type: string
+        totalBorrowingFees:
+          type: string
+        positionImpactPoolAmount:
+          type: string
+        swapImpactPoolAmountLong:
+          type: string
+        swapImpactPoolAmountShort:
+          type: string
+        longInterestUsd:
+          type: string
+        shortInterestUsd:
+          type: string
+        longInterestInTokens:
+          type: string
+        shortInterestInTokens:
+          type: string
+        longInterestUsdUsingLongToken:
+          type: string
+        longInterestUsdUsingShortToken:
+          type: string
+        shortInterestUsdUsingLongToken:
+          type: string
+        shortInterestUsdUsingShortToken:
+          type: string
+        longInterestInTokensUsingLongToken:
+          type: string
+        longInterestInTokensUsingShortToken:
+          type: string
+        shortInterestInTokensUsingLongToken:
+          type: string
+        shortInterestInTokensUsingShortToken:
+          type: string
+        borrowingFactorPerSecondForLongs:
+          type: string
+        borrowingFactorPerSecondForShorts:
+          type: string
+        fundingFactorPerSecond:
+          type: string
+        longsPayShorts:
+          type: boolean
+        virtualPoolAmountForLongToken:
+          type: string
+        virtualPoolAmountForShortToken:
+          type: string
+        virtualInventoryForPositions:
+          type: string
+        virtualInventoryForPositionsInTokens:
+          type: string
+      required:
+      - marketTokenAddress
+      - longPoolAmount
+      - shortPoolAmount
+      - poolValueMax
+      - poolValueMin
+      - totalBorrowingFees
+      - positionImpactPoolAmount
+      - swapImpactPoolAmountLong
+      - swapImpactPoolAmountShort
+      - longInterestUsd
+      - shortInterestUsd
+      - longInterestInTokens
+      - shortInterestInTokens
+      - borrowingFactorPerSecondForLongs
+      - borrowingFactorPerSecondForShorts
+      - fundingFactorPerSecond
+      - longsPayShorts
+      - virtualPoolAmountForLongToken
+      - virtualPoolAmountForShortToken
+      - virtualInventoryForPositions
+      - virtualInventoryForPositionsInTokens
+      type: object
+      description: From T, pick a set of properties whose keys are in the union K
+    MarketValuesResponse:
+      allOf:
+      - $ref: '#/components/schemas/Pick_MarketInfoResponse.MarketValuesFieldKey_'
+      - properties:
+          updatedAt:
+            type: number
+            format: double
+            nullable: true
+        required:
+        - updatedAt
+        type: object
+    MarketBookResponse:
+      properties:
+        asks:
+          items:
+            items:
+              type: string
+            type: array
+          type: array
+        bids:
+          items:
+            items:
+              type: string
+            type: array
+          type: array
+          description: '[price, size] per level, best first: price in USD per whole index token, size in index tokens'
+        originTs:
+          type: number
+          format: double
+          description: report time of the oracle prices the book is built on, Unix milliseconds
+        seq:
+          type: number
+          format: double
+          nullable: true
+          description: seq of the `book:<market>` WebSocket channel this book matches; null when this instance streams no such channel
+        market:
+          type: string
+      required:
+      - asks
+      - bids
+      - originTs
+      - seq
+      - market
+      type: object
+    MarketCandleResponse:
+      properties:
+        final:
+          type: boolean
+          description: 'true once the indexer is two minutes past the bar''s close: volume and trades will not change; false for the forming
+
+            bar and while the indexer catches up'
+        trades:
+          type: number
+          format: double
+          description: fills in the bar
+        volume:
+          type: string
+          description: 'USD position size the bar''s fills changed, the figure GMX volume counts: one side, liquidations and ADL included,
+
+            swaps and collateral-only changes excluded'
+        close:
+          type: string
+        low:
+          type: string
+        high:
+          type: string
+        open:
+          type: string
+          description: oracle candle of the market's index token, USD per whole token
+        timestamp:
+          type: number
+          format: double
+          description: bar open time, Unix milliseconds, UTC; daily bars open at 00:00 UTC
+      required:
+      - final
+      - trades
+      - volume
+      - close
+      - low
+      - high
+      - open
+      - timestamp
+      type: object
+    GlvShiftParamsResponse:
+      properties:
+        minMarketTokens:
+          type: string
+        marketTokenAmount:
+          type: string
+        toMarket:
+          type: string
+        fromMarket:
+          type: string
+        glv:
+          type: string
+      required:
+      - minMarketTokens
+      - marketTokenAmount
+      - toMarket
+      - fromMarket
+      - glv
+      type: object
+    JitLiquidityInfoItemResponse:
+      properties:
+        glvShiftParams:
+          items:
+            $ref: '#/components/schemas/GlvShiftParamsResponse'
+          type: array
+        maxReservedUsdWithJitShort:
+          type: string
+        maxReservedUsdWithJitLong:
+          type: string
+        market:
+          type: string
+        glv:
+          type: string
+      required:
+      - glvShiftParams
+      - maxReservedUsdWithJitShort
+      - maxReservedUsdWithJitLong
+      - market
+      - glv
+      type: object
+    JitLiquidityInfoResponse:
+      properties:
+        liquidityInfos:
+          items:
+            $ref: '#/components/schemas/JitLiquidityInfoItemResponse'
+          type: array
+      required:
+      - liquidityInfos
+      type: object
+    JitLiquiditySnapshotResponse:
+      properties:
+        shortLiquidityUsd:
+          type: string
+          nullable: true
+        longLiquidityUsd:
+          type: string
+          nullable: true
+        timestamp:
+          type: number
+          format: double
+        glvAddress:
+          type: string
+        marketAddress:
+          type: string
+      required:
+      - shortLiquidityUsd
+      - longLiquidityUsd
+      - timestamp
+      - glvAddress
+      - marketAddress
+      type: object
+    JitLiquidityHistoryResponse:
+      properties:
+        snapshots:
+          items:
+            $ref: '#/components/schemas/JitLiquiditySnapshotResponse'
+          type: array
+      required:
+      - snapshots
+      type: object
+    JitLiquidityHistoryPeriod:
+      type: string
+      enum:
+      - 1h
+      - 1d
+    BoostAprNotStarted:
+      properties:
+        status:
+          type: string
+          enum:
+          - not_started
+          nullable: false
+      required:
+      - status
+      type: object
+      additionalProperties: false
+    PoolBoostApr:
+      properties:
+        marketAddress:
+          type: string
+        boostApr:
+          type: number
+          format: double
+        lastRoundTimestamp:
+          type: number
+          format: double
+      required:
+      - marketAddress
+      - boostApr
+      - lastRoundTimestamp
+      type: object
+      additionalProperties: false
+    GlvBoostApr:
+      properties:
+        glvAddress:
+          type: string
+        boostApr:
+          type: number
+          format: double
+        gmRate:
+          type: number
+          format: double
+        premium:
+          type: number
+          format: double
+          nullable: true
+        lastRoundTimestamp:
+          type: number
+          format: double
+      required:
+      - glvAddress
+      - boostApr
+      - gmRate
+      - premium
+      - lastRoundTimestamp
+      type: object
+      additionalProperties: false
+    BoostAprActive:
+      properties:
+        status:
+          type: string
+          enum:
+          - active
+          nullable: false
+        pools:
+          items:
+            $ref: '#/components/schemas/PoolBoostApr'
+          type: array
+        glv:
+          allOf:
+          - $ref: '#/components/schemas/GlvBoostApr'
+          nullable: true
+      required:
+      - status
+      - pools
+      - glv
+      type: object
+      additionalProperties: false
+    BoostAprResponse:
+      anyOf:
+      - $ref: '#/components/schemas/BoostAprNotStarted'
+      - $ref: '#/components/schemas/BoostAprActive'
+    MerklNativeAprEntry:
+      properties:
+        title:
+          type: string
+        opportunityId:
+          type: string
+        timestamp:
+          type: number
+          format: double
+        value:
+          type: number
+          format: double
+      required:
+      - title
+      - opportunityId
+      - timestamp
+      - value
+      type: object
+      additionalProperties: false
+    BigIntToString_BuybackWeeklyStatsData_:
+      properties:
+        months:
+          items:
+            properties:
+              cumulativeAccrued:
+                type: string
+              monthlyAccrued:
+                type: string
+              monthEnd:
+                type: number
+                format: double
+              monthStart:
+                type: number
+                format: double
+            required:
+            - cumulativeAccrued
+            - monthlyAccrued
+            - monthEnd
+            - monthStart
+            type: object
+          type: array
+        weeks:
+          items:
+            properties:
+              cumulativeAccrued:
+                type: string
+              weeklyAccrued:
+                type: string
+              weekEnd:
+                type: number
+                format: double
+              weekStart:
+                type: number
+                format: double
+            required:
+            - cumulativeAccrued
+            - weeklyAccrued
+            - weekEnd
+            - weekStart
+            type: object
+          type: array
+        summary:
+          properties:
+            weeksTracked:
+              type: number
+              format: double
+            latestWeekAccrued:
+              type: string
+            totalAccrued:
+              type: string
+          required:
+          - weeksTracked
+          - latestWeekAccrued
+          - totalAccrued
+          type: object
+      required:
+      - months
+      - weeks
+      - summary
+      type: object
+      description: 'Recursively converts bigint types to string types in a type definition.
+
+        Handles primitives, objects, arrays, and nested structures.
+
+        Preserves Date type as-is.'
+    BuybackWeeklyStatsResponse:
+      $ref: '#/components/schemas/BigIntToString_BuybackWeeklyStatsData_'
+    WalletBalance:
+      properties:
+        balance:
+          type: string
+        decimals:
+          type: number
+          format: double
+        address:
+          type: string
+        symbol:
+          type: string
+      required:
+      - balance
+      - decimals
+      - address
+      - symbol
+      type: object
+    ApyEntry:
+      properties:
+        bonusApr:
+          type: number
+          format: double
+        baseApy:
+          type: number
+          format: double
+        apy:
+          type: number
+          format: double
+      required:
+      - bonusApr
+      - baseApy
+      - apy
+      type: object
+    Record_string.ApyEntry_:
+      properties: {}
+      additionalProperties:
+        $ref: '#/components/schemas/ApyEntry'
+      type: object
+      description: Construct a type with a set of properties K of type T
+    ApyResponse:
+      properties:
+        glvs:
+          $ref: '#/components/schemas/Record_string.ApyEntry_'
+        markets:
+          $ref: '#/components/schemas/Record_string.ApyEntry_'
+      required:
+      - glvs
+      - markets
+      type: object
+    TokenAllowance:
+      properties:
+        allowance:
+          type: string
+        decimals:
+          type: number
+          format: double
+        address:
+          type: string
+        symbol:
+          type: string
+      required:
+      - allowance
+      - decimals
+      - address
+      - symbol
+      type: object
