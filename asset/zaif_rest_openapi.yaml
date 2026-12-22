@@ -73,6 +73,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /api/1/last_price/{pair}:
     get:
       summary: Last price
@@ -111,6 +112,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /api/1/trades/{pair}:
     get:
       summary: Recent trades
@@ -173,6 +175,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /fapi/1/last_price/{group_id}/{currency_pair}:
     get:
       summary: Futures last price
@@ -221,6 +224,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /fapi/1/trades/{group_id}/{currency_pair}:
     get:
       summary: Futures trades
@@ -271,6 +275,9 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - Key: []
+        Sign: []
   /tlapi:
     post:
       summary: Leverage API method discriminator (form body method+nonce; methods per docs GAP)
@@ -296,3 +303,31 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - Key: []
+        Sign: []
+
+components:
+  securitySchemes:
+    Key:
+      type: apiKey
+      in: header
+      name: Key
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA512
+        headers:
+        - Key
+        - Sign
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    Sign:
+      type: apiKey
+      in: header
+      name: Sign
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'

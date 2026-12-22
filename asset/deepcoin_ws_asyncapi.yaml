@@ -25,6 +25,8 @@ servers:
     protocol: wss
     description: Private WS (listenkey/auth per docs); tables Account,AccountDetail,Order,Position,Trade,TriggerOrder; actions
       batch-orders/batch-cancel-order/batch-amend-orders
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   tickers:
     address: /tickers
@@ -216,3 +218,15 @@ operations:
       $ref: '#/channels/batch_amend_orders'
     messages:
     - $ref: '#/channels/batch_amend_orders/messages/event'
+
+components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

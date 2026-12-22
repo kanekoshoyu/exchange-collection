@@ -12,11 +12,17 @@ servers:
     protocol: wss
     pathname: /stream
     description: trade_updates, binary frames
+    security:
+    - $ref: '#/components/securitySchemes/APCA-API-KEY-ID'
+    - $ref: '#/components/securitySchemes/APCA-API-SECRET-KEY'
   trade-updates-live:
     host: api.alpaca.markets
     protocol: wss
     pathname: /stream
     description: trade_updates
+    security:
+    - $ref: '#/components/securitySchemes/APCA-API-KEY-ID'
+    - $ref: '#/components/securitySchemes/APCA-API-SECRET-KEY'
   crypto-data:
     host: stream.data.alpaca.markets
     protocol: wss
@@ -148,3 +154,26 @@ x-provenance:
   gap: Broker API excluded; vendor OpenAPI vendoring and crypto location segment GAP.
   collected: '2026-12-23'
   batch: ccxt-missing-p0p1
+
+components:
+  securitySchemes:
+    APCA-API-KEY-ID:
+      type: httpApiKey
+      in: header
+      name: APCA-API-KEY-ID
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'
+      x-signing:
+        transport: handshake-header
+        headers:
+        - APCA-API-KEY-ID
+        - APCA-API-SECRET-KEY
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    APCA-API-SECRET-KEY:
+      type: httpApiKey
+      in: header
+      name: APCA-API-SECRET-KEY
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'

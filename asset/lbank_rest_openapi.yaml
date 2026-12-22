@@ -74,6 +74,11 @@ paths:
               - side
               - orderType
               - qty
+      security:
+      - ex-api-key: []
+        ex-timestamp: []
+        ex-nonce: []
+        ex-signature: []
   /api/v3/order/user/trade-history:
     post:
       summary: Get user trade history (<=90d, 10/s/UID)
@@ -118,6 +123,11 @@ paths:
               - pageSize
           application/x-www-form-urlencoded:
             schema: *id002
+      security:
+      - ex-api-key: []
+        ex-timestamp: []
+        ex-nonce: []
+        ex-signature: []
   /api/v3/assetConfigs:
     get:
       summary: Get asset deposit/withdrawal/fee configuration by chain
@@ -146,3 +156,43 @@ x-provenance:
     assetConfigs. WS public tick/trade/depth/kline + private spot/futureTradingOrders/Wallets verified.'
   collected: '2026-12-23'
   batch: ccxt-missing-p0p1
+
+components:
+  securitySchemes:
+    ex-api-key:
+      type: apiKey
+      in: header
+      name: ex-api-key
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA256
+        - RSA
+        headers:
+        - ex-api-key
+        - ex-timestamp
+        - ex-nonce
+        - ex-signature
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    ex-timestamp:
+      type: apiKey
+      in: header
+      name: ex-timestamp
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+    ex-nonce:
+      type: apiKey
+      in: header
+      name: ex-nonce
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+    ex-signature:
+      type: apiKey
+      in: header
+      name: ex-signature
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'

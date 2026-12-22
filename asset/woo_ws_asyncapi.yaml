@@ -21,6 +21,8 @@ servers:
     host: wss.woox.io
     protocol: wss
     pathname: /v3/private
+    security:
+    - $ref: '#/components/securitySchemes/ListenKeyAuth'
   publicStaging:
     host: wss.staging.woox.io
     protocol: wss
@@ -29,6 +31,8 @@ servers:
     host: wss.staging.woox.io
     protocol: wss
     pathname: /v3/private
+    security:
+    - $ref: '#/components/securitySchemes/ListenKeyAuth'
 channels:
   orderbook:
     address: '{symbol}@orderbook'
@@ -120,3 +124,18 @@ channels:
           type: object
           additionalProperties: true
           description: Payload fields per source docs - GAP not field-schematised
+
+components:
+  securitySchemes:
+    ListenKeyAuth:
+      type: httpApiKey
+      in: query
+      name: key
+      description: Query auth parameter 'key' evidenced in this spec.
+      x-signing:
+        transport: handshake-header
+        headers:
+        - key
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

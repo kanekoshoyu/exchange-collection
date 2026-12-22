@@ -43,6 +43,9 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - X-NBX-TIMESTAMP: []
+      - BearerAuth: []
   /accounts/{account_id}/orders:
     get:
       summary: Account orders (Bearer)
@@ -61,6 +64,9 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - X-NBX-TIMESTAMP: []
+      - BearerAuth: []
   /tickers:
     get:
       summary: Tickers (public, referenced)
@@ -73,3 +79,26 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
+
+components:
+  securitySchemes:
+    X-NBX-TIMESTAMP:
+      type: apiKey
+      in: header
+      name: X-NBX-TIMESTAMP
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA256
+        headers:
+        - X-NBX-TIMESTAMP
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token evidenced in this spec's auth prose.

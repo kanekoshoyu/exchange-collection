@@ -1,9 +1,16 @@
-# [exchange-collection](../README.md)-codegen
-> codegen for exchange collection
+# exchange-collection codegen
 
-rust: cargo workspace that flat-includes all the exchange protocol crates
+> Spec-to-client generator for [exchange-collection](../README.md).
 
-## versioning 
+Reads the language-neutral OpenAPI/AsyncAPI specs in `../asset/` and
+generates clients, published to per-language repositories (never
+committed to this repo). Currently implemented in Rust and generating
+the Rust client workspace; that is an implementation detail — the
+specs are the product, and any OpenAPI/AsyncAPI generator can consume
+them. Cargo lives here in `codegen/`, not at the repo root: this is a
+monorepo, `asset/` is separate from any generator.
+
+## Rust target versioning
 [changelog](./CHANGELOG.md)  
 - protocol crate version = API config version + codegen version  
   ```

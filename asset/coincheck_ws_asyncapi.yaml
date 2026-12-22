@@ -19,6 +19,8 @@ servers:
     pathname: /private
     protocol: wss
     description: Private; login message required (signature over wss://stream.coincheck.com/private)
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   publicTrades:
     address: '{pair}-trades'
@@ -190,6 +192,18 @@ operations:
     messages:
     - $ref: '#/channels/executionEvents/messages/event'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - HMAC-SHA256
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   schemas:
     Pair:
       type: string

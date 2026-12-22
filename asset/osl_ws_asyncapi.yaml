@@ -19,6 +19,8 @@ servers:
     host: stream-api.osl.com
     protocol: wss
     pathname: /v2/ws/private
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   futures_public:
     host: stream-api.osl.com
     protocol: wss
@@ -27,6 +29,8 @@ servers:
     host: stream-api.osl.com
     protocol: wss
     pathname: /openapi/v1/ws/user
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   hk_public:
     host: stream-hk.osl.com
     protocol: wss
@@ -35,10 +39,14 @@ servers:
     host: stream-hk.osl.com
     protocol: wss
     pathname: /ws/v5/private
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   hk_trade:
     host: stream-hk.osl.com
     protocol: wss
     pathname: /ws/v5/trade
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   ticker:
     address: ticker
@@ -151,3 +159,17 @@ operations:
     action: send
     channel:
       $ref: '#/channels/control'
+
+components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - HMAC-SHA256
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

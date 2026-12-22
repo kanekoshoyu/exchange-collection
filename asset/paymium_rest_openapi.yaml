@@ -31,6 +31,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /data/{currency}/depth:
     get:
       summary: Market depth
@@ -49,6 +50,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /data/{currency}/trades:
     get:
       summary: Latest trades
@@ -127,6 +129,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /user:
     get:
       summary: User info/balances
@@ -139,6 +142,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - Api-Key: []
+        Api-Signature: []
+        Api-Nonce: []
   /user/orders:
     get:
       summary: Orders
@@ -151,6 +158,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - Api-Key: []
+        Api-Signature: []
+        Api-Nonce: []
     post:
       summary: Create order
       operationId: post_user_orders
@@ -168,6 +179,10 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - Api-Key: []
+        Api-Signature: []
+        Api-Nonce: []
   /user/orders/{uuid}:
     get:
       summary: Order by uuid
@@ -186,6 +201,10 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - Api-Key: []
+        Api-Signature: []
+        Api-Nonce: []
     delete:
       summary: Cancel order
       operationId: delete_user_orders_uuid
@@ -203,3 +222,39 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - Api-Key: []
+        Api-Signature: []
+        Api-Nonce: []
+
+components:
+  securitySchemes:
+    Api-Key:
+      type: apiKey
+      in: header
+      name: Api-Key
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA256
+        headers:
+        - Api-Key
+        - Api-Signature
+        - Api-Nonce
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    Api-Signature:
+      type: apiKey
+      in: header
+      name: Api-Signature
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+    Api-Nonce:
+      type: apiKey
+      in: header
+      name: Api-Nonce
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'

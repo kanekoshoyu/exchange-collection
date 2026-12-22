@@ -20,10 +20,14 @@ servers:
     host: api.exchange.cryptomkt.com
     protocol: wss
     pathname: /api/3/ws/trading
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   wallet:
     host: api.exchange.cryptomkt.com
     protocol: wss
     pathname: /api/3/ws/wallet
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   public_ticker:
     address: ticker
@@ -170,3 +174,17 @@ operations:
       $ref: '#/channels/wallet_transactions'
     messages:
     - $ref: '#/channels/wallet_transactions/messages/event'
+
+components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - SHA256
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

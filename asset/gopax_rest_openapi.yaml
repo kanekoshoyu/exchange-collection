@@ -25,6 +25,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
   /balances/{asset}:
     get:
       summary: Balance by asset
@@ -43,6 +47,10 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
   /orders:
     get:
       summary: Orders
@@ -55,6 +63,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
     post:
       summary: Place order {side,type,amount,price,tradingPairName}
       operationId: post_orders
@@ -72,6 +84,10 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
   /orders/{id}:
     get:
       summary: Order by id
@@ -90,6 +106,10 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
     delete:
       summary: Cancel order
       operationId: delete_orders_id
@@ -107,6 +127,10 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
   /orders/clientOrderId/{clientOrderId}:
     get:
       summary: Order by clientOrderId
@@ -125,6 +149,10 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
     delete:
       summary: Cancel by clientOrderId
       operationId: delete_orders_clientOrderId_clientOrderId
@@ -142,6 +170,10 @@ paths:
         required: true
         schema:
           type: string
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
   /trades:
     get:
       summary: Trade history
@@ -208,6 +240,10 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - api-key: []
+        timestamp: []
+        signature: []
   /assets:
     get:
       summary: Assets (public)
@@ -220,6 +256,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /trading-pairs:
     get:
       summary: Trading pairs (public)
@@ -232,6 +269,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /trading-pairs/{pair}/price-tick-size:
     get:
       summary: Price tick size (public)
@@ -250,6 +288,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /trading-pairs/{pair}/ticker:
     get:
       summary: Ticker (public)
@@ -268,6 +307,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /trading-pairs/{pair}/book:
     get:
       summary: Order book (public, ?level=)
@@ -286,3 +326,36 @@ paths:
         required: true
         schema:
           type: string
+      security: []
+
+components:
+  securitySchemes:
+    api-key:
+      type: apiKey
+      in: header
+      name: api-key
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA512
+        headers:
+        - api-key
+        - timestamp
+        - signature
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    timestamp:
+      type: apiKey
+      in: header
+      name: timestamp
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+    signature:
+      type: apiKey
+      in: header
+      name: signature
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'

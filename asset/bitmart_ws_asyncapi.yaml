@@ -19,6 +19,10 @@ servers:
     host: ws-manager-compress.bitmart.com
     pathname: /user
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/X-BM-KEY'
+    - $ref: '#/components/securitySchemes/X-BM-TIMESTAMP'
+    - $ref: '#/components/securitySchemes/X-BM-SIGN'
   futures_public:
     host: openapi-ws-v2.bitmart.com
     pathname: /api
@@ -91,6 +95,34 @@ channels:
         payload:
           $ref: '#/components/schemas/Generic'
 components:
+  securitySchemes:
+    X-BM-KEY:
+      type: httpApiKey
+      in: header
+      name: X-BM-KEY
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'
+      x-signing:
+        transport: handshake-header
+        headers:
+        - X-BM-KEY
+        - X-BM-TIMESTAMP
+        - X-BM-SIGN
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    X-BM-TIMESTAMP:
+      type: httpApiKey
+      in: header
+      name: X-BM-TIMESTAMP
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'
+    X-BM-SIGN:
+      type: httpApiKey
+      in: header
+      name: X-BM-SIGN
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'
   schemas:
     Generic:
       type: object

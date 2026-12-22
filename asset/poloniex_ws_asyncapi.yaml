@@ -15,6 +15,8 @@ servers:
     protocol: wss
     pathname: /ws/private
     description: auth then subscribe; WS order entry createOrder/cancelOrders
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   futures_public:
     host: ws.poloniex.com
     protocol: wss
@@ -24,6 +26,8 @@ servers:
     protocol: wss
     pathname: /ws/v3/private
     description: signed auth message; ping every 30s
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   ticker:
     address: /ticker
@@ -147,3 +151,15 @@ operations:
     action: receive
     channel:
       $ref: '#/channels/bbo'
+
+components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

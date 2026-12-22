@@ -295,7 +295,7 @@ mod tests {
     #[test]
     fn test_codegen_command() {
         let input_filename = PathBuf::from_str("../asset/binance_ws_asyncapi.yaml").unwrap();
-        let output_directory = PathBuf::from_str("target/rust/src/binance/src/ws").unwrap();
+        let output_directory = PathBuf::from_str("generated/rust/src/binance/src/ws").unwrap();
         let output_language = ProgrammingLanguage::Rust;
         let command = match command_for_codegen_protocol_crate(
             input_filename,
@@ -318,7 +318,7 @@ mod tests {
                 "rust",
                 "../asset/binance_ws_asyncapi.yaml",
                 "-o",
-                "target/rust/src/binance/src/ws/src"
+                "generated/rust/src/binance/src/ws/src"
             ]
             .to_vec()
         );
@@ -380,7 +380,7 @@ mod tests {
 
     #[test]
     fn test_protocol_crate_from_dir() {
-        let dir = PathBuf::from_str("../target/rust/src/binance/src/rest")
+        let dir = PathBuf::from_str("../generated/rust/src/binance/src/rest")
             .unwrap()
             .canonicalize()
             .unwrap();
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn test_collecion_crate_from_dir() {
-        let dir = PathBuf::from_str("../target/rust").unwrap();
+        let dir = PathBuf::from_str("../generated/rust").unwrap();
         let protocol_crate = CollectionWorkspace::from_src_path(dir).unwrap();
         assert_eq!(protocol_crate.version, Version::from_str("2.2.0").unwrap());
         assert_eq!(protocol_crate.exchange_crates.len(), 1);
