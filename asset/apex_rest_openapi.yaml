@@ -1,0 +1,3994 @@
+openapi: 3.1.0
+info:
+  title: ApeX Omni API v3 (authored OpenAPI)
+  version: 3.0.0
+  description: 'AUTHORED from official docs https://api-docs.omni.apex.exchange/ (v3.0.0, retrieved 2026-12-23); no downloadable
+    official OpenAPI spec found (docs are Slate-rendered; /openapi.json 403; "OpenApi" in ApeX naming = their SDK programme,
+    repo ApeX-Protocol/apexpro-openapi). Cross-checked vs official Python SDK endpoint strings. Auth: private = APEX-API-KEY/APEX-PASSPHRASE/APEX-TIMESTAMP/APEX-SIGNATURE
+    (HMAC-SHA256, base64 secret) headers; orders/transfers/withdrawals additionally zkKeys (l2Key/seeds) payload signature
+    in body. POST bodies are x-www-form-urlencoded.'
+  x-authored: true
+  x-source: https://api-docs.omni.apex.exchange/
+servers:
+- url: https://omni.apex.exchange/api
+  description: Mainnet
+- url: https://testnet.omni.apex.exchange/api
+  description: "Testnet per docs (SDK constant APEX_OMNI_HTTP_TEST=https://qa.omni.apex.exchange \u2014 discrepancy flagged)"
+paths:
+  /v3/stock/register-account:
+    post:
+      summary: POST Register RWA Account
+      operationId: post_v3_stock_register_account
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                l2Key:
+                  type: string
+                  description: RWA public key (derived from RWA seed)
+                masterAccountId:
+                  type: string
+                  description: Primary account ID
+                signature:
+                  type: string
+                  description: Registration signature (signed by RWA seed signer, message includes primary l2Key)
+                Parameter:
+                  type: string
+                  description: Comment
+                stockAccount:
+                  type: object
+                  additionalProperties: true
+                  description: RWA sub-account info
+                accountId:
+                  type: string
+                  description: RWA sub-account ID
+                accountType:
+                  type: string
+                  description: Account type, always "SUB_STOCK_ACCOUNT"
+              required:
+              - accountId
+              - accountType
+              - stockAccount
+  /v3/stock/generate-api:
+    post:
+      summary: POST Generate RWA API Key
+      operationId: post_v3_stock_generate_api
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                l2Key:
+                  type: string
+                  description: RWA public key (derived from RWA seed)
+                walletName:
+                  type: string
+                  description: Wallet name for the API key
+                accountId:
+                  type: string
+                  description: RWA sub-account ID
+                ethAddress:
+                  type: string
+                  description: User's Ethereum address
+                signature:
+                  type: string
+                  description: Nonce-based signature (signed by RWA seed signer)
+                Parameter:
+                  type: string
+                  description: Comment
+                stockAccount:
+                  type: object
+                  additionalProperties: true
+                  description: RWA sub-account info
+                accountType:
+                  type: string
+                  description: Account type
+                apiKey:
+                  type: object
+                  additionalProperties: true
+                  description: Generated API key credentials
+                key:
+                  type: string
+                  description: API key, placed in APEX-API-KEY header
+                secret:
+                  type: string
+                  description: API secret, used to generate signature
+                passphrase:
+                  type: string
+                  description: API passphrase, placed in APEX-PASSPHRASE header
+              required:
+              - accountId
+              - accountType
+              - apiKey
+              - key
+              - passphrase
+              - secret
+              - stockAccount
+  /v3/stock/account:
+    get:
+      summary: GET RWA Account Data
+      operationId: get_v3_stock_account
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: ethereumAddress
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Ethereum address
+      - name: l2Key
+        in: query
+        required: false
+        schema:
+          type: string
+          description: RWA l2Key
+      - name: id
+        in: query
+        required: true
+        schema:
+          type: string
+          description: RWA sub-account ID
+      - name: contractAccount
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Contract account info
+      - name: takerFeeRate
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Taker fee rate
+      - name: makerFeeRate
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Maker fee rate
+      - name: status
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Account status
+      - name: subAccountInfo
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Sub account info
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Sub account ID
+      - name: accountType
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account type
+      - name: contractWallets
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: RWA contract wallets
+      - name: balance
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Wallet balance
+      - name: token
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Asset token
+      - name: pendingDepositAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending deposit amount
+      - name: pendingWithdrawAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending withdraw amount
+      - name: pendingTransferOutAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending transfer out amount
+      - name: pendingTransferInAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending transfer in amount
+      - name: spotAccount
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Spot account info
+      - name: zkAccountId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Zk account ID
+      - name: defaultSubAccountId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Default sub account ID
+      - name: positions
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Open positions
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Side
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Size
+      - name: entryPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Entry price
+  /v3/contract-transfer-to:
+    post:
+      summary: POST Transfer Contract to RWA
+      operationId: post_v3_contract_transfer_to
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                amount:
+                  type: string
+                  description: Transfer amount
+                asset:
+                  type: string
+                  description: Asset token (e.g., "USDT")
+                receiverAccountId:
+                  type: string
+                  description: RWA sub-account ID
+                receiverL2Key:
+                  type: string
+                  description: RWA l2Key
+                receiverAddress:
+                  type: string
+                  description: Receiver Ethereum address
+                clientId:
+                  type: string
+                  description: Client transfer ID
+                signature:
+                  type: string
+                  description: zkLink transfer signature (signed with primary seeds)
+                Parameter:
+                  type: string
+                  description: Comment
+                id:
+                  type: string
+                  description: Transfer ID
+                type:
+                  type: string
+                  description: Transfer type
+                token:
+                  type: string
+                  description: Asset token
+                status:
+                  type: string
+                  description: Transfer status
+                createdAt:
+                  type: number
+                  description: Created timestamp
+              required:
+              - amount
+              - clientId
+              - createdAt
+              - id
+              - status
+              - token
+              - type
+  /v3/order:
+    post:
+      summary: POST Create RWA Order
+      operationId: post_v3_order
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                symbol:
+                  type: string
+                  description: Symbol
+                side:
+                  type: string
+                  description: BUY or SELL
+                type:
+                  type: string
+                  description: Order type
+                size:
+                  type: string
+                  description: Order size
+                price:
+                  type: string
+                  description: Order price
+                limitFee:
+                  type: string
+                  description: Limit fee
+                expiration:
+                  type: string
+                  description: Order expiry time. Recommend 28 days from now
+                timeInForce:
+                  type: string
+                  description: Time in force
+                triggerPrice:
+                  type: string
+                  description: Trigger price for conditional orders
+                clientOrderId:
+                  type: string
+                  description: Randomized client order ID
+                signature:
+                  type: string
+                  description: zkLink order signature (signed with RWA seeds)
+                reduceOnly:
+                  type: boolean
+                  description: Reduce-only flag
+                Parameter:
+                  type: string
+                  description: Comment
+                id:
+                  type: string
+                  description: Order ID
+                clientId:
+                  type: string
+                  description: Client order ID
+                accountId:
+                  type: string
+                  description: RWA account ID
+                fee:
+                  type: string
+                  description: Actual fee charged
+                createdAt:
+                  type: number
+                  description: Created timestamp
+                status:
+                  type: string
+                  description: 'Order status: PENDING, OPEN, FILLED, CANCELED'
+              required:
+              - accountId
+              - clientId
+              - createdAt
+              - fee
+              - id
+              - limitFee
+              - price
+              - reduceOnly
+              - side
+              - size
+              - status
+              - symbol
+              - timeInForce
+              - type
+    get:
+      summary: GET Order ID
+      operationId: get_v3_order
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: clientOrderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Client create the Randomized id
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account ID
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open price
+      - name: limitFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open max. fee
+      - name: fee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open actual fee
+      - name: triggerPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trigger price
+      - name: trailingPercent
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trailing-stop
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open size
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order type
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order create at
+      - name: updatedTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order update time
+      - name: expiresAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order expires at
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order status
+      - name: timeInForce
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open order timeInForce
+      - name: postOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Post-only order
+      - name: reduceOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Reduce-only order
+      - name: latestMatchFillPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Latest match fill price
+      - name: cumMatchFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill size
+      - name: cumMatchFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill value
+      - name: cumMatchFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill fee
+      - name: cumSuccessFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill size
+      - name: cumSuccessFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill value
+      - name: cumSuccessFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill fee
+  /v3/generate-nonce:
+    post:
+      summary: POST Generate nonce
+      operationId: post_v3_generate_nonce
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                l2Key:
+                  type: string
+                  description: User's l2Key of zkKeys
+                ethAddress:
+                  type: string
+                  description: User's Ethereum address
+                chainId:
+                  type: string
+                  description: API trading users to enter "9"(NETWORKID_MAIN) on mainnet
+                Parameter:
+                  type: string
+                  description: Comment
+                nonce:
+                  type: string
+                  description: nonce
+                nonceExpired:
+                  type: number
+                  description: The time at which nonce expires, please complete registration before this time
+              required:
+              - nonce
+              - nonceExpired
+  /v3/onboarding:
+    post:
+      summary: POST Registration & Onboarding
+      operationId: post_v3_onboarding
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                l2Key:
+                  type: string
+                  description: User's sub account l2Key
+                ethereumAddress:
+                  type: string
+                  description: User's ethereumAddress
+                referredByAffiliateLink:
+                  type: string
+                  description: referred Affiliate Link
+                country:
+                  type: string
+                  description: 'Country code: Must be ISO 3166-1 Alpha-2 compliant'
+                Parameter:
+                  type: string
+                  description: Comment
+                apiKey:
+                  type: object
+                  additionalProperties: true
+                  description: none
+                key:
+                  type: string
+                  description: Placed in request header for sending to server
+                passphrase:
+                  type: string
+                  description: Placed in request header for sending to server
+                secret:
+                  type: string
+                  description: Used to generate signature
+                user:
+                  type: object
+                  additionalProperties: true
+                  description: none
+                isRegistered:
+                  type: boolean
+                  description: Registration confirmation
+                email:
+                  type: string
+                  description: Email
+                username:
+                  type: string
+                  description: Username
+                isEmailVerified:
+                  type: boolean
+                  description: Email binding confirmation
+                emailNotifyGeneralEnable:
+                  type: boolean
+                  description: Newsletter, Market Updates, Product notify
+                emailNotifyTradingEnable:
+                  type: boolean
+                  description: "Deposits\u3001Withdrawals, Account notify"
+                emailNotifyAccountEnable:
+                  type: boolean
+                  description: Order and Liquidation notify
+                popupNotifyTradingEnable:
+                  type: boolean
+                  description: Trading pop-up notify
+                account:
+                  type: object
+                  additionalProperties: true
+                  description: none
+                id:
+                  type: string
+                  description: User's account ID
+                spotAccount:
+                  type: object
+                  additionalProperties: true
+                  description: User's spot account
+                createdAt:
+                  type: number
+                  description: User's account create time
+                updatedAt:
+                  type: number
+                  description: User's account update time
+                zkAccountId:
+                  type: string
+                  description: User's zk account ID
+                defaultSubAccountId:
+                  type: string
+                  description: User's zk default sub account ID
+                nonce:
+                  type: number
+                  description: User's sub account nonce
+                status:
+                  type: string
+                  description: User's account status
+                subAccounts:
+                  type: object
+                  additionalProperties: true
+                  description: User's sub accounts
+                subAccountId:
+                  type: string
+                  description: User's sub account ID
+                nonceVersion:
+                  type: number
+                  description: User's sub account nonce version
+                changePubKeyStatus:
+                  type: string
+                  description: User's sub account change pubKey status
+                spotWallets:
+                  type: object
+                  additionalProperties: true
+                  description: User's spot wallets
+                tokenId:
+                  type: string
+                  description: Spot token ID
+                pendingDepositAmount:
+                  type: string
+                  description: Pending deposit amount
+                pendingWithdrawAmount:
+                  type: string
+                  description: Pending withdraw amount
+                pendingTransferOutAmount:
+                  type: string
+                  description: Pending transfer out amount
+                pendingTransferInAmount:
+                  type: string
+                  description: Pending transfer in amount
+                experienceMoney:
+                  type: object
+                  additionalProperties: true
+                  description: Experience money
+                availableAmount:
+                  type: string
+                  description: Available experience money amount
+                totalNumber:
+                  type: string
+                  description: Total experience money number
+              required:
+              - account
+              - apiKey
+              - createdAt
+              - defaultSubAccountId
+              - email
+              - emailNotifyAccountEnable
+              - emailNotifyGeneralEnable
+              - emailNotifyTradingEnable
+              - ethereumAddress
+              - experienceMoney
+              - id
+              - isEmailVerified
+              - isRegistered
+              - key
+              - l2Key
+              - nonce
+              - passphrase
+              - popupNotifyTradingEnable
+              - referredByAffiliateLink
+              - secret
+              - spotAccount
+              - spotWallets
+              - status
+              - subAccounts
+              - updatedAt
+              - user
+              - username
+              - zkAccountId
+  /v3/user:
+    get:
+      summary: GET Retrieve User Data
+      operationId: get_v3_user
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: ethereumAddress
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Ethereum address
+      - name: isRegistered
+        in: query
+        required: true
+        schema:
+          type: boolean
+          description: Registration completed
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Email
+      - name: username
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Username
+      - name: userData
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: isEmailVerified
+        in: query
+        required: true
+        schema:
+          type: boolean
+          description: is already Email Verified ?
+      - name: emailNotifyGeneralEnable
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Newsletter, market and product updates
+      - name: emailNotifyTradingEnable
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Order and liquidation updates
+      - name: emailNotifyAccountEnable
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Deposit, withdrawal and account updates
+      - name: popupNotifyTradingEnable
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Enable trading notifications
+  /v3/modify-user:
+    post:
+      summary: POST Edit User Data
+      operationId: post_v3_modify_user
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                userData:
+                  type: object
+                  additionalProperties: true
+                  description: none
+                email:
+                  type: string
+                  description: Email
+                username:
+                  type: string
+                  description: Username
+                isSharingUsername:
+                  type: string
+                  description: none
+                isSharingAddress:
+                  type: string
+                  description: none
+                country:
+                  type: string
+                  description: country
+                emailNotifyGeneralEnable:
+                  type: string
+                  description: Newsletter, market and product updates
+                emailNotifyTradingEnable:
+                  type: string
+                  description: Order and liquidation updates
+                emailNotifyAccountEnable:
+                  type: string
+                  description: Deposit, withdrawal and account updates
+                popupNotifyTradingEnable:
+                  type: string
+                  description: Enable trading notifications
+                Parameter:
+                  type: string
+                  description: Comment
+                ethereumAddress:
+                  type: string
+                  description: Ethereum address
+                isRegistered:
+                  type: boolean
+                  description: Registration completed
+                isEmailVerified:
+                  type: boolean
+                  description: is already Email Verified ?
+              required:
+              - email
+              - emailNotifyAccountEnable
+              - emailNotifyGeneralEnable
+              - emailNotifyTradingEnable
+              - ethereumAddress
+              - isEmailVerified
+              - isRegistered
+              - popupNotifyTradingEnable
+              - userData
+              - username
+  /v3/account:
+    get:
+      summary: GET Account Data & Positions
+      operationId: get_v3_account
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: account
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: l2Key
+        in: query
+        required: true
+        schema:
+          type: string
+          description: User's l2Key
+      - name: ethereumAddress
+        in: query
+        required: true
+        schema:
+          type: string
+          description: User's ethereumAddress
+      - name: id
+        in: query
+        required: true
+        schema:
+          type: string
+          description: User's account ID
+      - name: spotAccount
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: User's spot account
+      - name: createdAt
+        in: query
+        required: true
+        schema:
+          type: number
+          description: User's account create time
+      - name: updatedAt
+        in: query
+        required: true
+        schema:
+          type: number
+          description: User's account update time
+      - name: zkAccountId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: User's zk account ID
+      - name: defaultSubAccountId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: User's zk default sub account ID
+      - name: nonce
+        in: query
+        required: true
+        schema:
+          type: number
+          description: User's account nonce
+      - name: status
+        in: query
+        required: true
+        schema:
+          type: string
+          description: User's account status
+      - name: subAccounts
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: User's sub accounts
+      - name: subAccountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: User's sub account ID
+      - name: l2Key
+        in: query
+        required: false
+        schema:
+          type: string
+          description: User's sub account l2Key
+      - name: nonce
+        in: query
+        required: false
+        schema:
+          type: number
+          description: User's sub account nonce
+      - name: nonceVersion
+        in: query
+        required: false
+        schema:
+          type: number
+          description: User's sub account nonce version
+      - name: changePubKeyStatus
+        in: query
+        required: false
+        schema:
+          type: string
+          description: User's sub account change pubKey status
+      - name: spotWallets
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: User's spot wallets
+      - name: tokenId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Spot token ID
+      - name: pendingDepositAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending deposit amount
+      - name: pendingWithdrawAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending withdraw amount
+      - name: pendingTransferOutAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending transfer out amount
+      - name: pendingTransferInAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Pending transfer in amount
+      - name: experienceMoney
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Experience money
+      - name: availableAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Available experience money amount
+      - name: totalNumber
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Total number
+      - name: totalAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Total value
+      - name: recycledAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Recycled value
+      - name: contractAccount
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: makerFeeRate
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Maker fee rate
+      - name: takerFeeRate
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Taker fee rate
+      - name: createdAt
+        in: query
+        required: true
+        schema:
+          type: number
+          description: Created time
+      - name: minInitialMarginRate
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Min initial margin rate
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account status
+      - name: contractWallets
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Contract wallets
+      - name: asset
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Asset
+      - name: balance
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Wallet balance
+      - name: pendingDepositAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Pending deposit amount
+      - name: pendingWithdrawAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Pending withdrawal amount
+      - name: pendingTransferOutAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Pending outbound transfer amount
+      - name: pendingTransferInAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Pending inbound transfer amount
+      - name: openPositions
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Open positions
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Side
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Size
+      - name: entryPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Entry price
+      - name: fee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order fee
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Created at
+      - name: updatedTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Updated time
+  /v3/account-balance:
+    get:
+      summary: GET Account balance
+      operationId: get_v3_account_balance
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: totalEquityValue
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Total equity value
+      - name: availableBalance
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Available balance
+      - name: initialMargin
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Initial margin
+      - name: maintenanceMargin
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Maintenance margin
+      - name: symbolToOraclePrice
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Symbol to oracle price mapping
+      - name: oraclePrice
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Oracle price
+      - name: createdTime
+        in: query
+        required: true
+        schema:
+          type: number
+          description: Created time
+  /v3/transfer-out:
+    post:
+      summary: POST User transfer asset from fund account to contract account
+      operationId: post_v3_transfer_out
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                amount:
+                  type: string
+                  description: Amount
+                clientTransferId:
+                  type: string
+                  description: Unique id of the client associated with the transfer. Must be <= 40 characters. When using
+                    the client, if not included, will be randomly generated by the client.
+                timestamp:
+                  type: string
+                  description: "Timestamp\uFF0Csec"
+                tokenId:
+                  type: string
+                  description: Asset token id
+                token:
+                  type: string
+                  description: Asset token
+                fee:
+                  type: string
+                  description: Transfer fee, default is 0
+                signature:
+                  type: string
+                  description: The signature for the transfer,
+                zkAccountId:
+                  type: string
+                  description: User's zk account id
+                nonce:
+                  type: string
+                  description: User's eth address nonce
+                receiverAccountId:
+                  type: string
+                  description: Contract asset pool account id
+                receiverZkAccountId:
+                  type: string
+                  description: Contract asset pool zk account id
+                receiverSubAccountId:
+                  type: string
+                  description: Contract asset pool sub account id, default is 0
+                receiverAddress:
+                  type: string
+                  description: Contract asset pool eth address
+                subAccountId:
+                  type: string
+                  description: User's sub account id,default is 0
+                Parameter:
+                  type: string
+                  description: Comment
+                id:
+                  type: string
+                  description: none
+                type:
+                  type: string
+                  description: none
+              required:
+              - id
+              - type
+  /v3/contract-transfer-out:
+    post:
+      summary: POST User transfer asset from contract account to fund account
+      operationId: post_v3_contract_transfer_out
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                amount:
+                  type: string
+                  description: Amount
+                clientWithdrawId:
+                  type: string
+                  description: Unique id of the client associated with the transfer. Must be <= 40 characters. When using
+                    the client, if not included, will be randomly generated by the client.
+                expireTime:
+                  type: string
+                  description: "Expire time\uFF0Csec"
+                ethAddress:
+                  type: string
+                  description: User's eth address
+                signature:
+                  type: string
+                  description: The signature for the transfer, signed with private key.
+                token:
+                  type: string
+                  description: Asset token
+                Parameter:
+                  type: string
+                  description: Comment
+                id:
+                  type: string
+                  description: none
+                type:
+                  type: string
+                  description: none
+              required:
+              - id
+              - type
+  /v3/withdrawal:
+    post:
+      summary: POST User Withdrawal
+      operationId: post_v3_withdrawal
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                amount:
+                  type: string
+                  description: Amount
+                clientWithdrawId:
+                  type: string
+                  description: Unique id of the client associated with the withdrawal. Must be <= 40 characters. When using
+                    the client, if not included, will be randomly generated by the client.
+                timestamp:
+                  type: string
+                  description: "Timestamp\uFF0Csec"
+                ethAddress:
+                  type: string
+                  description: EthAddress
+                signature:
+                  type: string
+                  description: The signature for the withdraw, signed with zkKeys.
+                zkAccountId:
+                  type: string
+                  description: The user's zkAccountId
+                subAccountId:
+                  type: string
+                  description: The user's subAccountId, default is 0
+                l2Key:
+                  type: string
+                  description: Zk l2Key
+                toChainId:
+                  type: string
+                  description: To chainId
+                l2SourceTokenId:
+                  type: string
+                  description: Default is 140,(USDT)
+                l1TargetTokenId:
+                  type: string
+                  description: Default is 140,(USDT)
+                fee:
+                  type: string
+                  description: Default is 0
+                nonce:
+                  type: string
+                  description: The user zk account nonce
+                isFastWithdraw:
+                  type: string
+                  description: Defalut is false
+                Parameter:
+                  type: string
+                  description: Comment
+                id:
+                  type: string
+                  description: id
+                type:
+                  type: string
+                  description: type
+              required:
+              - id
+              - type
+  /v3/withdraw-fee:
+    get:
+      summary: GET Withdrawal Fees
+      operationId: get_v3_withdraw_fee
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: amount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: USDT
+      - name: chainIds
+        in: query
+        required: false
+        schema:
+          type: string
+          description: withdraw to chainId
+      - name: tokenId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: default is 140(USDT)
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: withdrawFeeAndPoolBalances
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: Fee and Pool
+      - name: chainId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: ChainId
+      - name: tokenId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: TokenId
+      - name: fee
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Fee
+      - name: zkAvailableAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Pool zklink available amount
+      - name: fastpoolAvailableAmount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Fast pool available amount
+  /v3/submit-withdraw-claim:
+    post:
+      summary: POST Submit Withdraw Claim
+      operationId: post_v3_submit_withdraw_claim
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                id:
+                  type: string
+                  description: Withdraw id
+                transactionHash:
+                  type: string
+                  description: L1 transaction hash
+                Parameter:
+                  type: string
+                  description: Comment
+                code:
+                  type: number
+                  description: Response status code
+                msg:
+                  type: string
+                  description: Response message
+              required:
+              - code
+              - msg
+  /v3/contract-transfer-limit:
+    get:
+      summary: GET Contract Account Transfer Limits
+      operationId: get_v3_contract_transfer_limit
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: token
+        in: query
+        required: false
+        schema:
+          type: string
+          description: USDT
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: withdrawAvailableAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Withdraw available amount
+      - name: transferAvailableAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Transfer available amount
+      - name: experienceMoneyAvailableAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Experience money available amount
+      - name: experienceMoneyRecycledAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Experience money recycled amount
+      - name: withdrawAvailableOriginAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Withdraw available origin amount
+      - name: experienceMoneyNeedRecycleAmount
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Experience money need recycle amount
+  /v3/repayment-price:
+    get:
+      summary: GET Repayment price
+      operationId: get_v3_repayment_price
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: repaymentPriceTokens
+        in: query
+        required: false
+        schema:
+          type: string
+          description: ''
+      - name: clientId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: repaymentTokens
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: token
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+  /v3/manual-create-repayment:
+    post:
+      summary: POST User manual repayment V3
+      operationId: post_v3_manual_create_repayment
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                repaymentTokens:
+                  type: string
+                  description: token\
+                clientId:
+                  type: string
+                  description: Unique id of the client associated with the transfer. Must be <= 40 characters. When using
+                    the client, if not included, will be randomly generated by the client.
+                signature:
+                  type: string
+                  description: none
+                expireTime:
+                  type: string
+                  description: sec
+                poolRepaymentTokens:
+                  type: string
+                  description: token\
+                Parameter:
+                  type: string
+                  description: Comment
+                id:
+                  type: string
+                  description: none
+              required:
+              - id
+  /v3/transfers:
+    get:
+      summary: GET Deposit and Withdraw Data
+      operationId: get_v3_transfers
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Page limit default at 100
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: if direction is NEXT the id is the last one of this page, or direction is PREVIOUS the id is first
+            one of this page
+      - name: tokenId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Filter to show only token ID, all will be searched if the field is empty
+      - name: beginTimeInclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time
+      - name: endTimeExclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time
+      - name: chainIds
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Check for multiple chainID records, separated by commas
+      - name: transferType
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Check for multiple transferType records, separated by commas
+      - name: subAccountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none, default 0
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+          description: default NEXT
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: transfers
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: DEPOSIT, WITHDRAW or FAST_WITHDRAW
+      - name: amount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Amount
+      - name: transactionHash
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Transaction hash
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Status
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Created at
+      - name: updatedAt
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Only applicable for deposits
+      - name: clientId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Client to create a randomized id (only for withdrawal)
+      - name: orderId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Success Wallet Transaction Id
+      - name: chainId
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Supported chainId
+      - name: fee
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Fee
+      - name: totalSize
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Total size
+  /v3/history-value:
+    get:
+      summary: GET Historical Asset Value
+      operationId: get_v3_history_value
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: endTime
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time
+      - name: startTime
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: historyValues
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: accountTotalValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Assets
+      - name: dateTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Assets date and time snapshot
+  /v3/delete-order:
+    post:
+      summary: POST Cancel Order
+      operationId: post_v3_delete_order
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                id:
+                  type: string
+                  description: none
+                Parameter:
+                  type: string
+                  description: Comment
+                data:
+                  type: string
+                  description: Order ID
+              required:
+              - data
+  /v3/delete-client-order-id:
+    post:
+      summary: POST Cancel Order By ClientOrderId
+      operationId: post_v3_delete_client_order_id
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                id:
+                  type: string
+                  description: none
+                Parameter:
+                  type: string
+                  description: Comment
+                data:
+                  type: string
+                  description: Order ID
+              required:
+              - data
+  /v3/open-orders:
+    get:
+      summary: GET Open Orders
+      operationId: get_v3_open_orders
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbols
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comma-separated symbol list for filtering, e.g. "BTC-USDT,ETH-USDT"
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: orders
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: clientOrderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Client create the Randomized id
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account ID
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open price
+      - name: limitFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open max. fee
+      - name: fee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open actual fee
+      - name: triggerPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trigger price
+      - name: trailingPercent
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trailing-stop
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open size
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order type
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order create at
+      - name: updatedTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order update time
+      - name: expiresAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order expires at
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order status
+      - name: timeInForce
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open order timeInForce
+      - name: postOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Post-only order
+      - name: reduceOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Reduce-only order
+      - name: latestMatchFillPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Latest match fill price
+      - name: cumMatchFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill size
+      - name: cumMatchFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill value
+      - name: cumMatchFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill fee
+      - name: cumSuccessFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill size
+      - name: cumSuccessFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill value
+      - name: cumSuccessFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill fee
+  /v3/delete-open-orders:
+    post:
+      summary: POST Cancel all Open Orders
+      operationId: post_v3_delete_open_orders
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                symbol:
+                  type: string
+                  description: '"BTC-USDT,ETH-USDT", Cancel all orders if none'
+                isConditional:
+                  type: string
+                  description: Filter to cancel conditional orders only
+                isActive:
+                  type: string
+                  description: Filter to cancel active orders only
+  /v3/history-orders:
+    get:
+      summary: GET All Order History
+      operationId: get_v3_history_orders
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: '"LIMIT", "MARKET","STOP_LIMIT", "STOP_MARKET", "TAKE_PROFIT_LIMIT","TAKE_PROFIT_MARKET"'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: default 100
+      - name: beginTimeInclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time
+      - name: endTimeExclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Page numbers start from 0
+      - name: orderType
+        in: query
+        required: false
+        schema:
+          type: string
+          description: '"ACTIVE","CONDITION","HISTORY"'
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: orders
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: clientOrderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Client create the Randomized id
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account ID
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open price
+      - name: limitFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open max. fee
+      - name: fee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open actual fee
+      - name: triggerPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trigger price
+      - name: trailingPercent
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trailing-stop
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open size
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order type
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order create at
+      - name: updatedTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order update time
+      - name: expiresAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order expires at
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order status
+      - name: timeInForce
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open order timeInForce
+      - name: postOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Post-only order
+      - name: reduceOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Reduce-only order
+      - name: latestMatchFillPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Latest match fill price
+      - name: cumMatchFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill size
+      - name: cumMatchFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill value
+      - name: cumMatchFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill fee
+      - name: cumSuccessFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill size
+      - name: cumSuccessFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill value
+      - name: cumSuccessFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill fee
+      - name: totalSize
+        in: query
+        required: true
+        schema:
+          type: number
+          description: total order size
+  /v3/order-by-client-order-id:
+    get:
+      summary: GET Order by clientOrderId
+      operationId: get_v3_order_by_client_order_id
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: clientOrderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Client create the Randomized id
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account ID
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open price
+      - name: limitFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open max. fee
+      - name: fee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open actual fee
+      - name: triggerPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trigger price
+      - name: trailingPercent
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trailing-stop
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open size
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order type
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order create at
+      - name: updatedTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order update time
+      - name: expiresAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order expires at
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order status
+      - name: timeInForce
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open order timeInForce
+      - name: postOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Post-only order
+      - name: reduceOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Reduce-only order
+      - name: latestMatchFillPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Latest match fill price
+      - name: cumMatchFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill size
+      - name: cumMatchFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill value
+      - name: cumMatchFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill fee
+      - name: cumSuccessFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill size
+      - name: cumSuccessFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill value
+      - name: cumSuccessFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill fee
+  /v3/fills:
+    get:
+      summary: GET Trade History
+      operationId: get_v3_fills
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: default at 100
+      - name: beginTimeInclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time
+      - name: endTimeExclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Page numbers start from 0
+      - name: orderType
+        in: query
+        required: false
+        schema:
+          type: string
+          description: orderType
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: orders
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: orderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order id
+      - name: clientOrderId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Client create the Randomized id
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Account ID
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open price
+      - name: limitFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open max. fee
+      - name: fee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open actual fee
+      - name: triggerPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trigger price
+      - name: trailingPercent
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Conditional order trailing-stop
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open size
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order type
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order create at
+      - name: updatedTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order update time
+      - name: expiresAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Order expires at
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order status
+      - name: timeInForce
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open order timeInForce
+      - name: postOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Post-only order
+      - name: reduceOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Open Reduce-only order
+      - name: latestMatchFillPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Latest match fill price
+      - name: cumMatchFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill size
+      - name: cumMatchFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill value
+      - name: cumMatchFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative match fill fee
+      - name: cumSuccessFillSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill size
+      - name: cumSuccessFillValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill value
+      - name: cumSuccessFillFee
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Cumulative success fill fee
+      - name: totalSize
+        in: query
+        required: true
+        schema:
+          type: number
+          description: Total order size
+  /v3/get-worst-price:
+    get:
+      summary: GET Worst Price
+      operationId: get_v3_get_worst_price
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order open size
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: BUY or SELL order
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: worstPrice
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Lowest price
+      - name: bidOnePrice
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Bid price
+      - name: askOnePrice
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Ask price
+  /v3/funding:
+    get:
+      summary: GET Funding Rate
+      operationId: get_v3_funding
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Default at 100
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Page numbers start from 0
+      - name: beginTimeInclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time
+      - name: endTimeExclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Side
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Order status
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: fundingValues
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: string
+          description: id
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: fundingValue
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Funding fee value
+      - name: rate
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Funding rate
+      - name: positionSize
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open position size
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol price
+      - name: side
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Position side
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Position funding status
+      - name: fundingTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Funding fee time
+      - name: transactionId
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Successful wallet transaction ID
+      - name: totalSize
+        in: query
+        required: true
+        schema:
+          type: number
+          description: Total size
+  /v3/historical-pnl:
+    get:
+      summary: GET User Historial Profit and Loss
+      operationId: get_v3_historical_pnl
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: beginTimeInclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: StartTime
+      - name: endTimeExclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: EndTime
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Position type
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Page numbers start from 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Default at 100
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: historicalPnl
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Size
+      - name: totalPnl
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Closing profit and loss
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Price
+      - name: exitPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Closing price
+      - name: createdAt
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Time
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Position type
+      - name: isLiquidate
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Liquidate
+      - name: isDeleverage
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: ADL
+      - name: totalSize
+        in: query
+        required: true
+        schema:
+          type: number
+          description: none
+  /v3/yesterday-pnl:
+    get:
+      summary: GET Yesterday's Profit & Loss
+      operationId: get_v3_yesterday_pnl
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: data
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Profit and loss value
+  /v3/set-initial-margin-rate:
+    post:
+      summary: POST Sets the initial margin rate of a contract
+      operationId: post_v3_set_initial_margin_rate
+      security:
+      - apexApiKey: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                body:
+                  type: string
+                  description: none
+                symbol:
+                  type: string
+                  description: Symbol
+                initialMarginRate:
+                  type: string
+                  description: Initial margin rate (the reciprocal of the opening leverage)
+  /v3/time:
+    get:
+      summary: GET System Time
+      operationId: get_v3_time
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /v3/symbols:
+    get:
+      summary: GET All Config Data
+      operationId: get_v3_symbols
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /v3/depth:
+    get:
+      summary: GET Market Depth
+      operationId: get_v3_depth
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: use crossSymbolName responded from All Config Data
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Default at 100
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: data
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: a
+        in: query
+        required: false
+        schema:
+          type: array
+          items: {}
+          description: Sell
+      - name: b
+        in: query
+        required: false
+        schema:
+          type: array
+          items: {}
+          description: Buy
+      - name: s
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: u
+        in: query
+        required: false
+        schema:
+          type: number
+          description: none
+  /v3/trades:
+    get:
+      summary: GET Newest Trading Data
+      operationId: get_v3_trades
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: use crossSymbolName responded from All Config Data
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Limit, maximum is 500
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: data
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: S
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Side
+      - name: v
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Size
+      - name: p
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Price
+      - name: s
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: T
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Trade time
+  /v3/klines:
+    get:
+      summary: GET Candlestick Chart Data
+      operationId: get_v3_klines
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: interval
+        in: query
+        required: false
+        schema:
+          type: string
+          description: "Candlestick chart time indicators: Numbers represent minutes, D for Days, M for Month and W for Week\
+            \ \u2014 1 5 15 30 60 120 240 360 720 \"D\" \"M\" \"W\""
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time, second timestamp
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time, second timestamp
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Limit, maximum is 200
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: use crossSymbolName responded from All Config Data
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: klines
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Start time
+      - name: symbol
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Currency
+      - name: interval
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Chart interval
+      - name: low
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Low price
+      - name: high
+        in: query
+        required: false
+        schema:
+          type: string
+          description: High price
+      - name: open
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open price
+      - name: close
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Close price
+      - name: volume
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Trading volume
+      - name: turnover
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Turnover
+  /v3/ticker:
+    get:
+      summary: GET Ticker Data
+      operationId: get_v3_ticker
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: use crossSymbolName responded from All Config Data
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: tickers
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Symbol
+      - name: price24hPcnt
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 24H change (%)
+      - name: lastPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Last price
+      - name: highPrice24h
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 24H highest price
+      - name: lowPrice24h
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 24H lowest price
+      - name: markPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: mark price
+      - name: indexPrice
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Index price
+      - name: openInterest
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Open interest
+      - name: turnover24h
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 24H turnover
+      - name: volume24h
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 24H trading volume
+      - name: fundingRate
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Funding rate
+      - name: predictedFundingRate
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Predicted funding rate
+      - name: nextFundingTime
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Next funding rate
+      - name: tradeCount
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 24H trade count
+  /v3/history-funding:
+    get:
+      summary: GET Funding Rate History
+      operationId: get_v3_history_funding
+      security: []
+      responses:
+        '200':
+          description: Envelope {code,data}; see official docs response-parameters table
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: use crossSymbolName responded from All Config Data
+      - name: Limit
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Default at 100
+      - name: beginTimeInclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Start time
+      - name: endTimeExclusive
+        in: query
+        required: false
+        schema:
+          type: string
+          description: End time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Page numbers start from 0
+      - name: Parameter
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Comment
+      - name: historicalFunds
+        in: query
+        required: true
+        schema:
+          type: object
+          additionalProperties: true
+          description: none
+      - name: symbol
+        in: query
+        required: false
+        schema:
+          type: string
+          description: none
+      - name: rate
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Funding rate
+      - name: price
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Price
+      - name: fundingTime
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Time
+      - name: fundingTimestamp
+        in: query
+        required: false
+        schema:
+          type: number
+          description: Funding timestamp
+      - name: totalSize
+        in: query
+        required: true
+        schema:
+          type: number
+          description: Size
+components:
+  securitySchemes:
+    apexApiKey:
+      type: apiKey
+      in: header
+      name: APEX-API-KEY
+      description: Plus APEX-PASSPHRASE, APEX-TIMESTAMP, APEX-SIGNATURE headers on every private request

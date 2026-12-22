@@ -1,0 +1,1018 @@
+asyncapi: 2.6.0
+info:
+  title: Aster Futures WebSocket V3 (authored)
+  version: v3-2026-12-04
+  description: AUTHORED spec (no official AsyncAPI exists). Source official asterdex/api-docs commit 4dbab470904572d44accc9e8c5281d34ffdaa3d4,
+    audited 2026-12-22. 24h connection, server ping 5min/pong within 15min, max 10 inbound msg/s, max 200 streams/connection,
+    symbols lowercase.
+  x-audited: '2026-12-22'
+  x-source-repo: https://github.com/asterdex/api-docs
+  x-source-commit: 4dbab470904572d44accc9e8c5281d34ffdaa3d4
+  x-official-asyncapi: none found 2026-12-22
+  x-authored: true
+servers:
+  mainnet:
+    url: wss://fstream.asterdex.com
+    protocol: wss
+  testnet:
+    url: wss://fstream.asterdex-testnet.com
+    protocol: wss
+    description: testnet doc also mentions fstream5.asterdex-testnet.com - UNCONFIRMED
+channels:
+  /stream:
+    description: Combined stream endpoint /stream?streams=<a>/<b>; live SUBSCRIBE/UNSUBSCRIBE/LIST_SUBSCRIPTIONS/SET_PROPERTY/GET_PROPERTY
+      control messages with integer id
+    publish:
+      operationId: sendControl
+      message:
+        name: Control
+        payload:
+          type: object
+          properties:
+            method:
+              type: string
+              enum:
+              - SUBSCRIBE
+              - UNSUBSCRIBE
+              - LIST_SUBSCRIPTIONS
+              - SET_PROPERTY
+              - GET_PROPERTY
+            params:
+              type: array
+              items: {}
+            id:
+              type: integer
+              format: int64
+          required:
+          - method
+          - id
+    subscribe:
+      operationId: recvCombined
+      message:
+        name: Combined
+        payload:
+          type: object
+          properties:
+            stream:
+              type: string
+            data:
+              type: object
+              additionalProperties: true
+          required:
+          - stream
+          - data
+  /ws/!bookTicker:
+    description: All Book Tickers Stream; update Real-time; raw /ws/<stream>, combined /stream?streams=a/b wraps
+      {stream,data}
+    subscribe:
+      operationId: recvWsBookticker
+      message:
+        name: _bookTicker
+        payload:
+          type: object
+          additionalProperties: true
+  /ws/!forceOrder@arr:
+    description: All Market Liquidation Order Streams; update 1000ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsForceorderArr
+      message:
+        name: _forceOrder_arr
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            o:
+              type: object
+              properties:
+                s:
+                  type: string
+                S:
+                  type: string
+                o:
+                  type: string
+                f:
+                  type: string
+                q:
+                  type: string
+                p:
+                  type: string
+                ap:
+                  type: string
+                X:
+                  type: string
+                l:
+                  type: string
+                z:
+                  type: string
+                T:
+                  type: integer
+                  format: int64
+  /ws/!markPrice@arr:
+    description: Mark Price Stream for All market; update 3000ms or 1000ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsMarkpriceArr
+      message:
+        name: _markPrice_arr
+        payload: &id001
+          type: array
+          items:
+            type: object
+            properties:
+              e:
+                type: string
+              E:
+                type: integer
+                format: int64
+              s:
+                type: string
+              p:
+                type: string
+              i:
+                type: string
+              P:
+                type: string
+              r:
+                type: string
+              T:
+                type: integer
+                format: int64
+  /ws/!markPrice@arr@1s:
+    description: Mark Price Stream for All market; update 3000ms or 1000ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsMarkpriceArr1s
+      message:
+        name: _markPrice_arr_1s
+        payload: *id001
+  /ws/!miniTicker@arr:
+    description: All Market Mini Tickers Stream; update 1000ms; raw /ws/<stream>, combined /stream?streams=a/b wraps
+      {stream,data}
+    subscribe:
+      operationId: recvWsMinitickerArr
+      message:
+        name: _miniTicker_arr
+        payload:
+          type: array
+          items:
+            type: object
+            properties:
+              e:
+                type: string
+              E:
+                type: integer
+                format: int64
+              s:
+                type: string
+              c:
+                type: string
+              o:
+                type: string
+              h:
+                type: string
+              l:
+                type: string
+              v:
+                type: string
+              q:
+                type: string
+  /ws/!ticker@arr:
+    description: All Market Tickers Streams; update 1000ms; raw /ws/<stream>, combined /stream?streams=a/b wraps
+      {stream,data}
+    subscribe:
+      operationId: recvWsTickerArr
+      message:
+        name: _ticker_arr
+        payload:
+          type: array
+          items:
+            type: object
+            properties:
+              e:
+                type: string
+              E:
+                type: integer
+                format: int64
+              s:
+                type: string
+              p:
+                type: string
+              P:
+                type: string
+              w:
+                type: string
+              c:
+                type: string
+              Q:
+                type: string
+              o:
+                type: string
+              h:
+                type: string
+              l:
+                type: string
+              v:
+                type: string
+              q:
+                type: string
+              O:
+                type: integer
+                format: int64
+              C:
+                type: integer
+                format: int64
+              F:
+                type: integer
+                format: int64
+              L:
+                type: integer
+                format: int64
+              n:
+                type: integer
+                format: int64
+  /ws/{listenKey}:
+    description: 'User data stream. listenKey via signed POST listenKey (60min, PUT keepalive, DELETE close). Events
+      not guaranteed ordered; order by E. Documented events: listenKeyExpired, MARGIN_CALL, ACCOUNT_UPDATE, ORDER_TRADE_UPDATE,
+      ACCOUNT_CONFIG_UPDATE, TradePro, public/direct announcement'
+    parameters:
+      listenKey:
+        schema:
+          type: string
+    subscribe:
+      operationId: recvUserData
+      message:
+        oneOf:
+        - name: Event__User_Data_Stream_Expired
+          title: 'Event: User Data Stream Expired'
+          payload:
+            type: object
+            additionalProperties: true
+            description: UNCONFIRMED payload
+        - name: Event__Margin_Call
+          title: 'Event: Margin Call'
+          payload:
+            type: object
+            properties:
+              e:
+                type: string
+              E:
+                type: integer
+                format: int64
+              cw:
+                type: string
+              p:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    s:
+                      type: string
+                    ps:
+                      type: string
+                    pa:
+                      type: string
+                    mt:
+                      type: string
+                    iw:
+                      type: string
+                    mp:
+                      type: string
+                    up:
+                      type: string
+                    mm:
+                      type: string
+        - name: Event__Balance_and_Position_Update
+          title: 'Event: Balance and Position Update'
+          payload:
+            type: object
+            additionalProperties: true
+            description: UNCONFIRMED payload
+        - name: Event__Order_Update
+          title: 'Event: Order Update'
+          payload:
+            type: object
+            properties:
+              e:
+                type: string
+              E:
+                type: integer
+                format: int64
+              T:
+                type: integer
+                format: int64
+              o:
+                type: object
+                properties:
+                  s:
+                    type: string
+                  c:
+                    type: string
+                  S:
+                    type: string
+                  o:
+                    type: string
+                  f:
+                    type: string
+                  q:
+                    type: string
+                  p:
+                    type: string
+                  ap:
+                    type: string
+                  sp:
+                    type: string
+                  x:
+                    type: string
+                  X:
+                    type: string
+                  i:
+                    type: integer
+                    format: int64
+                  l:
+                    type: string
+                  z:
+                    type: string
+                  L:
+                    type: string
+                  N:
+                    type: string
+                  n:
+                    type: string
+                  T:
+                    type: integer
+                    format: int64
+                  t:
+                    type: integer
+                    format: int64
+                  b:
+                    type: string
+                  a:
+                    type: string
+                  m:
+                    type: boolean
+                  R:
+                    type: boolean
+                  wt:
+                    type: string
+                  ot:
+                    type: string
+                  ps:
+                    type: string
+                  cp:
+                    type: boolean
+                  AP:
+                    type: string
+                  cr:
+                    type: string
+                  rp:
+                    type: string
+        - name: Event__Account_Configuration_Update_previous_Leverage_Update
+          title: 'Event: Account Configuration Update previous Leverage Update'
+          payload:
+            type: object
+            properties:
+              e:
+                type: string
+              E:
+                type: integer
+                format: int64
+              T:
+                type: integer
+                format: int64
+              ac:
+                type: object
+                properties:
+                  s:
+                    type: string
+                  l:
+                    type: integer
+                    format: int64
+        - name: Event__TradePro
+          title: 'Event: TradePro'
+          payload:
+            type: object
+            properties:
+              stream:
+                type: string
+              data:
+                type: object
+                properties:
+                  e:
+                    type: string
+                  E:
+                    type: integer
+                    format: int64
+                  T:
+                    type: integer
+                    format: int64
+                  s:
+                    type: string
+                  t:
+                    type: integer
+                    format: int64
+                  p:
+                    type: string
+                  q:
+                    type: string
+                  h:
+                    type: string
+                  m:
+                    type: array
+                    items:
+                      type: string
+        - name: Event__Public_Announcement
+          title: 'Event: Public Announcement'
+          payload:
+            type: object
+            properties:
+              e:
+                type: string
+              en:
+                type: object
+                properties:
+                  i:
+                    type: integer
+                    format: int64
+                  t:
+                    type: string
+                  s:
+                    type: string
+                  c:
+                    type: string
+                  d:
+                    type: integer
+                    format: int64
+                  S:
+                    type: boolean
+                  j:
+                    type: string
+                  C:
+                    type: string
+              zh:
+                type: object
+                properties:
+                  i:
+                    type: integer
+                    format: int64
+                  t:
+                    type: string
+                  s:
+                    type: string
+                  c:
+                    type: string
+                  d:
+                    type: integer
+                    format: int64
+                  S:
+                    type: boolean
+                  j:
+                    type: string
+                  C:
+                    type: string
+        - name: Event__Direct_Announcement
+          title: 'Event: Direct Announcement'
+          payload:
+            type: object
+            properties:
+              e:
+                type: string
+              en:
+                type: object
+                properties:
+                  i:
+                    type: integer
+                    format: int64
+                  t:
+                    type: string
+                  s:
+                    type: string
+                  c:
+                    type: string
+                  d:
+                    type: integer
+                    format: int64
+                  S:
+                    type: boolean
+                  j:
+                    type: string
+                  C:
+                    type: string
+              zh:
+                type: object
+                properties:
+                  i:
+                    type: integer
+                    format: int64
+                  t:
+                    type: string
+                  s:
+                    type: string
+                  c:
+                    type: string
+                  d:
+                    type: integer
+                    format: int64
+                  S:
+                    type: boolean
+                  j:
+                    type: string
+                  C:
+                    type: string
+  /ws/{symbol}@aggTrade:
+    description: Aggregate Trade Streams; update 100ms; raw /ws/<stream>, combined /stream?streams=a/b wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolAggtrade
+      message:
+        name: _symbol__aggTrade
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            s:
+              type: string
+            a:
+              type: integer
+              format: int64
+            p:
+              type: string
+            q:
+              type: string
+            f:
+              type: integer
+              format: int64
+            l:
+              type: integer
+              format: int64
+            T:
+              type: integer
+              format: int64
+            m:
+              type: boolean
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@bookTicker:
+    description: Individual Symbol Book Ticker Streams; update Real-time; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolBookticker
+      message:
+        name: _symbol__bookTicker
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            u:
+              type: integer
+              format: int64
+            E:
+              type: integer
+              format: int64
+            T:
+              type: integer
+              format: int64
+            s:
+              type: string
+            b:
+              type: string
+            B:
+              type: string
+            a:
+              type: string
+            A:
+              type: string
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@depth:
+    description: Diff. Book Depth Streams; update 250ms, 500ms, 100ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolDepth
+      message:
+        name: _symbol__depth
+        payload: &id002
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            T:
+              type: integer
+              format: int64
+            s:
+              type: string
+            U:
+              type: integer
+              format: int64
+            u:
+              type: integer
+              format: int64
+            pu:
+              type: integer
+              format: int64
+            b:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            a:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@depth@100ms:
+    description: Diff. Book Depth Streams; update 250ms, 500ms, 100ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolDepth100ms
+      message:
+        name: _symbol__depth_100ms
+        payload: *id002
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@depth@500ms:
+    description: Diff. Book Depth Streams; update 250ms, 500ms, 100ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolDepth500ms
+      message:
+        name: _symbol__depth_500ms
+        payload: *id002
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@depth{levels}:
+    description: Partial Book Depth Streams; update 250ms, 500ms or 100ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolDepthLevels
+      message:
+        name: _symbol__depth_levels_
+        payload: &id003
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            T:
+              type: integer
+              format: int64
+            s:
+              type: string
+            U:
+              type: integer
+              format: int64
+            u:
+              type: integer
+              format: int64
+            pu:
+              type: integer
+              format: int64
+            b:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+            a:
+              type: array
+              items:
+                type: array
+                items:
+                  type: string
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+      levels:
+        schema:
+          type: string
+          enum:
+          - '5'
+          - '10'
+          - '20'
+        description: levels
+  /ws/{symbol}@depth{levels}@100ms:
+    description: Partial Book Depth Streams; update 250ms, 500ms or 100ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolDepthLevels100ms
+      message:
+        name: _symbol__depth_levels__100ms
+        payload: *id003
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+      levels:
+        schema:
+          type: string
+          enum:
+          - '5'
+          - '10'
+          - '20'
+        description: levels
+  /ws/{symbol}@depth{levels}@500ms:
+    description: Partial Book Depth Streams; update 250ms, 500ms or 100ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolDepthLevels500ms
+      message:
+        name: _symbol__depth_levels__500ms
+        payload: *id003
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+      levels:
+        schema:
+          type: string
+          enum:
+          - '5'
+          - '10'
+          - '20'
+        description: levels
+  /ws/{symbol}@forceOrder:
+    description: Liquidation Order Streams; update 1000ms; raw /ws/<stream>, combined /stream?streams=a/b wraps
+      {stream,data}
+    subscribe:
+      operationId: recvWsSymbolForceorder
+      message:
+        name: _symbol__forceOrder
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            o:
+              type: object
+              properties:
+                s:
+                  type: string
+                S:
+                  type: string
+                o:
+                  type: string
+                f:
+                  type: string
+                q:
+                  type: string
+                p:
+                  type: string
+                ap:
+                  type: string
+                X:
+                  type: string
+                l:
+                  type: string
+                z:
+                  type: string
+                T:
+                  type: integer
+                  format: int64
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@kline_{interval}:
+    description: Kline/Candlestick Streams; update 250ms; raw /ws/<stream>, combined /stream?streams=a/b wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolKlineInterval
+      message:
+        name: _symbol__kline__interval_
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            s:
+              type: string
+            k:
+              type: object
+              properties:
+                t:
+                  type: integer
+                  format: int64
+                T:
+                  type: integer
+                  format: int64
+                s:
+                  type: string
+                i:
+                  type: string
+                f:
+                  type: integer
+                  format: int64
+                L:
+                  type: integer
+                  format: int64
+                o:
+                  type: string
+                c:
+                  type: string
+                h:
+                  type: string
+                l:
+                  type: string
+                v:
+                  type: string
+                n:
+                  type: integer
+                  format: int64
+                x:
+                  type: boolean
+                q:
+                  type: string
+                V:
+                  type: string
+                Q:
+                  type: string
+                B:
+                  type: string
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+      interval:
+        schema:
+          type: string
+        description: interval
+  /ws/{symbol}@markPrice:
+    description: Mark Price Stream; update 3000ms or 1000ms; raw /ws/<stream>, combined /stream?streams=a/b wraps
+      {stream,data}
+    subscribe:
+      operationId: recvWsSymbolMarkprice
+      message:
+        name: _symbol__markPrice
+        payload: &id004
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            s:
+              type: string
+            p:
+              type: string
+            i:
+              type: string
+            P:
+              type: string
+            r:
+              type: string
+            T:
+              type: integer
+              format: int64
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@markPrice@1s:
+    description: Mark Price Stream; update 3000ms or 1000ms; raw /ws/<stream>, combined /stream?streams=a/b wraps
+      {stream,data}
+    subscribe:
+      operationId: recvWsSymbolMarkprice1s
+      message:
+        name: _symbol__markPrice_1s
+        payload: *id004
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@miniTicker:
+    description: Individual Symbol Mini Ticker Stream; update 500ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolMiniticker
+      message:
+        name: _symbol__miniTicker
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            s:
+              type: string
+            c:
+              type: string
+            o:
+              type: string
+            h:
+              type: string
+            l:
+              type: string
+            v:
+              type: string
+            q:
+              type: string
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol
+  /ws/{symbol}@ticker:
+    description: Individual Symbol Ticker Streams; update 500ms; raw /ws/<stream>, combined /stream?streams=a/b
+      wraps {stream,data}
+    subscribe:
+      operationId: recvWsSymbolTicker
+      message:
+        name: _symbol__ticker
+        payload:
+          type: object
+          properties:
+            e:
+              type: string
+            E:
+              type: integer
+              format: int64
+            s:
+              type: string
+            p:
+              type: string
+            P:
+              type: string
+            w:
+              type: string
+            c:
+              type: string
+            Q:
+              type: string
+            o:
+              type: string
+            h:
+              type: string
+            l:
+              type: string
+            v:
+              type: string
+            q:
+              type: string
+            O:
+              type: integer
+              format: int64
+            C:
+              type: integer
+              format: int64
+            F:
+              type: integer
+              format: int64
+            L:
+              type: integer
+              format: int64
+            n:
+              type: integer
+              format: int64
+    parameters:
+      symbol:
+        schema:
+          type: string
+        description: lowercase symbol

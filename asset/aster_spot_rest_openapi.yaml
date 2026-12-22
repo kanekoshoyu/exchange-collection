@@ -1,0 +1,2235 @@
+openapi: 3.0.3
+info:
+  title: Aster Spot API V3 (authored)
+  version: v3-2026-12-04
+  description: 'AUTHORED spec (no official OpenAPI exists). Source: official asterdex/api-docs Markdown at commit
+    4dbab470904572d44accc9e8c5281d34ffdaa3d4 (2026-12-04), audited 2026-12-22. V3 recommended; V1 new keys stopped
+    2026-03-25 (excluded). Authenticated V3 requires main-wallet deposit since 2026-09-01 (error -5050), agent/builder/public
+    exempt. Private endpoints NOT live-tested (no account).'
+  x-audited: '2026-12-22'
+  x-source-repo: https://github.com/asterdex/api-docs
+  x-source-commit: 4dbab470904572d44accc9e8c5281d34ffdaa3d4
+  x-official-openapi: none found 2026-12-22
+  x-authored: true
+  x-depth: L1 core + L2 (sub-accounts/builder/staking/transfers); L3 bapi separate
+servers:
+- url: https://sapi.asterdex.com
+  description: mainnet
+- url: https://sapi.asterdex-testnet.com
+  description: testnet
+paths:
+  /api/v3/account:
+    get:
+      summary: Account information
+      operationId: getApiV3Account
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Account
+        information (USER\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feeTier:
+                    type: integer
+                    format: int64
+                  canTrade:
+                    type: boolean
+                  canDeposit:
+                    type: boolean
+                  canWithdraw:
+                    type: boolean
+                  canBurnAsset:
+                    type: boolean
+                  updateTime:
+                    type: integer
+                    format: int64
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        asset:
+                          type: string
+                        free:
+                          type: string
+                        locked:
+                          type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /api/v3/aggTrades:
+    get:
+      summary: Recent trades (aggregated)
+      operationId: getApiV3Aggtrades
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Recent
+        trades (aggregated)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    a:
+                      type: integer
+                      format: int64
+                    p:
+                      type: string
+                    q:
+                      type: string
+                    f:
+                      type: integer
+                      format: int64
+                    l:
+                      type: integer
+                      format: int64
+                    T:
+                      type: integer
+                      format: int64
+                    m:
+                      type: boolean
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 20
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: fromId
+        in: query
+        required: false
+        description: Return results starting from the trade ID that includes fromId
+        schema:
+          type: integer
+          format: int64
+      - name: startTime
+        in: query
+        required: false
+        description: Return results starting from trades after that time
+        schema:
+          type: integer
+          format: int64
+      - name: endTime
+        in: query
+        required: false
+        description: Return the trade records up to that moment
+        schema:
+          type: integer
+          format: int64
+      - name: limit
+        in: query
+        required: false
+        description: Default 500; maximum 1000\.
+        schema:
+          type: integer
+          format: int32
+  /api/v3/allOpenOrders:
+    delete:
+      summary: Cancel All Open Orders
+      operationId: deleteApiV3Allopenorders
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Cancel
+        All Open Orders (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    format: int64
+                  msg:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                  description: ''
+                orderIdList:
+                  type: string
+                  description: orderid array string
+                origClientOrderIdList:
+                  type: string
+                  description: clientOrderId array string
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - symbol
+              - user
+              - signer
+              - nonce
+              - signature
+  /api/v3/allOrders:
+    get:
+      summary: Query all orders
+      operationId: getApiV3Allorders
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Query
+        all orders (USER\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    orderId:
+                      type: integer
+                      format: int64
+                    symbol:
+                      type: string
+                    status:
+                      type: string
+                    clientOrderId:
+                      type: string
+                    price:
+                      type: string
+                    avgPrice:
+                      type: string
+                    origQty:
+                      type: string
+                    executedQty:
+                      type: string
+                    cumQuote:
+                      type: string
+                    timeInForce:
+                      type: string
+                    type:
+                      type: string
+                    side:
+                      type: string
+                    stopPrice:
+                      type: string
+                    origType:
+                      type: string
+                    time:
+                      type: integer
+                      format: int64
+                    updateTime:
+                      type: integer
+                      format: int64
+                    orderListId:
+                      type: integer
+                      format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        description: If omitted, returns orders for all trading pairs.
+        schema:
+          type: string
+      - name: orderId
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: startTime
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: endTime
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: limit
+        in: query
+        required: false
+        description: Default 500; maximum 1000
+        schema:
+          type: integer
+          format: int32
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /api/v3/asset/wallet/transfer:
+    post:
+      summary: Perp-spot transfer
+      operationId: postApiV3AssetWalletTransfer
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Perp-spot
+        transfer (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tranId:
+                    type: integer
+                    format: int64
+                  status:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: string
+                  format: decimal
+                  description: Quantity
+                asset:
+                  type: string
+                  description: Asset
+                clientTranId:
+                  type: string
+                  description: Transaction ID
+                kindType:
+                  type: string
+                  description: Transaction type
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - amount
+              - asset
+              - clientTranId
+              - kindType
+              - user
+              - signer
+              - nonce
+              - signature
+  /api/v3/aster/user-solana-withdraw:
+    post:
+      summary: Solana withdraw
+      operationId: postApiV3AsterUserSolanaWithdraw
+      x-aster-security-type: UNCONFIRMED (note-only in official docs)
+      description: 'Note-only: exists, not further documented. Shape UNCONFIRMED.'
+      responses:
+        '200':
+          description: UNCONFIRMED shape
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v3/aster/user-withdraw:
+    post:
+      summary: Withdraw
+      operationId: postApiV3AsterUserWithdraw
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Withdraw
+        (USER_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  withdrawId:
+                    type: string
+                  hash:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                chainId:
+                  type: string
+                  description: 1(ETH),56(BSC),42161(Arbi)
+                asset:
+                  type: string
+                  description: ''
+                amount:
+                  type: string
+                  description: ''
+                fee:
+                  type: string
+                  description: ''
+                receiver:
+                  type: string
+                  description: The address of the current account
+                userNonce:
+                  type: string
+                  description: The current time in microseconds
+                userSignature:
+                  type: string
+                  description: ''
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - chainId
+              - asset
+              - amount
+              - fee
+              - receiver
+              - userNonce
+              - userSignature
+              - user
+              - signer
+              - nonce
+              - signature
+  /api/v3/aster/withdraw/estimateFee:
+    get:
+      summary: Get withdraw fee
+      operationId: getApiV3AsterWithdrawEstimatefee
+      x-aster-security-type: NONE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Get
+        withdraw fee (NONE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokenPrice:
+                    type: number
+                    format: double
+                  gasCost:
+                    type: number
+                    format: double
+                  gasUsdValue:
+                    type: number
+                    format: double
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: chainId
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: asset
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+  /api/v3/batchOrders:
+    post:
+      summary: Batch place orders
+      operationId: postApiV3Batchorders
+      x-aster-security-type: UNCONFIRMED (note-only in official docs)
+      description: 'Note-only: exists, not further documented. Shape UNCONFIRMED.'
+      responses:
+        '200':
+          description: UNCONFIRMED shape
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Batch cancel orders
+      operationId: deleteApiV3Batchorders
+      x-aster-security-type: UNCONFIRMED (note-only in official docs)
+      description: 'Note-only: exists, not further documented. Shape UNCONFIRMED.'
+      responses:
+        '200':
+          description: UNCONFIRMED shape
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v3/commissionRate:
+    get:
+      summary: Get symbol fees
+      operationId: getApiV3Commissionrate
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Get
+        symbol fees
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  makerCommissionRate:
+                    type: string
+                  takerCommissionRate:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 20
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+  /api/v3/depth:
+    get:
+      summary: Depth information
+      operationId: getApiV3Depth
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Depth
+        information
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lastUpdateId:
+                    type: integer
+                    format: int64
+                  E:
+                    type: integer
+                    format: int64
+                  T:
+                    type: integer
+                    format: int64
+                  symbol:
+                    type: string
+                  bids:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        type: string
+                  asks:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        description: 'Default 100\. Optional values: \[5, 10, 20, 50, 100, 500, 1000\]'
+        schema:
+          type: integer
+          format: int32
+  /api/v3/exchangeInfo:
+    get:
+      summary: Trading specification information
+      operationId: getApiV3Exchangeinfo
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Trading
+        specification information
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  timezone:
+                    type: string
+                  serverTime:
+                    type: integer
+                    format: int64
+                  rateLimits:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rateLimitType:
+                          type: string
+                        interval:
+                          type: string
+                        intervalNum:
+                          type: integer
+                          format: int64
+                        limit:
+                          type: integer
+                          format: int64
+                  exchangeFilters:
+                    type: array
+                    items: {}
+                  assets:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        asset:
+                          type: string
+                  symbols:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        status:
+                          type: string
+                        baseAsset:
+                          type: string
+                        quoteAsset:
+                          type: string
+                        pricePrecision:
+                          type: integer
+                          format: int64
+                        quantityPrecision:
+                          type: integer
+                          format: int64
+                        baseAssetPrecision:
+                          type: integer
+                          format: int64
+                        quotePrecision:
+                          type: integer
+                          format: int64
+                        filters:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              minPrice:
+                                type: string
+                              maxPrice:
+                                type: string
+                              filterType:
+                                type: string
+                              tickSize:
+                                type: string
+                              stepSize:
+                                type: string
+                              maxQty:
+                                type: string
+                              minQty:
+                                type: string
+                              limit:
+                                type: integer
+                                format: int64
+                              minNotional:
+                                type: string
+                              maxNotional:
+                                type: string
+                              avgPriceMins:
+                                type: integer
+                                format: int64
+                              applyMinToMarket:
+                                type: boolean
+                              applyMaxToMarket:
+                                type: boolean
+                              multiplierDown:
+                                type: string
+                              multiplierUp:
+                                type: string
+                              multiplierDecimal:
+                                type: string
+                              bidMultiplierUp:
+                                type: string
+                              askMultiplierUp:
+                                type: string
+                              bidMultiplierDown:
+                                type: string
+                              askMultiplierDown:
+                                type: string
+                        orderTypes:
+                          type: array
+                          items:
+                            type: string
+                        timeInForce:
+                          type: array
+                          items:
+                            type: string
+                        symbol:
+                          type: string
+                        ocoAllowed:
+                          type: boolean
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters: []
+  /api/v3/historicalTrades:
+    get:
+      summary: Query historical trades
+      operationId: getApiV3Historicaltrades
+      x-aster-security-type: MARKET_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Query
+        historical trades (MARKET\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      format: int64
+                    price:
+                      type: string
+                    qty:
+                      type: string
+                    baseQty:
+                      type: string
+                    time:
+                      type: integer
+                      format: int64
+                    isBuyerMaker:
+                      type: boolean
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 20
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        description: Default 500; maximum 1000\.
+        schema:
+          type: integer
+          format: int32
+      - name: fromId
+        in: query
+        required: false
+        description: Return starting from which trade id. Defaults to returning the most recent trade records.
+        schema:
+          type: integer
+          format: int64
+  /api/v3/klines:
+    get:
+      summary: K-line data
+      operationId: getApiV3Klines
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#K-line
+        data
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: array
+                  items:
+                    description: heterogeneous tuple, see official example
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: interval
+        in: query
+        required: true
+        description: 'See the enumeration definition: K-line interval'
+        schema:
+          type: string
+      - name: startTime
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: endTime
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: limit
+        in: query
+        required: false
+        description: Default 500; maximum 1500\.
+        schema:
+          type: integer
+          format: int32
+  /api/v3/listenKey:
+    post:
+      summary: Generate Listen Key
+      operationId: postApiV3Listenkey
+      x-aster-security-type: USER_STREAM
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Generate
+        Listen Key (USER\_STREAM)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  listenKey:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - user
+              - signer
+              - nonce
+              - signature
+    put:
+      summary: Extend Listen Key validity period
+      operationId: putApiV3Listenkey
+      x-aster-security-type: USER_STREAM
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Extend
+        Listen Key validity period (USER\_STREAM)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                listenKey:
+                  type: string
+                  description: Accepted but ignored — the server derives the listen key from the authenticated account,
+                    not from this parameter.
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - user
+              - signer
+              - nonce
+              - signature
+    delete:
+      summary: Close Listen Key
+      operationId: deleteApiV3Listenkey
+      x-aster-security-type: USER_STREAM
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Close
+        Listen Key (USER\_STREAM)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                listenKey:
+                  type: string
+                  description: Accepted but ignored — the server derives the listen key from the authenticated account,
+                    not from this parameter.
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - user
+              - signer
+              - nonce
+              - signature
+  /api/v3/noop:
+    post:
+      summary: Noop
+      operationId: postApiV3Noop
+      x-aster-security-type: 'TRADE (inferred: futures noop is TRADE, spot text requires nonce)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Noop
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    format: int64
+                  msg:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+  /api/v3/openOrder:
+    get:
+      summary: Query Current Open Order
+      operationId: getApiV3Openorder
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Query
+        Current Open Order (USER\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId:
+                    type: integer
+                    format: int64
+                  symbol:
+                    type: string
+                  status:
+                    type: string
+                  clientOrderId:
+                    type: string
+                  price:
+                    type: string
+                  avgPrice:
+                    type: string
+                  origQty:
+                    type: string
+                  executedQty:
+                    type: string
+                  cumQuote:
+                    type: string
+                  timeInForce:
+                    type: string
+                  type:
+                    type: string
+                  side:
+                    type: string
+                  stopPrice:
+                    type: string
+                  origType:
+                    type: string
+                  time:
+                    type: integer
+                    format: int64
+                  updateTime:
+                    type: integer
+                    format: int64
+                  orderListId:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: orderId
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: origClientOrderId
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /api/v3/openOrders:
+    get:
+      summary: Current open orders
+      operationId: getApiV3Openorders
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Current
+        open orders (USER\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    orderId:
+                      type: integer
+                      format: int64
+                    symbol:
+                      type: string
+                    status:
+                      type: string
+                    clientOrderId:
+                      type: string
+                    price:
+                      type: string
+                    avgPrice:
+                      type: string
+                    origQty:
+                      type: string
+                    executedQty:
+                      type: string
+                    cumQuote:
+                      type: string
+                    timeInForce:
+                      type: string
+                    type:
+                      type: string
+                    side:
+                      type: string
+                    stopPrice:
+                      type: string
+                    origType:
+                      type: string
+                    time:
+                      type: integer
+                      format: int64
+                    updateTime:
+                      type: integer
+                      format: int64
+                    orderListId:
+                      type: integer
+                      format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /api/v3/order:
+    post:
+      summary: Place order
+      operationId: postApiV3Order
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Place
+        order (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  orderId:
+                    type: integer
+                    format: int64
+                  clientOrderId:
+                    type: string
+                  updateTime:
+                    type: integer
+                    format: int64
+                  price:
+                    type: string
+                  avgPrice:
+                    type: string
+                  origQty:
+                    type: string
+                  cumQty:
+                    type: string
+                  executedQty:
+                    type: string
+                  cumQuote:
+                    type: string
+                  status:
+                    type: string
+                  timeInForce:
+                    type: string
+                  stopPrice:
+                    type: string
+                  origType:
+                    type: string
+                  type:
+                    type: string
+                  side:
+                    type: string
+                  orderListId:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                  description: ''
+                side:
+                  type: string
+                  description: 'See enum definition: Order direction'
+                type:
+                  type: string
+                  description: 'See enumeration definition: Order type'
+                timeInForce:
+                  type: string
+                  description: 'See enum definition: [Time in force](#enumeration-definition)'
+                quantity:
+                  type: string
+                  format: decimal
+                  description: ''
+                quoteOrderQty:
+                  type: string
+                  format: decimal
+                  description: ''
+                price:
+                  type: string
+                  format: decimal
+                  description: ''
+                newClientOrderId:
+                  type: string
+                  description: Client-customized unique order ID. If not provided, one will be generated automatically.
+                stopPrice:
+                  type: string
+                  format: decimal
+                  description: Only STOP, STOP\_MARKET, TAKE\_PROFIT, TAKE\_PROFIT\_MARKET require this parameter
+                selfTradingProtectionMode:
+                  type: integer
+                  format: int32
+                  description: 1 (NONE), 2 (CANCEL\_TAKER), 4 (CANCEL\_MAKER), 8 (CANCEL\_BOTH); default depends
+                    on symbol config
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - symbol
+              - side
+              - type
+              - user
+              - signer
+              - nonce
+              - signature
+    delete:
+      summary: Cancel order
+      operationId: deleteApiV3Order
+      x-aster-security-type: TRADE
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Cancel
+        order (TRADE)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  orderId:
+                    type: integer
+                    format: int64
+                  clientOrderId:
+                    type: string
+                  updateTime:
+                    type: integer
+                    format: int64
+                  price:
+                    type: string
+                  avgPrice:
+                    type: string
+                  origQty:
+                    type: string
+                  cumQty:
+                    type: string
+                  executedQty:
+                    type: string
+                  cumQuote:
+                    type: string
+                  status:
+                    type: string
+                  timeInForce:
+                    type: string
+                  stopPrice:
+                    type: string
+                  origType:
+                    type: string
+                  type:
+                    type: string
+                  side:
+                    type: string
+                  orderListId:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                symbol:
+                  type: string
+                  description: ''
+                orderId:
+                  type: integer
+                  format: int64
+                  description: ''
+                origClientOrderId:
+                  type: string
+                  description: ''
+                user:
+                  type: string
+                  description: 'Main account wallet address (enriched: omitted in some official tables)'
+                signer:
+                  type: string
+                  description: API wallet (agent) address (enriched)
+                nonce:
+                  type: integer
+                  format: int64
+                  description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent
+                    (enriched)
+                signature:
+                  type: string
+                  description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer;
+                    domain AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+                    Message{msg:string} (enriched)
+                nonceWindow:
+                  type: integer
+                  format: int64
+                  description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched,
+                    changelog 2026-11-06)
+              required:
+              - symbol
+              - user
+              - signer
+              - nonce
+              - signature
+    get:
+      summary: Query order
+      operationId: getApiV3Order
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Query
+        order (USER\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId:
+                    type: integer
+                    format: int64
+                  symbol:
+                    type: string
+                  status:
+                    type: string
+                  clientOrderId:
+                    type: string
+                  price:
+                    type: string
+                  avgPrice:
+                    type: string
+                  origQty:
+                    type: string
+                  executedQty:
+                    type: string
+                  cumQuote:
+                    type: string
+                  timeInForce:
+                    type: string
+                  type:
+                    type: string
+                  side:
+                    type: string
+                  stopPrice:
+                    type: string
+                  origType:
+                    type: string
+                  time:
+                    type: integer
+                    format: int64
+                  updateTime:
+                    type: integer
+                    format: int64
+                  orderListId:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: orderId
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: origClientOrderId
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+  /api/v3/ping:
+    get:
+      summary: Test server connectivity
+      operationId: getApiV3Ping
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Test
+        server connectivity
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters: []
+  /api/v3/ticker/24hr:
+    get:
+      summary: 24h price change
+      operationId: getApiV3Ticker24hr
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#24h
+        price change
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  priceChange:
+                    type: string
+                  priceChangePercent:
+                    type: string
+                  weightedAvgPrice:
+                    type: string
+                  prevClosePrice:
+                    type: string
+                  lastPrice:
+                    type: string
+                  lastQty:
+                    type: string
+                  bidPrice:
+                    type: string
+                  bidQty:
+                    type: string
+                  askPrice:
+                    type: string
+                  askQty:
+                    type: string
+                  openPrice:
+                    type: string
+                  highPrice:
+                    type: string
+                  lowPrice:
+                    type: string
+                  volume:
+                    type: string
+                  quoteVolume:
+                    type: string
+                  openTime:
+                    type: integer
+                    format: int64
+                  closeTime:
+                    type: integer
+                    format: int64
+                  firstId:
+                    type: integer
+                    format: int64
+                  lastId:
+                    type: integer
+                    format: int64
+                  count:
+                    type: integer
+                    format: int64
+                  baseAsset:
+                    type: string
+                  quoteAsset:
+                    type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+  /api/v3/ticker/bookTicker:
+    get:
+      summary: Current best order
+      operationId: getApiV3TickerBookticker
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Current
+        best order
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  bidPrice:
+                    type: string
+                  bidQty:
+                    type: string
+                  askPrice:
+                    type: string
+                  askQty:
+                    type: string
+                  time:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+  /api/v3/ticker/opt/24hr:
+    get:
+      summary: 24hr ticker (alternate)
+      operationId: getApiV3TickerOpt24hr
+      x-aster-security-type: UNCONFIRMED (note-only in official docs)
+      description: Note-only alternate endpoint; shape UNCONFIRMED.
+      responses:
+        '200':
+          description: UNCONFIRMED shape
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v3/ticker/price:
+    get:
+      summary: Latest price
+      operationId: getApiV3TickerPrice
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Latest
+        price
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  price:
+                    type: string
+                  time:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+  /api/v3/time:
+    get:
+      summary: Get server time
+      operationId: getApiV3Time
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Get
+        server time
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  serverTime:
+                    type: integer
+                    format: int64
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters: []
+  /api/v3/trades:
+    get:
+      summary: Recent trades list
+      operationId: getApiV3Trades
+      x-aster-security-type: 'NONE (assumed: no tag in official heading)'
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Recent
+        trades list
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      format: int64
+                    price:
+                      type: string
+                    qty:
+                      type: string
+                    baseQty:
+                      type: string
+                    time:
+                      type: integer
+                      format: int64
+                    isBuyerMaker:
+                      type: boolean
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 1
+      parameters:
+      - name: symbol
+        in: query
+        required: true
+        description: ''
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        description: Default 500; maximum 1000
+        schema:
+          type: integer
+          format: int32
+  /api/v3/userTrades:
+    get:
+      summary: Account trade history
+      operationId: getApiV3Usertrades
+      x-aster-security-type: USER_DATA
+      x-source: https://github.com/asterdex/api-docs/blob/4dbab470904572d44accc9e8c5281d34ffdaa3d4/V3(Recommended)/EN/aster-finance-spot-api-v3.md#Account
+        trade history (USER\_DATA)
+      responses:
+        '200':
+          description: Success (schema inferred from official example)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    symbol:
+                      type: string
+                    id:
+                      type: integer
+                      format: int64
+                    orderId:
+                      type: integer
+                      format: int64
+                    side:
+                      type: string
+                    price:
+                      type: string
+                    qty:
+                      type: string
+                    quoteQty:
+                      type: string
+                    commission:
+                      type: string
+                    commissionAsset:
+                      type: string
+                    time:
+                      type: integer
+                      format: int64
+                    counterpartyId:
+                      type: integer
+                      format: int64
+                    createUpdateId:
+                      description: null in official example; type unconfirmed
+                    maker:
+                      type: boolean
+                    buyer:
+                      type: boolean
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-aster-weight: 5
+      x-auth-params-enriched: true
+      security:
+      - asterEip712: []
+      parameters:
+      - name: symbol
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: string
+      - name: orderId
+        in: query
+        required: false
+        description: Recommended to use together with the parameter symbol
+        schema:
+          type: integer
+          format: int64
+      - name: startTime
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: endTime
+        in: query
+        required: false
+        description: ''
+        schema:
+          type: integer
+          format: int64
+      - name: fromId
+        in: query
+        required: false
+        description: Starting trade ID. Defaults to fetching the most recent trade.
+        schema:
+          type: integer
+          format: int64
+      - name: limit
+        in: query
+        required: false
+        description: Default 500; maximum 1000
+        schema:
+          type: integer
+          format: int32
+      - name: user
+        in: query
+        required: true
+        description: 'Main account wallet address (enriched: omitted in some official tables)'
+        schema:
+          type: string
+      - name: signer
+        in: query
+        required: true
+        description: API wallet (agent) address (enriched)
+        schema:
+          type: string
+      - name: nonce
+        in: query
+        required: true
+        description: Microsecond timestamp, valid within +/-60s of server time, replay-protected per agent (enriched)
+        schema:
+          type: integer
+          format: int64
+      - name: signature
+        in: query
+        required: true
+        description: EIP-712 signature by signer key over urlencoded parameter string incl. nonce+signer; domain
+          AsterSignTransaction v1, chainId 1666 mainnet / 714 testnet, verifyingContract 0x0000000000000000000000000000000000000000,
+          Message{msg:string} (enriched)
+        schema:
+          type: string
+      - name: nonceWindow
+        in: query
+        required: false
+        description: Optional deadline ms 1-60000 from nonce; sequencer-submitted requests only (enriched, changelog
+          2026-11-06)
+        schema:
+          type: integer
+          format: int64
+components:
+  securitySchemes:
+    asterEip712:
+      type: apiKey
+      in: query
+      name: signature
+      description: 'Custom signer required (codegen alone insufficient): params user+signer+nonce(microseconds,
+        +/-60s)+signature. EIP-712 typed data domain {name:AsterSignTransaction,version:1,chainId:1666 mainnet/714
+        testnet,verifyingContract:0x0..0}, Message{msg= urlencoded params incl. nonce+signer}. NOTE canonicalisation
+        conflict: Overview says ASCII-sort + include user; official demo signs insertion-order urlencode without
+        user. UNCONFIRMED which server enforces; verify on testnet before trading. Not HMAC (that was V1).'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int64
+        msg:
+          type: string
+      required:
+      - code
+      - msg

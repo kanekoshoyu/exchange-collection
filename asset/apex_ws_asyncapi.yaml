@@ -1,0 +1,133 @@
+asyncapi: 3.0.0
+info:
+  title: ApeX Omni WebSocket API (authored AsyncAPI)
+  version: 3.0.0
+  description: 'AUTHORED from official docs + official SDK websocket_api.py. Subscribe: {"op":"subscribe","args":[topic]};
+    ping every 15s. Private connection requires auth message (apiKey signature) after connect.'
+  x-authored: true
+  x-source: https://api-docs.omni.apex.exchange/
+servers:
+  mainnet-public:
+    host: quote.omni.apex.exchange
+    pathname: /realtime_public
+    protocol: wss
+  mainnet-private:
+    host: quote.omni.apex.exchange
+    pathname: /realtime_private
+    protocol: wss
+  testnet-public:
+    host: qa-quote.omni.apex.exchange
+    pathname: /realtime_public
+    protocol: wss
+  testnet-private:
+    host: qa-quote.omni.apex.exchange
+    pathname: /realtime_private
+    protocol: wss
+channels:
+  orderBook_limit__H__symbol_:
+    address: orderBook{limit}.H.{symbol}
+    description: public depth snapshot+delta, limit 25|200
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+  recentlyTrade_H__symbol_:
+    address: recentlyTrade.H.{symbol}
+    description: public trades
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+  instrumentInfo_H__symbol_:
+    address: instrumentInfo.H.{symbol}
+    description: public ticker
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+  instrumentInfo_all:
+    address: instrumentInfo.all
+    description: public all tickers
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+  candle__interval___symbol_:
+    address: candle.{interval}.{symbol}
+    description: public klines, intervals 1..720,D,W,M
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+  ws_zk_accounts_v3:
+    address: ws_zk_accounts_v3
+    description: private account/order/position pushes (authenticated)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+  ws_notify_v1:
+    address: ws_notify_v1
+    description: private notifications (authenticated)
+    messages:
+      subscribe:
+        $ref: '#/components/messages/Subscribe'
+      push:
+        $ref: '#/components/messages/Push'
+operations:
+  subscribe_orderBook_limit__H__symbol_:
+    action: send
+    channel:
+      $ref: '#/channels/orderBook_limit__H__symbol_'
+  subscribe_recentlyTrade_H__symbol_:
+    action: send
+    channel:
+      $ref: '#/channels/recentlyTrade_H__symbol_'
+  subscribe_instrumentInfo_H__symbol_:
+    action: send
+    channel:
+      $ref: '#/channels/instrumentInfo_H__symbol_'
+  subscribe_instrumentInfo_all:
+    action: send
+    channel:
+      $ref: '#/channels/instrumentInfo_all'
+  subscribe_candle__interval___symbol_:
+    action: send
+    channel:
+      $ref: '#/channels/candle__interval___symbol_'
+  subscribe_ws_zk_accounts_v3:
+    action: send
+    channel:
+      $ref: '#/channels/ws_zk_accounts_v3'
+  subscribe_ws_notify_v1:
+    action: send
+    channel:
+      $ref: '#/channels/ws_notify_v1'
+components:
+  messages:
+    Subscribe:
+      name: Subscribe
+      payload:
+        type: object
+        additionalProperties: true
+        properties:
+          op:
+            type: string
+            enum:
+            - subscribe
+            - unsubscribe
+          args:
+            type: array
+            items:
+              type: string
+    Push:
+      name: Push
+      payload:
+        type: object
+        additionalProperties: true
