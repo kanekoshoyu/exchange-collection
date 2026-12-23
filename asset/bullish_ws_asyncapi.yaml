@@ -15,10 +15,14 @@ servers:
     host: registered.api.exchange.bullish.com
     protocol: wss
     description: Production / Registered
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   prod-direct:
     host: prod.access.bullish.com
     protocol: wss
     description: Production / Direct Connect
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   simnext-public:
     host: api.simnext.bullish-test.com
     protocol: wss
@@ -27,10 +31,14 @@ servers:
     host: registered.api.simnext.bullish-test.com
     protocol: wss
     description: SimNext / Registered
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   simnext-direct:
     host: simnext.access.bullish.com
     protocol: wss
     description: SimNext / Direct Connect
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   orderbook-data:
     address: /trading-api/v1/market-data/orderbook
@@ -4109,6 +4117,16 @@ operations:
     messages:
     - $ref: '#/channels/private-data-data/messages/unsubscribe-nack'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   schemas:
     MarketDataOrderbookJsonRpcRequestId:
       type: string

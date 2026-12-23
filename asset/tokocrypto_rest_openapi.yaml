@@ -33,6 +33,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /open/v1/common/symbols:
     get:
       summary: All supported trading symbols
@@ -70,6 +71,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /api/v3/trades:
     get:
       summary: Recent trades [binance host]
@@ -113,6 +115,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /api/v3/ticker/bookTicker:
     get:
       summary: Book ticker [binance host]
@@ -132,6 +135,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /api/v3/klines:
     get:
       summary: Klines [binance host]
@@ -161,6 +165,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /open/v1/account/spot:
     get:
       summary: Account/balance info (signed)
@@ -174,6 +179,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - X-MBX-APIKEY: []
   /open/v1/orders:
     post:
       summary: New order (signed)
@@ -199,6 +206,8 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - X-MBX-APIKEY: []
     get:
       summary: Open/all orders (signed)
       operationId: tokocrypto_get_open_v1_orders
@@ -217,6 +226,8 @@ paths:
         required: false
         schema:
           type: string
+      security:
+      - X-MBX-APIKEY: []
   /open/v1/orders/cancel:
     post:
       summary: Cancel order (signed)
@@ -242,6 +253,8 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - X-MBX-APIKEY: []
   /open/v1/orders/detail:
     get:
       summary: Order detail (signed) - verify path
@@ -266,6 +279,8 @@ paths:
         required: false
         schema:
           type: string
+      security:
+      - X-MBX-APIKEY: []
   /open/v1/account/trades:
     get:
       summary: Account trade list (signed) - verify path
@@ -285,6 +300,8 @@ paths:
         required: false
         schema:
           type: string
+      security:
+      - X-MBX-APIKEY: []
   /open/v1/deposits/address:
     get:
       summary: Deposit address (signed)
@@ -367,6 +384,8 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - X-MBX-APIKEY: []
   /open/v1/userDataStream:
     post:
       summary: Create user data stream listenKey - verify
@@ -392,6 +411,8 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - X-MBX-APIKEY: []
     put:
       summary: Keepalive listenKey - verify
       operationId: tokocrypto_put_open_v1_userdatastream
@@ -440,3 +461,21 @@ paths:
             schema:
               type: object
               additionalProperties: true
+
+components:
+  securitySchemes:
+    X-MBX-APIKEY:
+      type: apiKey
+      in: header
+      name: X-MBX-APIKEY
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA256
+        headers:
+        - X-MBX-APIKEY
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

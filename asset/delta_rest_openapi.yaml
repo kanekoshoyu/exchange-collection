@@ -87,6 +87,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /v2/tickers/{symbol}:
     get:
       summary: Ticker
@@ -105,6 +106,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /v2/l2orderbook/{symbol}:
     get:
       summary: L2 orderbook
@@ -123,6 +125,7 @@ paths:
         required: true
         schema:
           type: string
+      security: []
   /v2/history/candles:
     get:
       summary: Candles
@@ -156,6 +159,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /v2/assets:
     get:
       summary: Assets
@@ -180,6 +184,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/positions/margined:
     get:
       summary: Positions (signed)
@@ -192,6 +199,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/orders:
     get:
       summary: Active orders (signed)
@@ -210,6 +220,9 @@ paths:
         required: false
         schema:
           type: string
+      security:
+      - signature: []
+        api-key: []
     post:
       summary: Place order (signed)
       operationId: delta_post_v2_orders
@@ -229,6 +242,9 @@ paths:
               type: object
               additionalProperties: true
               description: Body fields per provenance docs - GAP not fully schematised
+      security:
+      - signature: []
+        api-key: []
     delete:
       summary: Cancel order (body id+product_id)
       operationId: delete_v2_orders
@@ -248,6 +264,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
     put:
       summary: Edit order
       operationId: put_v2_orders
@@ -275,6 +294,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/orders/history:
     get:
       summary: Order history (signed)
@@ -287,6 +309,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/fills:
     get:
       summary: Fills (signed)
@@ -367,6 +392,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
     put:
       summary: Edit bracket order
       operationId: put_v2_orders_bracket
@@ -394,6 +422,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/orders/batch:
     post:
       summary: Batch orders (verify)
@@ -422,6 +453,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
     delete:
       summary: Batch cancel (verify)
       operationId: delete_v2_orders_batch
@@ -441,6 +475,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/orders/{order_id}:
     get:
       summary: Order by id (verify)
@@ -467,6 +504,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/positions:
     get:
       summary: Position by product
@@ -487,6 +527,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/positions/change_margin:
     post:
       summary: Change position margin
@@ -515,6 +558,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/products/{product_id}/orders/leverage:
     post:
       summary: Set leverage
@@ -549,6 +595,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/wallet/transactions:
     get:
       summary: Wallet transactions
@@ -569,6 +618,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/wallet/deposit/address/{asset_id}:
     get:
       summary: Deposit address (verify)
@@ -595,6 +647,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/wallet/withdraw:
     post:
       summary: Withdraw (verify)
@@ -623,6 +678,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/profile:
     get:
       summary: Profile (verify)
@@ -643,6 +701,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - signature: []
+        api-key: []
   /v2/mmp/config:
     get:
       summary: MMP config (verify)
@@ -724,3 +785,28 @@ x-provenance:
   gap: Global WS hosts not in docs snapshot - GAP; bracket/batch order bodies GAP.
   collected: '2026-12-23'
   batch: ccxt-missing-p0p1
+
+components:
+  securitySchemes:
+    signature:
+      type: apiKey
+      in: header
+      name: signature
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA256
+        headers:
+        - signature
+        - api-key
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    api-key:
+      type: apiKey
+      in: header
+      name: api-key
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'

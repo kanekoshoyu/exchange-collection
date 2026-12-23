@@ -17,10 +17,14 @@ servers:
     host: api.valr.com
     protocol: wss
     pathname: /ws/account
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   trade:
     host: api.valr.com
     protocol: wss
     pathname: /ws/trade
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   trade_market_summary:
     address: MARKET_SUMMARY_UPDATE
@@ -172,3 +176,15 @@ channels:
           type: object
           additionalProperties: true
           description: Payload fields per source docs - GAP not field-schematised
+
+components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

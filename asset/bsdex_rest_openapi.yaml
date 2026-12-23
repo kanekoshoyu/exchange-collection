@@ -12,6 +12,9 @@ info:
   x-retrieved: '2026-12-23'
 servers:
 - url: https://api-public.bsdex.de
+security:
+- AuthorizationAuth: []
+  ApiKey: []
 paths:
   /api/v1/balance:
     get:
@@ -25,6 +28,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - AuthorizationAuth: []
+        ApiKey: []
   /api/v1/{market}/phases/current:
     get:
       summary: Current phase e.g. btc-eur
@@ -43,3 +49,28 @@ paths:
         required: true
         schema:
           type: string
+
+components:
+  securitySchemes:
+    AuthorizationAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC-SHA1
+        headers:
+        - Authorization
+        - ApiKey
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    ApiKey:
+      type: apiKey
+      in: header
+      name: ApiKey
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'

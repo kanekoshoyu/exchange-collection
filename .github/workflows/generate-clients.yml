@@ -1,4 +1,4 @@
-name: generate rust code from assets
+name: generate clients from specs
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
   statuses: write
 
 jobs:
-  generate_rust_code:
+  generate_rust_client:
     runs-on: ubuntu-latest
     steps:
       - name: Install OpenAPI code generator
@@ -34,13 +34,13 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: build codegen
-        run: cargo build
+        run: cargo build --manifest-path codegen/Cargo.toml
 
       - name: run codegen and build workspace
-        run: cargo run
+        run: cargo run --manifest-path codegen/Cargo.toml -- --input-directory asset --output-directory generated
 
-      - name: list out target rust code
-        run: find target/rust -maxdepth 4 -print
+      - name: list generated rust code
+        run: find generated/rust -maxdepth 4 -print
 
       - name: checkout target repository
         uses: actions/checkout@v4
@@ -51,8 +51,8 @@ jobs:
 
       - name: sync generated crate
         run: |
-          rsync -av --exclude=README.md --exclude=.git --remove-source-files target/rust/ exchange-collection-rust/
-          find target/rust -type d -empty -delete
+          rsync -av --exclude=README.md --exclude=.git --remove-source-files generated/rust/ exchange-collection-rust/
+          find generated/rust -type d -empty -delete
 
       - name: commit and push changes
         run: |

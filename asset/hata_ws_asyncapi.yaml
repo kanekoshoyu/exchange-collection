@@ -17,6 +17,8 @@ servers:
     host: stream-my.hata.io
     protocol: wss
     pathname: /v5/private
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   testnet:
     host: stream-my-testnet.hata.io
     protocol: wss
@@ -40,3 +42,15 @@ channels:
           type: object
           additionalProperties: true
           description: Vendor payload; field schema in source docs
+
+components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

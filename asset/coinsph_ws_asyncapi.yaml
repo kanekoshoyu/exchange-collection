@@ -19,6 +19,8 @@ servers:
     host: wsapi.pro.coins.ph
     protocol: wss
     description: User data /openapi/ws/<listenKey>
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   public:
     address: /ws
@@ -181,6 +183,16 @@ operations:
     messages:
     - $ref: '#/channels/userData/messages/orderUpdate'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     Subscribe:
       name: Subscribe

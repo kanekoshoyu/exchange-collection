@@ -18,6 +18,11 @@ servers:
     protocol: wss
     pathname: /
     description: Direct feed, auth
+    security:
+    - $ref: '#/components/securitySchemes/CB-ACCESS-KEY'
+    - $ref: '#/components/securitySchemes/CB-ACCESS-SIGN'
+    - $ref: '#/components/securitySchemes/CB-ACCESS-TIMESTAMP'
+    - $ref: '#/components/securitySchemes/CB-ACCESS-PASSPHRASE'
   sandbox:
     host: ws-feed-public.sandbox.exchange.coinbase.com
     protocol: wss
@@ -148,3 +153,42 @@ x-provenance:
   gap: FIX not collected; sandbox REST host to verify; MiCA DMA hosts not modelled.
   collected: '2026-12-23'
   batch: ccxt-missing-p0p1
+
+components:
+  securitySchemes:
+    CB-ACCESS-KEY:
+      type: httpApiKey
+      in: header
+      name: CB-ACCESS-KEY
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'
+      x-signing:
+        transport: handshake-header
+        algorithms:
+        - HMAC-SHA256
+        headers:
+        - CB-ACCESS-KEY
+        - CB-ACCESS-SIGN
+        - CB-ACCESS-TIMESTAMP
+        - CB-ACCESS-PASSPHRASE
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    CB-ACCESS-SIGN:
+      type: httpApiKey
+      in: header
+      name: CB-ACCESS-SIGN
+      description: 'Handshake auth header evidenced in this spec (slash-shorthand expansion, verify exact
+        name). Signing detail: see x-signing on the primary scheme.'
+    CB-ACCESS-TIMESTAMP:
+      type: httpApiKey
+      in: header
+      name: CB-ACCESS-TIMESTAMP
+      description: 'Handshake auth header evidenced in this spec (slash-shorthand expansion, verify exact
+        name). Signing detail: see x-signing on the primary scheme.'
+    CB-ACCESS-PASSPHRASE:
+      type: httpApiKey
+      in: header
+      name: CB-ACCESS-PASSPHRASE
+      description: 'Handshake auth header evidenced in this spec (slash-shorthand expansion, verify exact
+        name). Signing detail: see x-signing on the primary scheme.'

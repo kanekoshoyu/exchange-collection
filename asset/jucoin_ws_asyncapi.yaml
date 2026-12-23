@@ -17,6 +17,8 @@ servers:
     host: sws.ju.com
     pathname: /private
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/ListenKeyAuth'
   futuresMarket:
     host: fstream.ju.com
     pathname: /ws/market
@@ -25,6 +27,8 @@ servers:
     host: fstream.ju.com
     pathname: /ws/user
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/ListenKeyAuth'
 channels:
   spotTicker:
     address: spotTicker
@@ -198,6 +202,19 @@ operations:
       $ref: '#/channels/futuresOrderTradeUpdate'
     summary: JU channel futuresOrderTradeUpdate
 components:
+  securitySchemes:
+    ListenKeyAuth:
+      type: httpApiKey
+      in: query
+      name: listenKey
+      description: Query auth parameter 'listenKey' evidenced in this spec.
+      x-signing:
+        transport: handshake-header
+        headers:
+        - listenKey
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     spotTickerMessage:
       name: spotTicker

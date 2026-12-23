@@ -14,6 +14,8 @@ servers:
     host: edgex-quote-prod-v2.edgex.exchange
     pathname: /api/v1/private/ws
     protocol: wss
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   metadata:
     address: metadata
@@ -149,6 +151,18 @@ operations:
       $ref: '#/channels/private_funding_settlement'
     summary: 'Private: funding settlement'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        algorithms:
+        - HMAC
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     metadataMessage:
       name: metadataMessage

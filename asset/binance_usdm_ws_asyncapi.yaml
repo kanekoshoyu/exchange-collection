@@ -27,11 +27,15 @@ servers:
     pathname: /ws-fapi/v1
     protocol: wss
     description: WebSocket API production (signed order entry/account)
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
   wsApiTestnet:
     host: testnet.binancefuture.com
     pathname: /ws-fapi/v1
     protocol: wss
     description: WebSocket API testnet
+    security:
+    - $ref: '#/components/securitySchemes/WsAuth'
 channels:
   aggregateTradeStreams:
     address: '{symbol}@aggTrade'
@@ -933,6 +937,16 @@ operations:
     messages:
     - $ref: '#/channels/wsapi_userDataStream_start/messages/wsapi_userDataStream_startResponse'
 components:
+  securitySchemes:
+    WsAuth:
+      type: userPassword
+      description: WebSocket auth evidenced in this spec (login/auth message, subscribe token, listenKey or
+        signed request; see x-signing). Not modelled as a handshake header because no header name is evidenced.
+      x-signing:
+        transport: in-band
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
   messages:
     aggregateTradeStreamsMessage:
       name: aggregateTradeStreamsMessage

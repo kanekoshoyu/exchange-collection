@@ -19,6 +19,8 @@ servers:
     host: ws-api.digitalx.miraeasset.com
     protocol: wss
     pathname: /v2/private
+    security:
+    - $ref: '#/components/securitySchemes/X-KAPI-KEY'
 channels:
   ticker:
     address: ticker
@@ -133,3 +135,19 @@ operations:
       $ref: '#/channels/balance'
     messages:
     - $ref: '#/channels/balance/messages/event'
+
+components:
+  securitySchemes:
+    X-KAPI-KEY:
+      type: httpApiKey
+      in: header
+      name: X-KAPI-KEY
+      description: 'Handshake auth header evidenced in this spec. Signing detail: see x-signing on the primary
+        scheme.'
+      x-signing:
+        transport: handshake-header
+        headers:
+        - X-KAPI-KEY
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.

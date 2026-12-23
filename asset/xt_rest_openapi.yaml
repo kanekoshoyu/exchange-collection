@@ -34,6 +34,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /v4/public/ticker:
     get:
       summary: Spot ticker [sapi]
@@ -53,6 +54,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /v4/public/depth:
     get:
       summary: Spot depth [sapi]
@@ -77,6 +79,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /v4/public/kline:
     get:
       summary: Spot kline [sapi]
@@ -101,6 +104,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /v4/public/trade:
     get:
       summary: Spot recent trades [sapi]
@@ -120,6 +124,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /v4/public/currencies:
     get:
       summary: Spot currencies [sapi] - verify
@@ -133,6 +138,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /v4/public/time:
     get:
       summary: Spot server time [sapi] - verify
@@ -146,6 +152,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /v4/finance/balance:
     get:
       summary: Finance balance [sapi]
@@ -159,6 +166,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - xt-validate-appkey: []
+        timestamp: []
+        signature: []
   /v4/order:
     post:
       summary: Spot place order [sapi]
@@ -184,6 +195,10 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - xt-validate-appkey: []
+        timestamp: []
+        signature: []
     get:
       summary: Spot query order [sapi] - verify
       operationId: xt_get_v4_order
@@ -196,6 +211,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security:
+      - xt-validate-appkey: []
+        timestamp: []
+        signature: []
     delete:
       summary: Spot cancel order [sapi] - verify
       operationId: xt_delete_v4_order
@@ -220,6 +239,10 @@ paths:
             schema:
               type: object
               additionalProperties: true
+      security:
+      - xt-validate-appkey: []
+        timestamp: []
+        signature: []
   /v4/ws-token:
     post:
       summary: Spot WS token [sapi]
@@ -264,6 +287,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /future/market/v1/public/q/ticker/book:
     get:
       summary: Futures book ticker [fapi]
@@ -283,6 +307,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /future/market/v1/public/q/depth:
     get:
       summary: Futures depth [fapi]
@@ -302,6 +327,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /future/market/v1/public/contract/risk-balance:
     get:
       summary: Futures risk balance [fapi]
@@ -315,6 +341,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /future/market/v1/public/contract/open-interest:
     get:
       summary: Futures open interest [fapi]
@@ -334,6 +361,7 @@ paths:
         required: false
         schema:
           type: string
+      security: []
   /future/market/v1/public/leverage/bracket/detail:
     get:
       summary: Futures leverage brackets [fapi]
@@ -347,6 +375,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /future/market/v1/public/q/agg-ticker:
     get:
       summary: Futures agg ticker [fapi]
@@ -360,6 +389,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
   /future/market/v1/public/symbol/coins:
     get:
       summary: Futures symbol coins [fapi]
@@ -373,3 +403,36 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+      security: []
+
+components:
+  securitySchemes:
+    xt-validate-appkey:
+      type: apiKey
+      in: header
+      name: xt-validate-appkey
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+      x-signing:
+        transport: header
+        algorithms:
+        - HMAC
+        headers:
+        - xt-validate-appkey
+        - timestamp
+        - signature
+        evidence: info.description / operation parameters in this spec
+        note: Signing is not expressible in OpenAPI/AsyncAPI security schemes; implement per venue docs. Verify
+          before trading.
+    timestamp:
+      type: apiKey
+      in: header
+      name: timestamp
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
+    signature:
+      type: apiKey
+      in: header
+      name: signature
+      description: 'Auth header evidenced in this spec. Signing detail: see x-signing on the primary scheme
+        / info.'
